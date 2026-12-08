@@ -8334,7 +8334,7 @@
         + (item.notes ? '<span class="cs-inv-source">' + escHtml(item.notes) + '</span>' : '')
         + '</td>'
       + '<td class="cs-inv-td cs-inv-td-cat">' + cap(category) + '</td>'
-      + '<td class="cs-inv-td cs-inv-td-price">' + formatPriceHtml(costGp, costSp, costCp) + '</td>'
+      + '<td class="cs-inv-td cs-inv-td-price">' + (priceToCp(costGp, costSp, costCp) ? formatPriceHtml(costGp, costSp, costCp) : '<span class="cs-inv-noprice" title="No sale value">&mdash;</span>') + '</td>'
       + '<td class="cs-inv-td cs-inv-td-weight">' + (weight||0) + (isVehicleInvRow(item) ? '<span class="cs-inv-weight-note" data-tip="Pulled by your companion, so it does not count toward what you carry.">not carried</span>' : '') + '</td>'
       + '<td class="cs-inv-td cs-inv-td-specs">' + specs + '</td>'
       + '<td class="cs-inv-td cs-inv-td-desc">' + (desc === '&mdash;' ? desc
@@ -8428,11 +8428,10 @@
   function priceToCp(gp, sp, cp) {
     return Math.round((parseFloat(gp) || 0) * 100) + (parseInt(sp) || 0) * 10 + (parseInt(cp) || 0);
   }
+  // Only the coins that are actually there: 2g, 5s, 3c, 1g 5s. Never
+  // "0g 5s 0c" (DM ask 2026-12-08, less noise).
   function formatPriceHtml(gp, sp, cp) {
-    var t = priceToCp(gp, sp, cp);
-    return '<span class="cs-price-g">' + Math.floor(t / 100) + 'g</span> '
-      + '<span class="cs-price-s">' + Math.floor((t % 100) / 10) + 's</span> '
-      + '<span class="cs-price-c">' + (t % 10) + 'c</span>';
+    return formatPriceCompactHtml(priceToCp(gp, sp, cp));
   }
   // Compact price for the sell popup: drops zero coins ("5s", not "0g 5s 0c").
   function formatPriceCompactHtml(cpTotal) {
