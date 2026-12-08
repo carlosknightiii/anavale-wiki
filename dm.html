@@ -1497,6 +1497,24 @@ if (dmIsLocalHost(location.hostname)) {
         </div>
       </div>
     </div>
+    <!-- Loot origin prompt (2026-12-08): asks where and when an item was found
+         before it is granted, so the player's sheet can say it in-world. -->
+    <div id="scc-loot-origin-backdrop" class="scc-lookup-backdrop" onclick="sccLootOriginClose(null)"></div>
+    <div id="scc-loot-origin-modal" class="scc-quicknote-modal scc-loot-origin-modal" aria-hidden="true" role="dialog" aria-labelledby="scc-loot-origin-title">
+      <div class="scc-quicknote-modal-inner">
+        <div class="scc-quicknote-modal-title" id="scc-loot-origin-title">Where was it found?</div>
+        <div class="scc-loot-origin-item" id="scc-loot-origin-item"></div>
+        <label class="scc-loot-origin-label" for="scc-loot-origin-where">Where</label>
+        <input type="text" id="scc-loot-origin-where" class="scc-input" maxlength="120" placeholder="e.g. On the riverbank below Gobblewump Crossing" autocomplete="off">
+        <label class="scc-loot-origin-label" for="scc-loot-origin-when">When, in the story</label>
+        <input type="text" id="scc-loot-origin-when" class="scc-input" maxlength="120" placeholder="e.g. The morning after Gerald's funeral" autocomplete="off">
+        <div class="scc-loot-origin-preview" id="scc-loot-origin-preview"></div>
+        <div class="scc-quicknote-modal-actions">
+          <button class="scc-btn-secondary" onclick="sccLootOriginClose(null)">Cancel</button>
+          <button class="scc-btn-primary" id="scc-loot-origin-ok" onclick="sccLootOriginSubmit()">Give item</button>
+        </div>
+      </div>
+    </div>
 
 
     <!-- QA checklist side panel (2026-12-07): every QA checklist Claude writes
@@ -10844,6 +10862,11 @@ function showDMToast(msg, type) {
 .scc-quicknote-modal-title { font-family: var(--font-headers); font-size: 1.1rem; color: var(--dm-gold); margin-bottom: 0.2rem; }
 .scc-quicknote-modal #scc-quicknote-body { min-height: 90px; }
 .scc-quicknote-modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+/* Loot origin prompt -- same centered shell as the Quick Note modal. */
+.scc-loot-origin-modal { z-index: 1001; }
+.scc-loot-origin-item { font-size: 0.85rem; color: var(--dm-text-muted); margin-top: -0.4rem; }
+.scc-loot-origin-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dm-text-muted); margin-bottom: -0.4rem; }
+.scc-loot-origin-preview { font-size: 0.8rem; font-style: italic; color: var(--dm-text-faint); min-height: 1.1em; }
 /* "+ Add Session" modal -- same centered-panel shape as .scc-quicknote-modal
    (own class since it's a genuinely different concept, not another note). */
 .scc-addsession-modal {
@@ -20998,6 +21021,81 @@ function sccLootSourceNote(where, sessionNum) {
   var w = (where || '').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1').trim();
   return (w ? 'From: ' + w : 'Found') + (n != null ? ' (Session ' + n + ')' : '');
 }
+// Where-and-when note (DM request 2026-12-08: "From: <box title> (Session 2)"
+// told players nothing). The DM types a place and an in-world moment when
+// granting; the sheet shows the result as-is under the item name. Both empty
+// falls back to the old box-title note so nothing is ever left blank.
+var SCC_LOOT_ORIGIN = { resolve: null, fallback: '', lastWhere: '', lastWhen: '', lastSession: null };
+function sccLootOriginText(where, when) {
+  where = (where || '').trim(); when = (when || '').trim();
+  if (!where && !when) return '';
+  if (where && when) return 'Found ' + sccLootLowerFirst(where) + ', ' + sccLootLowerFirst(when) + '.';
+  return 'Found ' + sccLootLowerFirst(where || when) + '.';
+}
+function sccLootLowerFirst(t) {
+  t = t.replace(/[.\s]+$/, '');
+  // Keep proper nouns ("Gobblewump Crossing") capitalized; only lower a
+  // leading article/preposition so the sentence reads naturally.
+  return /^(The|A|An|On|In|At|By|Near|Under|Inside|Outside|During|After|Before|While|From|Beneath|Behind)\b/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+}
+function sccLootDefaultWhere(num) {
+  var session = typeof sccFgFindSession === 'function' ? sccFgFindSession(num) : null;
+  var ref = session ? session.opening_location_ref : null;
+  if (!ref || !ref.id || typeof SCC_FG_LINK_TYPES === 'undefined') return '';
+  var def = SCC_FG_LINK_TYPES[ref.type || 'city'];
+  var e = def ? def.arr().find(function(x) { return x.id === ref.id; }) : null;
+  return e && e.name ? 'In ' + e.name : '';
+}
+// Opens the prompt; resolves with the note text, or null if cancelled.
+function sccLootOriginAsk(itemLabel, fallbackNote) {
+  var num = SCC_SESSION ? SCC_SESSION.session_number : null;
+  if (SCC_LOOT_ORIGIN.lastSession !== num) {
+    SCC_LOOT_ORIGIN.lastSession = num;
+    SCC_LOOT_ORIGIN.lastWhere = sccLootDefaultWhere(num);
+    SCC_LOOT_ORIGIN.lastWhen = '';
+  }
+  if (SCC_LOOT_ORIGIN.resolve) SCC_LOOT_ORIGIN.resolve(null);
+  SCC_LOOT_ORIGIN.fallback = fallbackNote || '';
+  var whereEl = document.getElementById('scc-loot-origin-where');
+  var whenEl = document.getElementById('scc-loot-origin-when');
+  document.getElementById('scc-loot-origin-item').textContent = itemLabel ? 'Giving: ' + itemLabel : '';
+  whereEl.value = SCC_LOOT_ORIGIN.lastWhere;
+  whenEl.value = SCC_LOOT_ORIGIN.lastWhen;
+  sccLootOriginPreview();
+  document.getElementById('scc-loot-origin-backdrop').classList.add('open');
+  var modal = document.getElementById('scc-loot-origin-modal');
+  modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
+  setTimeout(function() { (whereEl.value ? whenEl : whereEl).focus(); }, 30);
+  return new Promise(function(resolve) { SCC_LOOT_ORIGIN.resolve = resolve; });
+}
+function sccLootOriginPreview() {
+  var el = document.getElementById('scc-loot-origin-preview');
+  if (!el) return;
+  var t = sccLootOriginText(document.getElementById('scc-loot-origin-where').value, document.getElementById('scc-loot-origin-when').value);
+  el.textContent = 'Player sees: ' + (t || SCC_LOOT_ORIGIN.fallback || 'nothing');
+}
+function sccLootOriginSubmit() {
+  var where = document.getElementById('scc-loot-origin-where').value;
+  var when = document.getElementById('scc-loot-origin-when').value;
+  SCC_LOOT_ORIGIN.lastWhere = where.trim();
+  SCC_LOOT_ORIGIN.lastWhen = when.trim();
+  sccLootOriginClose(sccLootOriginText(where, when) || SCC_LOOT_ORIGIN.fallback);
+}
+function sccLootOriginClose(result) {
+  document.getElementById('scc-loot-origin-backdrop').classList.remove('open');
+  var modal = document.getElementById('scc-loot-origin-modal');
+  modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
+  var r = SCC_LOOT_ORIGIN.resolve; SCC_LOOT_ORIGIN.resolve = null;
+  if (r) r(result);
+}
+document.addEventListener('input', function(e) {
+  if (e.target && (e.target.id === 'scc-loot-origin-where' || e.target.id === 'scc-loot-origin-when')) sccLootOriginPreview();
+});
+document.addEventListener('keydown', function(e) {
+  if (!SCC_LOOT_ORIGIN.resolve) return;
+  if (e.key === 'Escape') { e.preventDefault(); sccLootOriginClose(null); }
+  else if (e.key === 'Enter' && e.target && /^scc-loot-origin-(where|when)$/.test(e.target.id)) { e.preventDefault(); sccLootOriginSubmit(); }
+});
 function sccVendorDisplayName(stock) {
   var lists = stock.entity_collection === 'organizations'
     ? [typeof ORGANIZATIONS !== 'undefined' ? ORGANIZATIONS : []]
@@ -21008,7 +21106,7 @@ function sccVendorDisplayName(stock) {
   }
   return stock.entity_id;
 }
-function sccFgLootAssign(idx, ctxKey, itemIdx) {
+function sccFgLootAssign(idx, ctxKey, itemIdx, originNote) {
   if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — loot is read-only here', 'error'); return; }
   var ctx = sccFgLootCtxFromKey(ctxKey);
   var containerBlocks = sccFgLootContainerBlocks(ctx);
@@ -21028,6 +21126,13 @@ function sccFgLootAssign(idx, ctxKey, itemIdx) {
   // Currency has no catalog row to post to `inventory` -- it's added straight
   // to the player's own character_sheet.gold_cp, same conversion + PATCH
   // sccAwardCoins() already uses for the Combat tracker's coin award.
+  if (!item.currency && originNote === undefined) {
+    var askLabel = item.companion ? (item.item_name || item.companion.name) : (item.item_name || item.item_id) + (qty > 1 ? ' \u00d7' + qty : '');
+    sccLootOriginAsk(askLabel + ' \u2192 ' + player.name, sccLootSourceNote(block.label, num)).then(function(note) {
+      if (note !== null) sccFgLootAssign(idx, ctxKey, itemIdx, note);
+    });
+    return;
+  }
   var grant;
   if (item.currency) {
     var sheet = SCC_SHEETS[player.id];
@@ -21058,7 +21163,7 @@ function sccFgLootAssign(idx, ctxKey, itemIdx) {
       description: creature ? creature.description : null
     };
     var invPosts = invItems.filter(function(w) { return w && w.item_id; }).map(function(w) {
-      return sccPostInventory({ character_id: player.id, token: player.token || '', item_id: w.item_id, quantity: w.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: sccLootSourceNote(block.label, num) });
+      return sccPostInventory({ character_id: player.id, token: player.token || '', item_id: w.item_id, quantity: w.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote });
     });
     grant = Promise.all(invPosts.concat([sccPost('character_attachments', attachBody)])).then(function(rs) {
       var bad = rs.filter(function(r) { return !r.ok; }).length;
@@ -21066,7 +21171,7 @@ function sccFgLootAssign(idx, ctxKey, itemIdx) {
       return { ok: !bad };
     });
   } else {
-    grant = sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.item_id, quantity: qty, is_favorite: false, sort_order: 999, dm_granted: true, notes: sccLootSourceNote(block.label, num) });
+    grant = sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.item_id, quantity: qty, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote });
   }
   grant.then(function(r) {
     if (!r.ok) { showDMToast('Failed to ' + (item.currency ? 'add gold' : (item.companion ? 'add the companion' : 'add to inventory')), 'error'); return null; }
@@ -28120,7 +28225,7 @@ function sccOpenLootAward(idx) {
   document.body.appendChild(panel);
 }
 
-function sccAwardItem(combatantIdx, itemIdx) {
+function sccAwardItem(combatantIdx, itemIdx, originNote) {
   var c = SCC_INITIATIVE[combatantIdx];
   if (!c || !c.loot || !c.loot.items[itemIdx]) return;
   var item = c.loot.items[itemIdx];
@@ -28128,11 +28233,17 @@ function sccAwardItem(combatantIdx, itemIdx) {
   var playerIdx   = playerSelEl ? parseInt(playerSelEl.value) : 0;
   var player      = SCC_PLAYERS[playerIdx];
   if (!player) return;
+  if (originNote === undefined) {
+    sccLootOriginAsk(item.name + ' \u2192 ' + player.name, sccLootSourceNote(c.name)).then(function(note) {
+      if (note !== null) sccAwardItem(combatantIdx, itemIdx, note);
+    });
+    return;
+  }
   // Write to inventory -- grants the item's own real quantity (was hardcoded
   // to 1 regardless of how many were actually assigned; the whole stack now
   // goes to whichever one player is picked, matching how a DM actually hands
   // out "here, take all 3 torches" rather than one at a time).
-  sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: sccLootSourceNote(c.name) }).then(function(r) {
+  sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote }).then(function(r) {
     if (r.ok) {
       item.awarded = true;
       item.awardedTo = player.name;
@@ -28584,7 +28695,7 @@ function sccEndCombat() {
   if (row) row.style.display = '';
   sccRenderStagingList(); sccUpdateDifficulty();
 }
-function sccSummaryAwardItem(iIdx) {
+function sccSummaryAwardItem(iIdx, originNote) {
   if (!SCC_END_COMBAT_ITEMS || !SCC_END_COMBAT_ITEMS[iIdx]) return;
   var entry  = SCC_END_COMBAT_ITEMS[iIdx];
   var item   = entry.item;
@@ -28592,9 +28703,15 @@ function sccSummaryAwardItem(iIdx) {
   var playerIdx = selEl ? parseInt(selEl.value) : 0;
   var player = SCC_PLAYERS[playerIdx];
   if (!player) return;
+  if (originNote === undefined) {
+    sccLootOriginAsk(item.name + ' \u2192 ' + player.name, sccLootSourceNote(entry.source)).then(function(note) {
+      if (note !== null) sccSummaryAwardItem(iIdx, note);
+    });
+    return;
+  }
   // Grants the item's own real quantity -- was hardcoded to 1 regardless of
   // how many were actually assigned, same fix as sccAwardItem()'s own POST.
-  sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: sccLootSourceNote(entry.source) }).then(function(r) {
+  sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote }).then(function(r) {
     if (r.ok) {
       item.awarded = true;
       item.awardedTo = player.name;
