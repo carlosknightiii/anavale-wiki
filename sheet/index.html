@@ -1637,6 +1637,20 @@
     div.cs-companion-hero-img { cursor: default; }
     .cs-companion-hero-info { display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-start; min-width: 0; padding-right: 2.4rem; padding-bottom: 0.15rem; }
     .cs-companion-modal .cs-modal-title { margin: 0; font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
+    .cs-companion-name-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .cs-companion-rename-btn {
+      flex: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem;
+    }
+    .cs-companion-rename-form { display: flex; flex-direction: column; gap: 0.45rem; width: 100%; }
+    .cs-companion-rename-input {
+      width: 100%; box-sizing: border-box; padding: 0.45rem 0.6rem;
+      background: var(--blue-800); border: 1px solid var(--gold-border-mid); border-radius: var(--radius-sm);
+      color: var(--white); font-family: var(--font-sans); font-size: 1rem;
+    }
+    .cs-companion-rename-input:focus { outline: none; border-color: var(--gold); box-shadow: var(--gold-glow); }
+    .cs-companion-rename-actions { display: flex; gap: 0.4rem; }
+    .cs-companion-rename-hint { font-family: var(--font-sans); font-size: 0.72rem; color: var(--char-text-faint); }
     .cs-companion-kind { font-family: var(--font-sans); font-size: 0.85rem; color: var(--char-text-muted); margin-top: -0.25rem; }
     .cs-companion-mode-chip {
       display: inline-flex; align-items: center; gap: 0.35rem;
@@ -3579,7 +3593,8 @@
     .cs-sell-all-btn, .cs-equip-result-cta, .cs-equip-unequip-btn,
     .cs-modal-x, .cs-imgview-close, .cs-equip-slot-unequip,
     .cs-ov-portrait-upload-btn, .cs-mi-condition-add, .cs-prepared-pill--add,
-    .cs-note-done-btn, .cs-notes-add-btn, .cs-inv-qty-btn, .cs-attune-btn, .cs-choice-btn {
+    .cs-note-done-btn, .cs-notes-add-btn, .cs-inv-qty-btn, .cs-attune-btn, .cs-choice-btn,
+    .cs-companion-rename-btn {
       background: rgba(200,148,10,0.25);
       border: 1px solid rgba(200,148,10,0.55);
       color: var(--gold-light);
@@ -3589,6 +3604,7 @@
     .cs-sell-all-btn:hover, .cs-equip-result:hover .cs-equip-result-cta, .cs-equip-unequip-btn:hover,
     .cs-modal-x:hover, .cs-imgview-close:hover, .cs-equip-slot-unequip:hover,
     .cs-ov-portrait-upload-btn:hover, .cs-mi-condition-add:hover, .cs-prepared-pill--add:hover,
+    .cs-companion-rename-btn:hover,
     .cs-note-done-btn:hover, .cs-notes-add-btn:hover, .cs-inv-qty-btn:hover, .cs-attune-btn:hover, .cs-choice-btn:hover,
     .cs-equip-unequip-btn:focus-visible {
       background: rgba(200,148,10,0.42);
@@ -3631,7 +3647,7 @@
   var BACKGROUND_ROW = null; // backgrounds table row for ch.background_id, once fetchBackgroundData() resolves
   var REGION_ROW = null;     // regions table row for ch.home_region, once fetchRegionData() resolves
   var CONDITIONS_DATA = [];  // conditions table rows (id/name/color_bg/color_border/color_text/tip/sort_order), once fetchConditionsData() resolves
-  var ATTACHMENTS_DATA = []; // this character's own active character_attachments rows, once fetchAttachmentsData() resolves — DM-managed (dm.html's sidebar), read-only display here
+  var ATTACHMENTS_DATA = []; // this character's own active character_attachments rows, once fetchAttachmentsData() resolves — DM-managed (dm.html's sidebar); the player can only rename (nickname) from here
   var ATTACHMENT_CHARS = []; // world_characters rows (player_facing only) backing this character's 'character'-type attachments, for their tooltips
   var CREATURES_DATA = [];   // all creatures table rows, once fetchCreaturesData() resolves — small (~52 rows), fetched in full to resolve a creature attachment's real description/behavior for its tooltip
   var SPELLS_DATA = [];  // all 414 spells table rows, once fetchSpellsData() resolves — Handoff B (Spells Learned browser)
@@ -6652,7 +6668,18 @@
           + (img ? '<img class="cs-companion-hero-img" src="' + escHtml(img) + '" alt="' + escHtml(attachmentDisplayName(a)) + '" title="Click to enlarge" onclick="openImgView(this.src, this.alt)">'
                  : '<div class="cs-companion-hero-img cs-mi-companion-thumb-fallback">' + attachmentFallbackGlyph(a) + '</div>')
           + '<div class="cs-companion-hero-info">'
-            + '<div class="cs-modal-title" id="cs-companion-title">' + escHtml(attachmentDisplayName(a)) + '</div>'
+            + '<div class="cs-companion-name-row" id="cs-companion-name-row">'
+              + '<div class="cs-modal-title" id="cs-companion-title">' + escHtml(attachmentDisplayName(a)) + '</div>'
+              + '<button type="button" class="cs-companion-rename-btn" onclick="startCompanionRename(' + idx + ')" aria-label="Rename ' + escHtml(attachmentDisplayName(a)) + '" title="Rename">&#9998;</button>'
+            + '</div>'
+            + '<form class="cs-companion-rename-form" id="cs-companion-rename-form" style="display:none" onsubmit="saveCompanionRename(' + idx + '); return false;">'
+              + '<input type="text" class="cs-companion-rename-input" id="cs-companion-rename-input" maxlength="40" placeholder="' + escHtml(a.name || 'Name') + '" aria-label="New name">'
+              + '<div class="cs-companion-rename-actions">'
+                + '<button type="submit" class="cs-modal-btn-primary">Save</button>'
+                + '<button type="button" class="cs-modal-btn-secondary" onclick="cancelCompanionRename()">Cancel</button>'
+              + '</div>'
+              + '<div class="cs-companion-rename-hint">Leave it empty to go back to &ldquo;' + escHtml(a.name || '') + '&rdquo;.</div>'
+            + '</form>'
             + (a.nickname ? '<div class="cs-companion-kind">' + escHtml(a.name) + '</div>' : '')
             + '<span class="cs-companion-mode-chip' + (a.mode === 'permanent' ? ' permanent' : '') + '">' + modeLabel + '</span>'
             + '<div class="cs-companion-mode-help">' + modeHelp + '</div>'
@@ -6669,12 +6696,59 @@
     root.insertAdjacentHTML('beforeend', html);
     document.addEventListener('keydown', companionEscHandler);
   }
+  // Player-side rename: writes character_attachments.nickname (the same
+  // field the DM's attachment editor sets). Empty clears it back to the
+  // creature/character's own name.
+  function startCompanionRename(idx) {
+    var a = (ATTACHMENTS_DATA || [])[idx];
+    var row = document.getElementById('cs-companion-name-row');
+    var form = document.getElementById('cs-companion-rename-form');
+    var input = document.getElementById('cs-companion-rename-input');
+    if (!a || !row || !form || !input) return;
+    row.style.display = 'none';
+    form.style.display = '';
+    input.value = a.nickname || '';
+    input.focus(); input.select();
+  }
+  function cancelCompanionRename() {
+    var row = document.getElementById('cs-companion-name-row');
+    var form = document.getElementById('cs-companion-rename-form');
+    if (row) row.style.display = '';
+    if (form) form.style.display = 'none';
+  }
+  function saveCompanionRename(idx) {
+    var a = (ATTACHMENTS_DATA || [])[idx];
+    var input = document.getElementById('cs-companion-rename-input');
+    if (!a || !input) return;
+    var val = input.value.trim().slice(0, 40);
+    var next = val && val !== a.name ? val : null;
+    if (next === (a.nickname || null)) { cancelCompanionRename(); return; }
+    var prev = a.nickname || null;
+    a.nickname = next;
+    renderCompanions();
+    openCompanionModal(idx);
+    sb.from('character_attachments').update({ nickname: next }).eq('id', a.id).eq('character_id', CHAR_ID).then(function(res) {
+      if (res.error) {
+        a.nickname = prev;
+        renderCompanions();
+        if (document.getElementById('cs-companion-overlay')) openCompanionModal(idx);
+        showToast('Could not rename: ' + res.error.message, true);
+        return;
+      }
+      showToast(next ? 'Renamed to ' + next : 'Name reset to ' + a.name);
+    });
+  }
   function closeCompanionModal() {
     var el = document.getElementById('cs-companion-overlay');
     if (el) el.remove();
     document.removeEventListener('keydown', companionEscHandler);
   }
-  function companionEscHandler(e) { if (e.key === 'Escape' && !document.querySelector('.cs-imgview.open')) closeCompanionModal(); }
+  function companionEscHandler(e) {
+    if (e.key !== 'Escape' || document.querySelector('.cs-imgview.open')) return;
+    var form = document.getElementById('cs-companion-rename-form');
+    if (form && form.style.display !== 'none') { cancelCompanionRename(); return; }
+    closeCompanionModal();
+  }
   // Shadowbox viewer, injected into #cs-modal-root on first use (per the
   // file's modal rule). Backdrop click, X button, or Escape closes it.
   function openImgView(url, name) {
