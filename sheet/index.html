@@ -1637,6 +1637,7 @@
     div.cs-companion-hero-img { cursor: default; }
     .cs-companion-hero-info { display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-start; min-width: 0; padding-right: 2.4rem; padding-bottom: 0.15rem; }
     .cs-companion-modal .cs-modal-title { margin: 0; font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
+    .cs-companion-species { font-family: var(--font-sans); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--char-text-muted); margin-bottom: -0.3rem; }
     .cs-companion-name-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
     .cs-companion-rename-btn {
       flex: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
@@ -6643,6 +6644,16 @@
     return escHtml((a.nickname || a.name || '?').charAt(0).toUpperCase());
   }
   function attachmentDisplayName(a) { return a.nickname || a.name || 'Companion'; }
+  // Species shown as the small header above a companion's name: a
+  // creature attachment's species is its creature entry's name (Draft
+  // Horse, Tinywings); a character attachment uses world_characters.
+  // vis_species. Empty when neither is known.
+  function attachmentSpecies(a, ent) {
+    if (!a) return '';
+    if (a.attachment_type === 'creature') return (ent && ent.name) || a.name || '';
+    if (a.attachment_type === 'character') return (ent && ent.vis_species) || '';
+    return '';
+  }
   // Companion detail popup: big portrait, what it is, and every real text
   // field we have for it (description, why it is with you, its effect,
   // behavior). Replaces hover-only tooltips, which never worked on phones.
@@ -6663,6 +6674,7 @@
     if (a.effect_text) sections.push(['What they do for you', a.effect_text]);
     if (ent && ent.behavior) sections.push(['Behavior', ent.behavior]);
     var img = attachmentImageUrl(a);
+    var species = attachmentSpecies(a, ent);
     var modeLabel = a.mode === 'permanent' ? 'Permanent companion' : 'Situational companion';
     var modeHelp = a.mode === 'permanent' ? 'Stays with you from session to session.' : 'With you for now, for a specific reason or scene.';
     var html = '<div class="cs-modal-overlay" id="cs-companion-overlay" style="display:flex" onclick="if(event.target===this)closeCompanionModal()">'
@@ -6671,6 +6683,7 @@
           + (img ? '<img class="cs-companion-hero-img" src="' + escHtml(img) + '" alt="' + escHtml(attachmentDisplayName(a)) + '" title="Click to enlarge" onclick="openImgView(this.src, this.alt)">'
                  : '<div class="cs-companion-hero-img cs-mi-companion-thumb-fallback">' + attachmentFallbackGlyph(a) + '</div>')
           + '<div class="cs-companion-hero-info">'
+            + (species ? '<div class="cs-companion-species">' + escHtml(species) + '</div>' : '')
             + '<div class="cs-companion-name-row" id="cs-companion-name-row">'
               + '<div class="cs-modal-title" id="cs-companion-title">' + escHtml(attachmentDisplayName(a)) + '</div>'
               + '<button type="button" class="cs-companion-rename-btn" onclick="startCompanionRename(' + idx + ')" aria-label="Rename ' + escHtml(attachmentDisplayName(a)) + '" title="Rename">&#9998;</button>'
@@ -6683,7 +6696,7 @@
               + '</div>'
               + '<div class="cs-companion-rename-hint">Leave it empty to go back to &ldquo;' + escHtml(a.name || '') + '&rdquo;.</div>'
             + '</form>'
-            + (a.nickname ? '<div class="cs-companion-kind">' + escHtml(a.name) + '</div>' : '')
+            + (a.nickname && a.name && a.name !== species ? '<div class="cs-companion-kind">' + escHtml(a.name) + '</div>' : '')
             + '<span class="cs-companion-mode-chip' + (a.mode === 'permanent' ? ' permanent' : '') + '">' + modeLabel + '</span>'
             + '<div class="cs-companion-mode-help">' + modeHelp + '</div>'
           + '</div>'
@@ -6940,7 +6953,7 @@
         var ids = res.data.filter(function(a) { return a.attachment_type === 'character' && a.entity_id; })
           .map(function(a) { return a.entity_id; });
         if (!ids.length) return;
-        return sb.from('world_characters').select('id,name,summary,appearance,image').eq('player_facing', true).in('id', ids)
+        return sb.from('world_characters').select('id,name,summary,appearance,image,vis_species').eq('player_facing', true).in('id', ids)
           .then(function(r2) { if (!r2.error && Array.isArray(r2.data)) ATTACHMENT_CHARS = r2.data; });
       })
       .catch(function() {});
