@@ -1498,6 +1498,24 @@ if (dmIsLocalHost(location.hostname)) {
       </div>
     </div>
 
+
+    <!-- QA checklist side panel (2026-12-07): every QA checklist Claude writes
+         for the DM lives in Supabase qa_checklists and opens here, docked to
+         the right of DM Tools, so the DM can tick items while looking at the
+         page instead of switching to a separate checklist page. -->
+    <button id="dm-qa-toggle" class="dm-qa-toggle" type="button" onclick="qaTogglePanel()" aria-controls="dm-qa-panel" aria-expanded="false">&#9745; QA <span id="dm-qa-toggle-count"></span></button>
+    <aside id="dm-qa-panel" class="dm-qa-panel" aria-hidden="true">
+      <div class="dm-qa-head">
+        <select id="dm-qa-select" class="cm-select dm-qa-select" onchange="qaSelect(this.value)"></select>
+        <button type="button" class="dm-qa-close" onclick="qaTogglePanel(false)" aria-label="Close QA panel">&#10005;</button>
+      </div>
+      <div id="dm-qa-body" class="dm-qa-body"></div>
+      <div class="dm-qa-foot">
+        <span id="dm-qa-count" class="dm-qa-count"></span>
+        <button type="button" class="scc-btn-secondary" onclick="qaMarkDone()">Mark done</button>
+        <button type="button" class="scc-btn-primary" id="dm-qa-copy" onclick="qaCopySummary()">Copy summary</button>
+      </div>
+    </aside>
     <!-- ── Live Session sidebar section popups — one shared modal, one pane
          per sidebar button (sccLiveOpenPopup()/sccLiveClosePopup()), same
          centered-fixed-modal convention as .scc-quicknote-modal above.
@@ -10717,6 +10735,56 @@ function showDMToast(msg, type) {
    sccOpenQuickNoteModal() for why). z-index sits above ordinary page content
    but below the lookup drawer/backdrop (999/998), so opening a lookup while
    the FAB is visible doesn't fight it for the top layer. */
+/* QA checklist side panel (see the markup comment near #dm-qa-panel). Docked
+   right; while open, body.dm-qa-open shifts the app and the Field Guide's own
+   right-edge controls left so nothing hides under it. */
+.dm-qa-toggle {
+  position: fixed; left: 1rem; bottom: 1.5rem; z-index: 500;
+  display: none; align-items: center; gap: 0.35rem;
+  padding: 0.55rem 0.9rem; border-radius: 999px;
+  background: var(--dm-surface-high); color: var(--dm-gold);
+  border: 1px solid var(--scc-border-gold);
+  font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
+.dm-qa-toggle.dm-qa-toggle--on { display: flex; }
+.dm-qa-panel {
+  position: fixed; top: var(--dm-env-banner-h); right: 0; bottom: 0; z-index: 1100;
+  width: var(--dm-qa-panel-w); max-width: 100vw;
+  display: flex; flex-direction: column;
+  background: var(--dm-surface); border-left: 1px solid var(--scc-border-gold);
+  transform: translateX(100%); transition: transform 0.25s ease; visibility: hidden;
+}
+.dm-qa-open .dm-qa-panel { transform: none; visibility: visible; }
+.dm-qa-open .dm-app { margin-right: var(--dm-qa-panel-w); }
+.dm-qa-open .scc-fg-scroll-indicator,
+.dm-qa-open .scc-fg-scroll-backdrop,
+.dm-qa-open .scc-fg-scroll-trigger.scc-fg-scroll-trigger--on,
+.dm-qa-open .scc-fg-edge-btn--right { right: var(--dm-qa-panel-w); }
+.dm-qa-open .scc-quicknote-fab { right: calc(var(--dm-qa-panel-w) + 1.5rem); }
+.dm-qa-head { display: flex; gap: 0.5rem; align-items: center; padding: 0.75rem; border-bottom: 1px solid var(--dm-border); }
+.dm-qa-select { flex: 1; min-width: 0; }
+.dm-qa-close { background: none; border: none; color: var(--dm-text-muted); font-size: 1.1rem; cursor: pointer; padding: 0.25rem 0.5rem; }
+.dm-qa-body { flex: 1; overflow-y: auto; padding: 0.75rem 1rem 1rem; }
+.dm-qa-title { font-family: var(--font-display); font-weight: 700; color: var(--dm-gold); font-size: 1.15rem; margin: 0 0 0.25rem; }
+.dm-qa-intro { color: var(--dm-text-muted); font-size: 0.85rem; margin: 0 0 0.5rem; }
+.dm-qa-steps { margin: 0 0 0.5rem; padding-left: 1.2rem; color: var(--dm-text-muted); font-size: 0.85rem; }
+.dm-qa-group { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); margin: 1rem 0 0.25rem; }
+.dm-qa-item { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.6rem; padding: 0.6rem 0; border-bottom: 1px solid var(--dm-border); }
+.dm-qa-item input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--dm-green); }
+.dm-qa-item label { font-weight: 700; cursor: pointer; color: var(--dm-text); }
+.dm-qa-item.dm-qa-item--done label { color: var(--dm-green); }
+.dm-qa-detail { grid-column: 2; margin: 0; color: var(--dm-text-muted); font-size: 0.85rem; line-height: 1.45; }
+.dm-qa-flag { grid-column: 2; justify-self: start; background: none; border: 1px solid var(--dm-border); color: var(--dm-text-muted); border-radius: 6px; padding: 2px 9px; font-size: 0.75rem; cursor: pointer; }
+.dm-qa-item--flagged .dm-qa-flag { border-color: var(--dm-red); color: var(--dm-red); }
+.dm-qa-note { grid-column: 2; width: 100%; min-height: 50px; box-sizing: border-box; background: var(--dm-surface-mid); color: var(--dm-text); border: 1px solid var(--dm-red); border-radius: 6px; padding: 6px 8px; font-family: var(--font-sans); font-size: 0.85rem; }
+.dm-qa-foot { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--dm-border); }
+.dm-qa-count { flex: 1; color: var(--dm-text-muted); font-size: 0.8rem; }
+.dm-qa-empty { color: var(--dm-text-muted); font-size: 0.9rem; }
+@media (max-width: 768px) {
+  .dm-qa-open .dm-app { margin-right: 0; }
+  .dm-qa-open .scc-fg-scroll-indicator, .dm-qa-open .scc-fg-scroll-backdrop, .dm-qa-open .scc-fg-edge-btn--right { right: 0; }
+  .dm-qa-open .scc-quicknote-fab { right: 1.5rem; }
+}
 .scc-quicknote-fab {
   position: fixed;
   right: 1.5rem;
@@ -12843,7 +12911,159 @@ function switchTab(tab) {
   if (tab === 'sessions') sccRefreshSessionsList();
   if (tab === 'add') { FORM_DIRTY = false; sortAllDropdowns(); } // re-sort on open; reset dirty flag
   sccUpdateQuickNoteFabVisibility();
+  if (!QA_LOADED_ONCE) { QA_LOADED_ONCE = true; qaLoad(); }
 }
+var QA_LOADED_ONCE = false;
+// ── QA checklist side panel ─────────────────────────────────────────
+// Rows in qa_checklists (status 'open') show here. Per-item state lives in
+// the row's own state jsonb ({itemId: {c: checked, f: flagged, n: note}}),
+// saved shortly after each change so it survives reloads and devices.
+var QA_LISTS = [];
+var QA_ACTIVE_ID = null;
+var QA_SAVE_TIMER = null;
+function qaPref(key, val) {
+  try {
+    if (val === undefined) return localStorage.getItem('dm-qa-' + key);
+    if (val === null) localStorage.removeItem('dm-qa-' + key); else localStorage.setItem('dm-qa-' + key, val);
+  } catch (e) {}
+  return null;
+}
+function qaLoad() {
+  return sccFetch('qa_checklists', '&status=eq.open&order=created_at.desc').then(function(rows) {
+    QA_LISTS = Array.isArray(rows) ? rows : [];
+    var saved = qaPref('active');
+    QA_ACTIVE_ID = QA_LISTS.some(function(l) { return l.id === saved; }) ? saved : (QA_LISTS[0] ? QA_LISTS[0].id : null);
+    var btn = document.getElementById('dm-qa-toggle');
+    if (btn) btn.classList.toggle('dm-qa-toggle--on', QA_LISTS.length > 0);
+    var cnt = document.getElementById('dm-qa-toggle-count');
+    if (cnt) cnt.textContent = QA_LISTS.length > 1 ? '(' + QA_LISTS.length + ')' : '';
+    if (!QA_LISTS.length) qaTogglePanel(false);
+    else if (qaPref('open') === '1') qaTogglePanel(true);
+    qaRender();
+  }).catch(function() {});
+}
+function qaActive() {
+  return QA_LISTS.find(function(l) { return l.id === QA_ACTIVE_ID; }) || null;
+}
+function qaTogglePanel(force) {
+  var open = (force === undefined) ? !document.body.classList.contains('dm-qa-open') : !!force;
+  if (open && !QA_LISTS.length) open = false;
+  document.body.classList.toggle('dm-qa-open', open);
+  var panel = document.getElementById('dm-qa-panel');
+  if (panel) panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+  var btn = document.getElementById('dm-qa-toggle');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  qaPref('open', open ? '1' : null);
+}
+function qaSelect(id) {
+  QA_ACTIVE_ID = id;
+  qaPref('active', id);
+  qaRender();
+}
+function qaItemState(list, id) {
+  var st = (list.state && typeof list.state === 'object') ? list.state : {};
+  return st[id] || {};
+}
+function qaRender() {
+  var sel = document.getElementById('dm-qa-select');
+  var body = document.getElementById('dm-qa-body');
+  if (!sel || !body) return;
+  sel.innerHTML = QA_LISTS.map(function(l) {
+    return '<option value="' + sccEsc(l.id) + '"' + (l.id === QA_ACTIVE_ID ? ' selected' : '') + '>' + sccEsc(l.title) + '</option>';
+  }).join('');
+  var list = qaActive();
+  if (!list) { body.innerHTML = '<p class="dm-qa-empty">No open QA checklists.</p>'; qaUpdateCount(); return; }
+  var html = '<h2 class="dm-qa-title">' + sccEsc(list.title) + '</h2>'
+    + (list.intro ? '<p class="dm-qa-intro">' + sccEsc(list.intro) + '</p>' : '')
+    + ((list.open_steps || []).length ? '<ol class="dm-qa-steps">' + list.open_steps.map(function(s) { return '<li>' + sccEsc(s) + '</li>'; }).join('') + '</ol>' : '');
+  (list.groups || []).forEach(function(g) {
+    html += '<div class="dm-qa-group">' + sccEsc(g.name) + '</div>';
+    (g.items || []).forEach(function(it) {
+      var st = qaItemState(list, it.id);
+      var domId = 'dm-qa-i-' + String(it.id).replace(/[^a-zA-Z0-9_-]/g, '');
+      html += '<div class="dm-qa-item' + (st.c ? ' dm-qa-item--done' : '') + (st.f ? ' dm-qa-item--flagged' : '') + '" data-qa-id="' + sccEsc(it.id) + '">'
+        + '<input type="checkbox" id="' + domId + '"' + (st.c ? ' checked' : '') + ' onchange="qaSetItem(this, \'c\', this.checked)">'
+        + '<label for="' + domId + '">' + sccEsc(it.title) + '</label>'
+        + (it.detail ? '<p class="dm-qa-detail">' + sccEsc(it.detail) + '</p>' : '')
+        + '<button type="button" class="dm-qa-flag" onclick="qaToggleFlag(this)">' + (st.f ? 'Flagged' : 'Flag issue') + '</button>'
+        + (st.f ? '<textarea class="dm-qa-note" placeholder="What did you see?" oninput="qaSetItem(this, \'n\', this.value)">' + sccEsc(st.n || '') + '</textarea>' : '')
+      + '</div>';
+    });
+  });
+  body.innerHTML = html;
+  qaUpdateCount();
+}
+function qaSetItem(el, key, val) {
+  var list = qaActive();
+  var row = el.closest('.dm-qa-item');
+  if (!list || !row) return;
+  var id = row.getAttribute('data-qa-id');
+  var state = Object.assign({}, list.state || {});
+  state[id] = Object.assign({}, state[id] || {});
+  state[id][key] = val;
+  list.state = state;
+  if (key === 'c') row.classList.toggle('dm-qa-item--done', !!val);
+  qaUpdateCount();
+  clearTimeout(QA_SAVE_TIMER);
+  QA_SAVE_TIMER = setTimeout(function() {
+    sccPatch('qa_checklists', '?id=eq.' + encodeURIComponent(list.id), { state: list.state });
+  }, 500);
+}
+function qaToggleFlag(btn) {
+  var row = btn.closest('.dm-qa-item');
+  var list = qaActive();
+  if (!row || !list) return;
+  var st = qaItemState(list, row.getAttribute('data-qa-id'));
+  qaSetItem(btn, 'f', !st.f);
+  qaRender();
+  if (!st.f) {
+    var note = document.querySelector('.dm-qa-item[data-qa-id="' + row.getAttribute('data-qa-id') + '"] .dm-qa-note');
+    if (note) note.focus();
+  }
+}
+function qaUpdateCount() {
+  var el = document.getElementById('dm-qa-count');
+  var list = qaActive();
+  if (!el) return;
+  if (!list) { el.textContent = ''; return; }
+  var total = 0, done = 0, flagged = 0;
+  (list.groups || []).forEach(function(g) { (g.items || []).forEach(function(it) {
+    total++; var st = qaItemState(list, it.id); if (st.c) done++; if (st.f) flagged++;
+  }); });
+  el.textContent = done + ' of ' + total + ' checked, ' + flagged + ' flagged';
+}
+function qaSummaryText(list) {
+  var lines = [list.title + ':'];
+  (list.groups || []).forEach(function(g) { (g.items || []).forEach(function(it) {
+    var st = qaItemState(list, it.id);
+    lines.push((st.f ? 'FLAG ' : st.c ? 'OK   ' : '--   ') + it.title + (st.f && st.n ? ': ' + st.n : ''));
+  }); });
+  return lines.join('\n');
+}
+function qaCopySummary() {
+  var list = qaActive();
+  if (!list) return;
+  var txt = qaSummaryText(list);
+  var btn = document.getElementById('dm-qa-copy');
+  var done = function(label) { if (btn) { btn.textContent = label; setTimeout(function() { btn.textContent = 'Copy summary'; }, 2000); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() { done('Copied'); }, function() { window.prompt('Copy this summary:', txt); });
+  } else {
+    window.prompt('Copy this summary:', txt);
+  }
+}
+function qaMarkDone() {
+  var list = qaActive();
+  if (!list) return;
+  if (!confirm('Mark "' + list.title + '" as done? It will leave this panel.')) return;
+  clearTimeout(QA_SAVE_TIMER);
+  sccPatch('qa_checklists', '?id=eq.' + encodeURIComponent(list.id), { status: 'done', state: list.state || {} }).then(function() {
+    showDMToast('QA checklist marked done', 'success');
+    qaPref('active', null);
+    qaLoad();
+  });
+}
+
 // The global Quick Note FAB only makes sense on the Session Details page
 // itself (#form-session -- reached by opening a session from the Sessions
 // List, holding Setup/Live Session/Combat/Notes) -- showing it over Manage/
