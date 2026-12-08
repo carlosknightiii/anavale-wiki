@@ -2685,6 +2685,10 @@
     .cs-price-g { color: var(--money-text-gold); font-weight: 700; }
     .cs-price-s { color: var(--money-text-silver); font-weight: 700; }
     .cs-price-c { color: var(--money-text-copper); font-weight: 700; }
+    .cs-inv-desc-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cs-inv-desc.is-open .cs-inv-desc-text { display: block; -webkit-line-clamp: unset; overflow: visible; }
+    .cs-inv-desc-more { margin-top: 0.2rem; padding: 0; background: none; border: none; font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; color: var(--gold); cursor: pointer; }
+    .cs-inv-desc-more:hover { text-decoration: underline; }
     .cs-inv-sell { background: var(--gold-dim); border: 1px solid var(--gold-border-mid); color: var(--white); }
     .cs-inv-sell:hover { background: var(--gold-dim-hover); border-color: var(--gold); }
     /* Sell to Trader popup */
@@ -7977,9 +7981,36 @@
     } else {
       tbody.innerHTML = rows.map(renderInvRow).join('');
       if (typeof wireAllTooltips === 'function') wireAllTooltips();
+      syncInvDescMore();
     }
     renderBulkDeleteBar();
   }
+  // Descriptions clamp to two lines; "Read more" shows only on the ones
+  // that actually overflow, and expands just that row.
+  // Also re-checks when the table changes size or first becomes visible
+  // (it renders while its tab is still hidden, when nothing can overflow).
+  var INV_DESC_RO = null;
+  function syncInvDescMore() {
+    var tb = document.getElementById('cs-inv-tbody');
+    if (tb && !INV_DESC_RO && typeof ResizeObserver === 'function') {
+      INV_DESC_RO = new ResizeObserver(function() { syncInvDescMore(); });
+      INV_DESC_RO.observe(tb);
+    }
+    requestAnimationFrame(function() {
+      document.querySelectorAll('#cs-inv-tbody .cs-inv-desc').forEach(function(box) {
+        if (box.classList.contains('is-open')) return;
+        var t = box.querySelector('.cs-inv-desc-text'), b = box.querySelector('.cs-inv-desc-more');
+        if (t && b) b.hidden = t.scrollHeight <= t.clientHeight + 1;
+      });
+    });
+  }
+  function toggleInvDesc(btn) {
+    var box = btn.closest('.cs-inv-desc');
+    var open = box.classList.toggle('is-open');
+    btn.textContent = open ? 'Show less' : 'Read more';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   // Sortable inventory headers: each click on a column cycles
   // ascending -> descending -> off. Off (no column selected) is the default
   // order, the stored sort_order then date added. Ties fall back to name
@@ -8305,7 +8336,9 @@
       + '<td class="cs-inv-td cs-inv-td-price">' + formatPriceHtml(costGp, costSp, costCp) + '</td>'
       + '<td class="cs-inv-td cs-inv-td-weight">' + (weight||0) + (isVehicleInvRow(item) ? '<span class="cs-inv-weight-note" data-tip="Pulled by your companion, so it does not count toward what you carry.">not carried</span>' : '') + '</td>'
       + '<td class="cs-inv-td cs-inv-td-specs">' + specs + '</td>'
-      + '<td class="cs-inv-td cs-inv-td-desc">' + desc + '</td>'
+      + '<td class="cs-inv-td cs-inv-td-desc">' + (desc === '&mdash;' ? desc
+          : '<div class="cs-inv-desc"><div class="cs-inv-desc-text">' + desc + '</div>'
+            + '<button type="button" class="cs-inv-desc-more" onclick="toggleInvDesc(this)" aria-expanded="false" hidden>Read more</button></div>') + '</td>'
       + '<td class="cs-inv-td cs-inv-td-qty">'
         + '<div class="cs-inv-qty-stepper">'
           + '<button type="button" class="cs-inv-qty-btn" onclick="adjustInvQty(\'' + item.id + '\', -1)"' + (qty <= 0 ? ' disabled' : '') + ' aria-label="Decrease quantity" title="Remove one">&#8722;</button>'
