@@ -2545,16 +2545,16 @@
     .cs-equip-detail-effect { font-size: 0.85rem; color: var(--white); line-height: 1.45; }
     .cs-equip-detail-effect.is-flavor { font-style: italic; color: var(--char-text-muted); }
     .cs-equip-detail-desc { font-size: 0.85rem; line-height: 1.5; color: var(--text); }
-    .cs-equip-unequip-btn {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
-      width: 100%; min-height: 52px; padding: 0.55rem 1rem; box-sizing: border-box;
-      background: var(--red-dim); border: 1px solid var(--red-border); border-radius: var(--radius-sm);
-      color: var(--white); font-family: var(--font-sans); font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    /* Unequip: same pill as the swap list's Equip, in red (DM ask
+       2026-12-08, the one deliberate exception to all-yellow buttons). */
+    .cs-equip-detail-headtext { flex: 1; }
+    .cs-modal .cs-equip-unequip-btn {
+      flex: none; align-self: center; padding: 0.3rem 0.8rem; border-radius: 999px;
+      background: var(--red-dim); border: 1px solid var(--red-border-strong, var(--red-border));
+      font-family: var(--font-sans); font-size: 0.78rem; font-weight: 700; color: var(--red); cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
     }
-    .cs-equip-unequip-btn:hover, .cs-equip-unequip-btn:focus-visible { background: var(--red-border); border-color: var(--red); outline: none; }
-    .cs-equip-unequip-main { display: inline-flex; align-items: center; gap: 0.4rem; }
-    .cs-equip-unequip-sub { font-size: 0.72rem; font-weight: 400; color: var(--char-text-muted); }
+    .cs-modal .cs-equip-unequip-btn:hover, .cs-modal .cs-equip-unequip-btn:focus-visible { background: var(--red-border); border-color: var(--red); color: var(--white); outline: none; }
     .cs-equip-swap-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--char-text-muted); margin-bottom: 0.4rem; }
     /* "Nothing to swap in" explainer (replaces the old one-line empty text). */
     .cs-equip-noswap { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.8rem 0.9rem; background: var(--blue-dim); border: 1px dashed var(--blue-border); border-radius: var(--radius-sm); }
@@ -3594,7 +3594,7 @@
        but don't read as buttons. */
     .cs-modal-btn-primary, .cs-modal-btn-secondary, .cs-modal-btn-danger,
     .cs-hp-apply, .cs-inv-additem-btn, .cs-inv-action-btn, .cs-inv-bulk-delete-btn,
-    .cs-sell-all-btn, .cs-equip-result-cta, .cs-equip-unequip-btn,
+    .cs-sell-all-btn, .cs-equip-result-cta, 
     .cs-modal-x, .cs-imgview-close, .cs-equip-slot-unequip,
     .cs-ov-portrait-upload-btn, .cs-mi-condition-add, .cs-prepared-pill--add,
     .cs-note-done-btn, .cs-notes-add-btn, .cs-inv-qty-btn, .cs-attune-btn, .cs-choice-btn,
@@ -3605,18 +3605,16 @@
     }
     .cs-modal-btn-primary:hover, .cs-modal-btn-secondary:hover, .cs-modal-btn-danger:hover,
     .cs-hp-apply:hover, .cs-inv-additem-btn:hover, .cs-inv-action-btn:hover, .cs-inv-bulk-delete-btn:hover,
-    .cs-sell-all-btn:hover, .cs-equip-result:hover .cs-equip-result-cta, .cs-equip-unequip-btn:hover,
+    .cs-sell-all-btn:hover, .cs-equip-result:hover .cs-equip-result-cta,
     .cs-modal-x:hover, .cs-imgview-close:hover, .cs-equip-slot-unequip:hover,
     .cs-ov-portrait-upload-btn:hover, .cs-mi-condition-add:hover, .cs-prepared-pill--add:hover,
     .cs-companion-rename-btn:hover,
-    .cs-note-done-btn:hover, .cs-notes-add-btn:hover, .cs-inv-qty-btn:hover, .cs-attune-btn:hover, .cs-choice-btn:hover,
-    .cs-equip-unequip-btn:focus-visible {
+    .cs-note-done-btn:hover, .cs-notes-add-btn:hover, .cs-inv-qty-btn:hover, .cs-attune-btn:hover, .cs-choice-btn:hover {
       background: rgba(200,148,10,0.42);
       border-color: var(--gold);
       color: var(--gold-light);
     }
     .cs-attune-btn.active { background: var(--gold); color: var(--blue-800); }
-    .cs-equip-unequip-sub { color: rgba(255,201,61,0.75); }
     .cs-inv-qty-btn:disabled, .cs-attune-btn:disabled { opacity: 0.4; }
   </style>
 
@@ -7525,7 +7523,6 @@
     }
     if (it.magic_bonus) stats.push(['Magic bonus', (it.magic_bonus > 0 ? '+' : '') + it.magic_bonus]);
     stats.push(['Weight', (parseFloat(it.weight_lb) || 0) + ' lb']);
-    if (it.cost_gp != null) stats.push(['Value', formatPriceHtml(it.cost_gp, 0, 0), true]);
     var effects = (typeof buildSpecialEffectRows === 'function') ? buildSpecialEffectRows(it) : [];
     var desc = it.summary || it.description || '';
     var thumb = it.image
@@ -7539,6 +7536,7 @@
             + '<div class="cs-equip-detail-name">' + escHtml(it.name || 'Unknown item') + '</div>'
             + '<div class="cs-equip-detail-meta">' + meta.map(escHtml).join(' &middot; ') + '</div>'
           + '</div>'
+          + '<button type="button" class="cs-equip-unequip-btn" onclick="popoverUnequip()" aria-label="Unequip ' + escHtml(it.name || 'item') + ' (moves it back to your pack)" title="Moves it back to your pack">Unequip</button>'
         + '</div>'
         + '<dl class="cs-equip-detail-stats">'
           + stats.map(function(r) { return '<div class="cs-equip-detail-stat"><dt>' + r[0] + '</dt><dd>' + (r[2] ? r[1] : escHtml(String(r[1]))) + '</dd></div>'; }).join('')
@@ -7549,10 +7547,6 @@
               + '</div>'
             : '')
         + (desc ? '<div class="cs-equip-detail-sec"><div class="cs-equip-detail-label">Description</div><div class="cs-equip-detail-desc">' + escHtml(desc) + '</div></div>' : '')
-        + '<button type="button" class="cs-equip-unequip-btn" onclick="popoverUnequip()">'
-          + '<span class="cs-equip-unequip-main"><span aria-hidden="true">&#8617;</span> Unequip ' + escHtml(it.name || 'item') + '</span>'
-          + '<span class="cs-equip-unequip-sub">Moves it back to your pack</span>'
-        + '</button>'
       + '</div>';
   }
   // Plain-language description of what fits a doll slot, for the
@@ -7725,8 +7719,7 @@
       var meta = [kindLabel];
       if (src.rarity) meta.push(cap(src.rarity));
       meta.push(weight + ' lb');
-      var metaHtml = meta.map(escHtml).join(' &middot; ')
-        + (src.cost_gp != null ? ' &middot; ' + formatPriceHtml(src.cost_gp, 0, 0) : '');
+      var metaHtml = meta.map(escHtml).join(' &middot; ');
       var summary = src.summary || r.item.custom_desc || '';
       var fullDesc = src.description || '';
       var effects = (r.catalogItem && typeof buildSpecialEffectRows === 'function') ? buildSpecialEffectRows(r.catalogItem) : [];
