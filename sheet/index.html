@@ -2674,7 +2674,7 @@
     .cs-inv-sell:hover { background: var(--gold-dim-hover); border-color: var(--gold); }
     /* Sell to Trader popup */
     .cs-sell-modal { max-width: 420px; }
-    .cs-sell-item { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem; margin-bottom: 1rem; background: var(--blue-700); border: 1px solid var(--blue-200); border-radius: var(--radius-sm); }
+    .cs-sell-item { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
     .cs-sell-thumb-img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; background: var(--blue-600); font-size: 1.8rem; }
     .cs-sell-item-info { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
     .cs-sell-name { font-family: var(--font-sans); font-size: 1rem; font-weight: 700; color: var(--white); }
@@ -2684,13 +2684,16 @@
     .cs-sell-qty-label { font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; color: var(--text); margin-right: auto; }
     .cs-sell-all-btn { height: 30px; padding: 0 0.7rem; background: var(--blue-600); border: 1px solid var(--blue-200); border-radius: 6px; color: var(--white); font-family: var(--font-sans); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
     .cs-sell-all-btn:hover { background: var(--blue-500); }
-    .cs-sell-total { border-top: 1px solid var(--blue-500); padding-top: 0.6rem; margin-bottom: 0.6rem; }
-    .cs-sell-line { display: flex; justify-content: space-between; gap: 1rem; font-family: var(--font-sans); font-size: 0.95rem; color: var(--text); padding: 0.15rem 0; }
-    .cs-sell-line-val { font-weight: 700; }
-    .cs-sell-line-sub { font-size: 0.8rem; color: var(--char-text-muted); }
-    .cs-sell-warn { font-family: var(--font-sans); font-size: 0.75rem; color: var(--char-text-muted); margin-bottom: 1rem; }
-    .cs-sell-confirm { font-size: 0.9rem; padding: 0.6rem 1.2rem; color: var(--white); }
+    .cs-sell-total { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 1rem; }
+    .cs-sell-get { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-family: var(--font-sans); }
+    .cs-sell-get-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--char-text-muted); }
+    .cs-sell-get-val { font-size: 1.6rem; font-weight: 700; }
+    .cs-sell-purse, .cs-sell-left { font-family: var(--font-sans); font-size: 0.8rem; color: var(--char-text-muted); }
+    .cs-sell-purse .cs-price-g, .cs-sell-purse .cs-price-s, .cs-sell-purse .cs-price-c { opacity: 0.85; }
+    .cs-sell-arrow { margin: 0 0.25rem; }
+    .cs-sell-warn { font-family: var(--font-sans); font-size: 0.72rem; color: var(--char-text-faint); text-align: center; margin: 0.5rem 0 0; }
     .cs-sell-actions { display: flex; gap: 0.6rem; justify-content: flex-end; }
+    .cs-modal-btn-primary.cs-sell-confirm { display: block; width: 100%; font-size: 0.95rem; padding: 0.7rem 1.2rem; }
     .cs-inv-empty {
       font-family: var(--font-sans);
       font-size: 0.82rem;
@@ -8381,6 +8384,19 @@
       + '<span class="cs-price-s">' + Math.floor((t % 100) / 10) + 's</span> '
       + '<span class="cs-price-c">' + (t % 10) + 'c</span>';
   }
+  // Compact price for the sell popup: drops zero coins ("5s", not "0g 5s 0c").
+  function formatPriceCompactHtml(cpTotal) {
+    var g = Math.floor(cpTotal / 100), s = Math.floor((cpTotal % 100) / 10), c = cpTotal % 10, out = [];
+    if (g) out.push('<span class="cs-price-g">' + g + 'g</span>');
+    if (s) out.push('<span class="cs-price-s">' + s + 's</span>');
+    if (c || !out.length) out.push('<span class="cs-price-c">' + c + 'c</span>');
+    return out.join(' ');
+  }
+  function formatPriceCompactText(cpTotal) {
+    var g = Math.floor(cpTotal / 100), s = Math.floor((cpTotal % 100) / 10), c = cpTotal % 10, out = [];
+    if (g) out.push(g + 'g'); if (s) out.push(s + 's'); if (c || !out.length) out.push(c + 'c');
+    return out.join(' ');
+  }
   // Unit sale price in copper for an inventory row (full listed price, no markdown).
   function invRowUnitCp(item) {
     var cat = item.item_id ? CATALOG_CACHE[item.item_id] : null;
@@ -8429,8 +8445,10 @@
       ? '<img class="cs-sell-thumb-img" src="' + escHtml(cat.image) + '" alt="">'
       : '<div class="cs-sell-thumb-img cs-inv-thumb-icon">' + (TYPE_ICONS[category] || '&#128230;') + '</div>';
     document.getElementById('cs-sell-name').textContent = invRowName(item);
-    document.getElementById('cs-sell-owned').textContent = 'You have ' + owned + ' \u00b7 ' + cap(category);
-    document.getElementById('cs-sell-unit').innerHTML = formatPriceHtml(0, 0, unit) + ' each';
+    document.getElementById('cs-sell-owned').textContent = cap(category) + (owned > 1 ? ' \u00b7 you have ' + owned : '');
+    var unitEl = document.getElementById('cs-sell-unit');
+    unitEl.innerHTML = formatPriceCompactHtml(unit) + ' each';
+    unitEl.style.display = owned > 1 ? '' : 'none';
     var qty = document.getElementById('cs-sell-qty');
     qty.max = owned; qty.value = 1;
     document.getElementById('cs-sell-qty-row').style.display = owned > 1 ? '' : 'none';
@@ -8463,12 +8481,13 @@
     var owned = parseInt(item.quantity) || 1;
     document.getElementById('cs-sell-qty-minus').disabled = q <= 1;
     document.getElementById('cs-sell-qty-plus').disabled = q >= owned;
+    // One headline (what you get), one quiet line (your purse before ->
+    // after), and how many stay in the pack only when selling part of a stack.
     document.getElementById('cs-sell-total').innerHTML =
-        '<div class="cs-sell-line"><span>' + q + ' &times; ' + formatPriceHtml(0, 0, unit) + '</span><span class="cs-sell-line-val">' + formatPriceHtml(0, 0, total) + '</span></div>'
-      + '<div class="cs-sell-line cs-sell-line-sub"><span>Your coin now</span><span>' + formatPriceHtml(0, 0, cp) + '</span></div>'
-      + '<div class="cs-sell-line cs-sell-line-sub"><span>After the sale</span><span>' + formatPriceHtml(0, 0, cp + total) + '</span></div>'
-      + '<div class="cs-sell-line cs-sell-line-sub"><span>Left in your pack</span><span>' + (owned - q) + '</span></div>';
-    document.getElementById('cs-sell-confirm-btn').innerHTML = 'Sell ' + q + ' for ' + Math.floor(total / 100) + 'g ' + Math.floor((total % 100) / 10) + 's ' + (total % 10) + 'c';
+        '<div class="cs-sell-get"><span class="cs-sell-get-label">You get</span><span class="cs-sell-get-val">' + formatPriceCompactHtml(total) + '</span></div>'
+      + '<div class="cs-sell-purse">Your coin: ' + formatPriceHtml(0, 0, cp) + ' <span class="cs-sell-arrow" aria-label="becomes">&rarr;</span> ' + formatPriceHtml(0, 0, cp + total) + '</div>'
+      + (owned > 1 ? '<div class="cs-sell-left">' + (owned - q) + ' left in your pack</div>' : '');
+    document.getElementById('cs-sell-confirm-btn').innerHTML = (q > 1 ? 'Sell ' + q + ' for ' : 'Sell for ') + formatPriceCompactText(total);
   }
   function closeSellModal() {
     SELL_ITEM_ID = null;
@@ -9377,11 +9396,8 @@
                 + '<button type="button" class="cs-sell-all-btn" onclick="stepSellQty(\'all\')">Sell all</button>'
               + '</div>'
               + '<div class="cs-sell-total" id="cs-sell-total"></div>'
-              + '<p class="cs-sell-warn">Sold items are gone for good. Traders pay the full listed price.</p>'
-              + '<div class="cs-sell-actions">'
-                + '<button class="cs-modal-btn-secondary" onclick="closeSellModal()">Cancel</button>'
-                + '<button class="cs-modal-btn-primary cs-sell-confirm" id="cs-sell-confirm-btn" onclick="confirmSell()">Sell</button>'
-              + '</div>'
+              + '<button class="cs-modal-btn-primary cs-sell-confirm" id="cs-sell-confirm-btn" onclick="confirmSell()">Sell</button>'
+              + '<p class="cs-sell-warn">Sold items are gone for good.</p>'
             + '</div>'
           + '</div>'
         + '</div>'
