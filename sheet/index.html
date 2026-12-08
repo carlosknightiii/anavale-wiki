@@ -7934,19 +7934,20 @@
     }
     renderBulkDeleteBar();
   }
-  // Sortable inventory headers -- same click convention as the Spells
-  // Learned table (sortSpellsLearnedBy): first click sorts ascending,
-  // clicking the active column again flips it. No column selected keeps
-  // the stored sort_order. Ties fall back to name so rows never jump.
+  // Sortable inventory headers: each click on a column cycles
+  // ascending -> descending -> off. Off (no column selected) is the default
+  // order, the stored sort_order then date added. Ties fall back to name
+  // so rows never jump. (DM ask 2026-12-08: a way to turn a sort back off.)
   var INV_SORT = { col: null, dir: 1 };
   function invSortableTh(col, label, extraClass) {
-    return '<th class="cs-inv-th cs-inv-th-sortable' + (extraClass ? ' ' + extraClass : '') + '" onclick="sortInventoryBy(\'' + col + '\')" title="Sort by ' + label + '">'
+    return '<th class="cs-inv-th cs-inv-th-sortable' + (extraClass ? ' ' + extraClass : '') + '" onclick="sortInventoryBy(\'' + col + '\')" data-label="' + label + '" title="Sort by ' + label + '">'
       + label + '<span class="cs-inv-sort-arrow" id="cs-inv-sort-arrow-' + col + '"></span>'
       + '</th>';
   }
   function sortInventoryBy(col) {
-    if (INV_SORT.col === col) { INV_SORT.dir = -INV_SORT.dir; }
-    else { INV_SORT.col = col; INV_SORT.dir = 1; }
+    if (INV_SORT.col !== col) { INV_SORT.col = col; INV_SORT.dir = 1; }
+    else if (INV_SORT.dir === 1) { INV_SORT.dir = -1; }
+    else { INV_SORT.col = null; INV_SORT.dir = 1; }
     renderInventory();
   }
   function invSortValue(item, col) {
@@ -7974,7 +7975,13 @@
       var el = document.getElementById('cs-inv-sort-arrow-' + c);
       if (!el) return;
       el.innerHTML = INV_SORT.col === c ? (INV_SORT.dir === 1 ? ' &#9650;' : ' &#9660;') : ' <span class="cs-inv-sort-idle">&#8597;</span>';
-      if (el.parentNode) el.parentNode.setAttribute('aria-sort', INV_SORT.col === c ? (INV_SORT.dir === 1 ? 'ascending' : 'descending') : 'none');
+      if (el.parentNode) {
+        el.parentNode.setAttribute('aria-sort', INV_SORT.col === c ? (INV_SORT.dir === 1 ? 'ascending' : 'descending') : 'none');
+        var label = el.parentNode.getAttribute('data-label') || '';
+        el.parentNode.title = INV_SORT.col !== c ? 'Sort by ' + label
+          : INV_SORT.dir === 1 ? 'Sorted by ' + label + ' (A to Z / low to high). Click to reverse'
+          : 'Sorted by ' + label + ' (reversed). Click to turn sorting off';
+      }
     });
   }
   var TYPE_ICONS = {
