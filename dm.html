@@ -10774,7 +10774,12 @@ function showDMToast(msg, type) {
 .dm-qa-item label { font-weight: 700; cursor: pointer; color: var(--dm-text); }
 .dm-qa-item.dm-qa-item--done label { color: var(--dm-green); }
 .dm-qa-detail { grid-column: 2; margin: 0; color: var(--dm-text-muted); font-size: 0.85rem; line-height: 1.45; }
-.dm-qa-flag { grid-column: 2; justify-self: start; background: none; border: 1px solid var(--dm-border); color: var(--dm-text-muted); border-radius: 6px; padding: 2px 9px; font-size: 0.75rem; cursor: pointer; }
+.dm-qa-actions { grid-column: 2; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.dm-qa-go { background: var(--dm-surface-high); border: 1px solid var(--scc-border-gold); color: var(--dm-gold); border-radius: 6px; padding: 2px 9px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.dm-qa-go:disabled { opacity: 0.6; cursor: wait; }
+.dm-qa-flash { outline: 3px solid var(--dm-gold) !important; outline-offset: 4px; border-radius: var(--dm-radius-sm); animation: dm-qa-flash 0.6s ease-in-out 3; }
+@keyframes dm-qa-flash { 50% { outline-color: transparent; } }
+.dm-qa-flag { justify-self: start; background: none; border: 1px solid var(--dm-border); color: var(--dm-text-muted); border-radius: 6px; padding: 2px 9px; font-size: 0.75rem; cursor: pointer; }
 .dm-qa-item--flagged .dm-qa-flag { border-color: var(--dm-red); color: var(--dm-red); }
 .dm-qa-note { grid-column: 2; width: 100%; min-height: 50px; box-sizing: border-box; background: var(--dm-surface-mid); color: var(--dm-text); border: 1px solid var(--dm-red); border-radius: 6px; padding: 6px 8px; font-family: var(--font-sans); font-size: 0.85rem; }
 .dm-qa-foot { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--dm-border); }
@@ -12985,7 +12990,10 @@ function qaRender() {
         + '<input type="checkbox" id="' + domId + '"' + (st.c ? ' checked' : '') + ' onchange="qaSetItem(this, \'c\', this.checked)">'
         + '<label for="' + domId + '">' + sccEsc(it.title) + '</label>'
         + (it.detail ? '<p class="dm-qa-detail">' + sccEsc(it.detail) + '</p>' : '')
+        + '<div class="dm-qa-actions">'
+        + (it.goto ? '<button type="button" class="dm-qa-go" onclick="qaGoTo(this)">Go there &#8594;</button>' : '')
         + '<button type="button" class="dm-qa-flag" onclick="qaToggleFlag(this)">' + (st.f ? 'Flagged' : 'Flag issue') + '</button>'
+        + '</div>'
         + (st.f ? '<textarea class="dm-qa-note" placeholder="What did you see?" oninput="qaSetItem(this, \'n\', this.value)">' + sccEsc(st.n || '') + '</textarea>' : '')
       + '</div>';
     });
@@ -13020,6 +13028,147 @@ function qaToggleFlag(btn) {
     var note = document.querySelector('.dm-qa-item[data-qa-id="' + row.getAttribute('data-qa-id') + '"] .dm-qa-note');
     if (note) note.focus();
   }
+}
+// ── QA "Go there" (2026-12-07) ──
+// A checklist item may carry goto: {session, find, selector, tab}. session
+// opens that session's Live Session Field Guide; find is text to land on
+// (a box label, heading, card title or phrase), switching into whichever
+// scenario card hides it first; selector highlights a page control instead
+// (e.g. the edge buttons); tab alone just switches the top-level tab.
+function qaFindItem(list, id) {
+  var hit = null;
+  (list.groups || []).forEach(function(g) { (g.items || []).forEach(function(it) { if (it.id === id) hit = it; }); });
+  return hit;
+}
+function qaBlockText(b, labelsOnly) {
+  var parts = [b.label, b.title, b.text, b.beat_label, b.rail_label];
+  if (!labelsOnly) { parts.push(b.html); if (Array.isArray(b.items)) parts.push(b.items.join(' ')); }
+  return parts.filter(Boolean).join(' \n ').replace(/<[^>]+>/g, ' ').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1').replace(/&[a-z#0-9]+;/gi, ' ').toLowerCase();
+}
+// Depth-first through blocks and scenario cards. Returns the chain of
+// scenario-card switches needed for the match to exist in the DOM. mode:
+// 'exact' (a label/card title equals the phrase), 'label' (contains it),
+// 'any' (anywhere in the block's text).
+function qaTextHas(text, needle, mode) {
+  return mode === 'exact' ? text.split(' \n ').some(function(t) { return t.trim() === needle; }) : text.indexOf(needle) !== -1;
+}
+function qaSearchBlocks(blocks, needle, mode, chain) {
+  for (var i = 0; i < blocks.length; i++) {
+    var b = blocks[i];
+    if (!b || typeof b !== 'object') continue;
+    if (qaTextHas(qaBlockText(b, mode !== 'any'), needle, mode)) return chain;
+    if (b.type === 'box' && b.category === 'scenario_cards' && Array.isArray(b.cards)) {
+      var domId = sccFgScenarioCardsDomId(b, i);
+      for (var c = 0; c < b.cards.length; c++) {
+        var card = b.cards[c] || {};
+        var step = chain.concat([{ domId: domId, cardIdx: c }]);
+        if (qaTextHas(String(card.title || '').toLowerCase(), needle, mode)) return step;
+        var inner = qaSearchBlocks(card.blocks || [], needle, mode, step);
+        if (inner) return inner;
+      }
+    }
+  }
+  return null;
+}
+function qaWaitFor(test, ms) {
+  return new Promise(function(resolve) {
+    var t0 = Date.now();
+    (function poll() {
+      var v = null;
+      try { v = test(); } catch (e) {}
+      if (v) return resolve(v);
+      if (Date.now() - t0 > ms) return resolve(null);
+      setTimeout(poll, 120);
+    })();
+  });
+}
+function qaDomFind(root, needle) {
+  var best = null, bestLen = Infinity;
+  root.querySelectorAll('*').forEach(function(el) {
+    if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+    var t = (el.textContent || '').toLowerCase();
+    if (t.indexOf(needle) === -1 || t.length >= bestLen) return;
+    best = el; bestLen = t.length;
+  });
+  return best;
+}
+// Land on the whole box/heading around the phrase, not a bare span.
+function qaWiden(best) {
+  return best.closest('.scc-fg-box, .scc-fg-check, .scc-fg-scenario-cards, .scc-fg-qp, .scc-fg-sc-tile, .scc-fg-doc-h1, .scc-fg-doc-h2, h1, h2, h3, tr, li, p') || best;
+}
+function qaFlash(el) {
+  el.classList.remove('dm-qa-flash');
+  void el.offsetWidth;
+  el.classList.add('dm-qa-flash');
+  setTimeout(function() { el.classList.remove('dm-qa-flash'); }, 2200);
+}
+function qaGoTo(btn) {
+  var list = qaActive();
+  var row = btn.closest('.dm-qa-item');
+  var it = list && row ? qaFindItem(list, row.getAttribute('data-qa-id')) : null;
+  var g = it && it.goto;
+  if (!g) return;
+  btn.disabled = true;
+  var done = function(ok) {
+    btn.disabled = false;
+    if (!ok) showDMToast('Could not find that spot on the page', 'error');
+    else if (window.innerWidth <= 768) qaTogglePanel(false);
+  };
+  var p = Promise.resolve(true);
+  if (g.session) {
+    var num = Number(g.session);
+    p = p.then(function() {
+      if (sccFgActiveSessionNum() !== num) {
+        sccOpenSessionDetails(num);
+      } else {
+        switchTab('session');
+      }
+      sccSwitchPanel('live');
+      sccLiveSwitchSection('fieldguide');
+      return qaWaitFor(function() {
+        var inner = document.getElementById('scc-fg-doc-inner');
+        return SCC_FG_RENDERED_SESSION_NUM === num && sccFgActiveSessionNum() === num && inner && inner.children.length && inner;
+      }, 10000);
+    });
+  } else if (g.tab) {
+    switchTab(g.tab);
+  }
+  p.then(function(ready) {
+    if (!ready) return done(false);
+    var target = null;
+    if (g.find) {
+      var needle = String(g.find).toLowerCase();
+      var docRow = SCC_FG_DOC_CACHE[sccFgActiveSessionNum()];
+      var blocks = (docRow && docRow.blocks) || [];
+      var chain = qaSearchBlocks(blocks, needle, 'exact', []) || qaSearchBlocks(blocks, needle, 'label', []) || qaSearchBlocks(blocks, needle, 'any', []) || [];
+      chain.forEach(function(step) {
+        var rowEl = document.querySelector('#' + step.domId + ' .scc-fg-scenario-cards-row');
+        var tileEl = rowEl ? rowEl.querySelectorAll('.scc-fg-sc-tile')[step.cardIdx] || null : null;
+        sccFgSwitchScenarioCard(step.domId, step.cardIdx, tileEl);
+      });
+      var root = document.getElementById('scc-fg-doc-inner') || document.body;
+      target = qaDomFind(root, needle);
+      // Open a closed box only when the match sits inside its hidden body.
+      if (target) {
+        var body = target.closest('.scc-fg-box-collapse-body');
+        var box = body && body.closest('.scc-fg-box--collapsible');
+        if (box && !box.classList.contains('scc-fg-box--open')) {
+          var head = box.querySelector('.scc-fg-box-collapse-head');
+          if (head) sccFgToggleBoxCollapse(head);
+        }
+        target = qaWiden(target);
+      }
+    } else if (g.selector) {
+      target = document.querySelector(g.selector);
+    } else if (g.session) {
+      target = document.getElementById('scc-fg-doc-inner');
+    }
+    if (!target) return done(false);
+    if (getComputedStyle(target).position === 'fixed') { qaFlash(target); return done(true); }
+    sccJumpScrollTo(target, 16, 'auto');
+    qaFlash(target);
+    done(true);
+  });
 }
 function qaUpdateCount() {
   var el = document.getElementById('dm-qa-count');
