@@ -9430,7 +9430,7 @@ function showDMToast(msg, type) {
 .scc-fg-gg--featherflow { --gg-c: var(--featherflow-bright); --gg-deep: var(--featherflow); }
 .scc-fg-gg--steelfist { --gg-c: var(--steelfist-bright); --gg-deep: var(--steelfist); }
 .scc-fg-gg--flamerage { --gg-c: var(--flamerage-bright); --gg-deep: var(--flamerage); }
-.scc-fg-gg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.16; pointer-events: none; mix-blend-mode: screen; }
+.scc-fg-gg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.4; pointer-events: none; mix-blend-mode: screen; }
 @media (prefers-reduced-motion: reduce) { .scc-fg-gg-video { display: none; } }
 .scc-fg-gg-inner { position: relative; padding: 0.85rem 1rem; }
 .scc-fg-gg-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem; }
@@ -9446,7 +9446,8 @@ function showDMToast(msg, type) {
 .scc-fg-gg-effect-name { font: 700 1rem var(--font-sans); color: var(--dm-text); }
 .scc-fg-gg-duration { font: 600 0.82rem var(--font-sans); color: var(--dm-text-muted); margin-left: auto; }
 .scc-fg-gg-effect-summary { font: 400 0.98rem/1.5 var(--font-sans); color: var(--dm-text); margin-top: 0.3rem; }
-.scc-fg-gg-body { clear: both; color: var(--dm-text); font-size: 1rem; line-height: 1.6; }
+.scc-fg-gg-body { clear: both; color: var(--dm-text); font-size: 1rem; line-height: 1.6; text-shadow: 0 1px 3px var(--surface-0), 0 0 8px var(--surface-0); }
+.scc-fg-gg-label, .scc-fg-gg-apply-label { text-shadow: 0 1px 3px var(--surface-0); }
 .scc-fg-box.scc-fg-gg .scc-fg-gg-body p { margin: 0 0 0.5rem !important; font-size: 1rem !important; line-height: 1.6; color: var(--dm-text); }
 .scc-fg-box.scc-fg-gg .scc-fg-gg-body p:last-child { margin-bottom: 0 !important; }
 .scc-fg-gg-apply { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.7rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed color-mix(in srgb, var(--gg-c) 40%, transparent); }
@@ -20571,7 +20572,10 @@ function sccFgGgApplyRowHtml(cond) {
   if (!players.length) return '';
   var has = function(p) { var sh = SCC_SHEETS[p.id]; return !!(sh && Array.isArray(sh.conditions) && sh.conditions.indexOf(cond) >= 0); };
   var allOn = players.every(has);
-  var locked = !!SCC_VIEWING_HISTORY;
+  // Conditions are the character's live state, not a record of the past
+  // session, so these stay usable even while a closed session is open for
+  // review (DM QA 2026-12-07: a closed Session 3 had them greyed out).
+  var locked = false;
   var esc = function(v) { return sccEsc(v).replace(/'/g, '&#39;'); };
   var btns = players.map(function(p) {
     var on = has(p);
@@ -20620,7 +20624,6 @@ function sccFgRenderGigglegloomBlock(b) {
   + '</div>';
 }
 function sccFgGgApply(btn, cond, playerId) {
-  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — conditions are read-only here', 'error'); return; }
   var players = typeof SCC_PLAYERS !== 'undefined' ? SCC_PLAYERS : [];
   var targets = playerId === '*' ? players : players.filter(function(p) { return p.id === playerId; });
   var has = function(p) { var sh = SCC_SHEETS[p.id]; return !!(sh && Array.isArray(sh.conditions) && sh.conditions.indexOf(cond) >= 0); };
