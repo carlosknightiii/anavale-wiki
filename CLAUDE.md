@@ -626,16 +626,17 @@ All tokens live in `css/tokens.css` — single source of truth. No `:root` block
 **Colors (all code and content):**
 - No raw hex or `rgba()` values anywhere — in CSS, JS, HTML, or content. Every color references a CSS variable from `css/tokens.css`. If a needed color has no token yet, add the token to `tokens.css` first, then reference it. (Exceptions: `:root` definitions and canvas JS strings.) Mirrors the CSS rule in §9.
 
-**Fonts (two only):**
+**Fonts (two main, plus one for in-world writing):**
 - `--font-display: 'Cinzel Decorative', Georgia, serif` — all headings, Bold 700 only
 - `--font-body: 'Roboto', system-ui, sans-serif` — all body text, labels, UI (300/400/700)
 - `--font-mono: 'Courier New', Courier, monospace` — Formery stamps, code
+- `--font-script: 'Kalam', cursive` — ONLY the words actually written on an in-world document (the sheet's document reader parchment). Never for UI, labels or descriptions. DM approved 2026-12-09. Loaded only by `sheet/index.html`.
 
 **Aliases:** `--font-headers` → `var(--font-display)` · `--font-serif` → `var(--font-display)` · `--font-sans` → `var(--font-body)`
 
 **Gold:** `#f0b429` everywhere. Old `#c8940a` retired. Do not re-add Charm or EB Garamond.
 
-**Google Fonts load:** `Cinzel+Decorative:wght@700 + Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700`
+**Google Fonts load:** `Cinzel+Decorative:wght@700 + Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700` (sheet/index.html also loads `Kalam:wght@400;700` for `--font-script`)
 
 ---
 
