@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character Sheet (new look)</title>
+<link rel="stylesheet" href="../../css/tokens.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../../js/hp-calc.js"></script>
+<style>
+  body{margin:0;background:var(--bg,#0a0a0f);color:#e8e8f0;font-family:var(--font-body,Roboto,system-ui,sans-serif)}
+  .nx-page{max-width:1500px;margin:0 auto;padding:14px 24px 40px}
+  .nx-top{position:sticky;top:0;z-index:60;padding-bottom:14px}
+  .nx-tabs{display:flex;gap:6px;padding:0 20px}
+  .nx-tab{flex:none;display:inline-flex;align-items:center;height:42px;padding:0 14px;border-radius:14px 14px 0 0;background:#161b2c;border:1px solid #2c3757;border-bottom:0;color:#c3cadb;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
+  .nx-tab:hover{background:#1f2640}
+  .nx-tab.on{background:#f0b429;color:#0a0a0f;border-color:#f0b429}
+  .nx-tab.soon{opacity:.55}
+  .nx-panel{border-radius:22px;background:rgba(18,24,42,.97);border:1px solid #2c3757;box-shadow:0 4px 10px rgba(0,0,0,.28)}
+  .nx-row{display:flex;align-items:center;gap:22px;padding:16px 22px;flex-wrap:wrap}
+  .nx-por{flex:none;width:112px;height:140px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px #2c3757;background:#10131f}
+  .nx-por img{width:100%;height:100%;object-fit:cover;display:block}
+  .nx-id{flex:1 1 260px;min-width:0}
+  .nx-cls{font-size:14px;font-weight:700;color:#c3cadb;letter-spacing:.04em}
+  .nx-name{font-family:var(--font-display,serif);font-size:34px;line-height:1.1;color:#fff;margin:2px 0 8px}
+  .nx-coin{display:inline-flex;gap:12px;align-items:center;padding:6px 14px;border-radius:999px;background:#10131f;border:1px solid #2c3757;font-size:14px;font-weight:700}
+  .nx-coin i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+  .nx-coin small{color:#9aa5c2;font-weight:400;margin-left:2px}
+  .nx-hp{flex:1 1 240px;max-width:420px;padding:12px 18px;border-radius:18px;background:#10131f;border:1px solid #2c3757}
+  .nx-hp .lbl{font-size:11px;letter-spacing:.14em;color:#9aa5c2;font-weight:700}
+  .nx-hp .n{font-size:26px;font-weight:700;margin:2px 0 8px}
+  .nx-hp .n span{font-size:15px;color:#9aa5c2;font-weight:400}
+  .nx-hp .bar{height:10px;border-radius:999px;background:#371212;overflow:hidden;display:flex}
+  .nx-hp .bar b{display:block;height:100%;background:#d62b2b}
+  .nx-hp .bar u{display:block;height:100%;background:#60a5fa}
+  .nx-stats{display:flex;gap:8px}
+  .nx-stat{width:86px;height:92px;border-radius:16px;background:#10131f;border:1px solid #2c3757;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .nx-stat b{font-size:26px}
+  .nx-stat span{font-size:11px;letter-spacing:.12em;color:#9aa5c2;font-weight:700}
+  /* abilities */
+  .nx-ab{position:relative}
+  .nx-strip{display:flex;border-top:1px solid #2c3757}
+  .nx-cell{flex:1 1 0;min-width:0;padding:10px 12px 10px 14px;border-left:1px solid #202739;box-shadow:inset 0 3px 0 var(--c)}
+  .nx-cell:first-child{border-left:0;border-bottom-left-radius:22px}
+  .nx-cell:last-child{border-bottom-right-radius:22px}
+  .nx-abhd{display:flex;align-items:baseline;gap:8px}
+  .nx-abbr{font-size:22px;font-weight:700;letter-spacing:.06em;color:var(--c)}
+  .nx-score{font-size:28px;font-weight:700;color:#fff}
+  .nx-mod{font-size:16px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.12)}
+  .nx-sks{display:flex;flex-direction:column;gap:1px;margin-top:8px}
+  .nx-sk{display:flex;align-items:center;gap:7px;padding:2px 6px;border-radius:7px;font-size:12.5px;color:#c3cadb}
+  .nx-sk .dot{width:9px;height:9px;border-radius:50%;border:1.5px solid #5a6890;flex:none;box-sizing:border-box}
+  .nx-sk .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nx-sk b{font-size:13.5px;color:#e8e8f0;min-width:24px;text-align:right}
+  .nx-sk.p{color:#fff;font-weight:700;background:color-mix(in srgb,var(--c) 14%,transparent)}
+  .nx-sk.p .dot{background:var(--c);border-color:var(--c)}
+  .nx-sk.p b{color:var(--c)}
+  .nx-sk .star{color:var(--c);font-size:12px;width:9px;text-align:center;flex:none;line-height:1}
+  .nx-legend{display:flex;justify-content:flex-end;gap:16px;flex-wrap:wrap;padding:6px 16px 26px;font-size:11.5px;color:#9aa5c2;border-top:1px solid #202739}
+  .nx-ab.abc .nx-sks,.nx-ab.abc .nx-legend{display:none}
+  .nx-ab.abc .nx-cell{padding-bottom:24px}
+  .nx-tog{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);height:28px;padding:0 14px 0 12px;border-radius:999px;background:#2a3558;border:1px solid #435483;color:#eef1fa;font:700 12.5px/1 inherit;font-family:inherit;display:inline-flex;align-items:center;gap:7px;cursor:pointer;z-index:6;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .nx-tog:hover{background:#36447a}
+  .nx-tog svg{transition:transform .25s;transform:rotate(90deg)}
+  .nx-tog.open svg{transform:rotate(-90deg)}
+  .nx-body{margin-top:18px;padding:28px;border-radius:22px;background:rgba(18,24,42,.7);border:1px dashed #2c3757;color:#c3cadb;line-height:1.5}
+  .nx-body a{color:#f0b429}
+  .nx-err{padding:60px 20px;text-align:center;color:#c3cadb}
+  @media (max-width:1180px){.nx-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.nx-cell{border-top:1px solid #202739}.nx-cell:nth-child(-n+3){border-top:0}.nx-cell:nth-child(3n+1){border-left:0}.nx-cell:first-child,.nx-cell:last-child{border-radius:0}.nx-tabs{overflow-x:auto}}
+  @media (max-width:640px){.nx-page{padding:8px 8px 30px}.nx-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-cell:nth-child(-n+3){border-top:1px solid #202739}.nx-cell:nth-child(-n+2){border-top:0}.nx-cell:nth-child(2n+1){border-left:0}.nx-cell:nth-child(3n+1){border-left:1px solid #202739}.nx-name{font-size:24px}.nx-por{width:84px;height:106px}.nx-row{padding:12px;gap:12px}.nx-tabs{padding:0}}
+</style>
+</head>
+<body>
+<div class="nx-page" id="nx-root"><div class="nx-err">Loading your character…</div></div>
+<script>
+(function(){
+  var SB_URL='https://ebppsgaftzyvftemfeom.supabase.co';
+  var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVicHBzZ2FmdHp5dmZ0ZW1mZW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MTA3ODIsImV4cCI6MjA5ODE4Njc4Mn0.C0q7wPpNjXrFPWzCzXcPuR_4n8txumOxxSvzWZkVAFg';
+  var sb=window.supabase.createClient(SB_URL,SB_KEY);
+  var TOKEN=new URLSearchParams(location.search).get('token')||'';
+  var root=document.getElementById('nx-root');
+  var TABS=[['home','Home'],['combat','Combat'],['spells','Spells'],['talk','Conversation'],['rest','Rest'],['class','Class'],['features','Special Abilities'],['inv','Inventory'],['notes','Notes']];
+  var AB=[['str','STR','Strength','#ff6a3d'],['dex','DEX','Dexterity','#f9ff4d'],['con','CON','Constitution','#6bff4d'],['int','INT','Intelligence','#e91eff'],['wis','WIS','Wisdom','#38b6ff'],['cha','CHA','Charisma','#ffc14d']];
+  var SKILLS={str:['Athletics'],dex:['Acrobatics','Sleight of Hand','Stealth'],con:[],int:['Arcana','History','Investigation','Nature','Religion'],wis:['Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Deception','Intimidation','Performance','Persuasion']};
+  var state={abx:true};
+  var D={};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function sgn(n){return (n>=0?'+':'')+n}
+  function mod(v){return Math.floor(((parseInt(v)||10)-10)/2)}
+  function cap(s){return String(s||'').replace(/-/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()})}
+  function skillTotal(name,m,pb,ch){
+    var sk=Array.isArray(ch.skills)?ch.skills:[],ex=Array.isArray(ch.expertise_skills)?ch.expertise_skills:[],bn=Array.isArray(ch.skill_bonuses)?ch.skill_bonuses:[];
+    var p=sk.indexOf(name)!==-1,e=p&&ex.indexOf(name)!==-1;
+    var fb=!p?bn.filter(function(b){return b&&b.skill===name})[0]:null;
+    return {t:m+(p?(e?pb*2:pb):(fb?(parseInt(fb.amount)||1):0)),p:p,e:e};
+  }
+  function computeAC(ch,items,eq){
+    var dm=mod((ch.ability_scores||{}).dex),ac=10,armor=eq.armor?items[eq.armor]:null,shield=eq.shield?items[eq.shield]:null;
+    if(armor){ac=parseInt(armor.base_ac)||10;var w=(armor.armor_weight_class||'').toLowerCase();
+      if(w==='heavy'){}else if(w==='medium'){var mx=(armor.max_dex_bonus!=null&&armor.max_dex_bonus!=='')?parseInt(armor.max_dex_bonus):2;ac+=Math.min(dm,mx)}else ac+=dm;
+      if(parseInt(armor.magic_bonus)>0)ac+=parseInt(armor.magic_bonus);
+    } else ac+=dm;
+    if(shield){ac+=(shield.ac_bonus!=null&&shield.ac_bonus!=='')?parseInt(shield.ac_bonus):2;if(parseInt(shield.magic_bonus)>0)ac+=parseInt(shield.magic_bonus)}
+    return ac;
+  }
+  function chev(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'}
+  function render(){
+    var ch=D.ch,sh=D.sh,cls=D.cls||{},sp=D.species||{};
+    var scores=ch.ability_scores||{},pb=parseInt(sh.proficiency_bonus)||2;
+    var saves=String(cls.saving_throws||'').split(',').map(function(s){return s.trim()});
+    var gold=parseInt(sh.gold_cp)||0,gp=Math.floor(gold/100),sv=Math.floor((gold%100)/10),cp=gold%10;
+    var hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),hpCur=Math.max(0,parseInt(sh.hp_current)||0),tmp=parseInt(sh.hp_temp)||0;
+    var tot=Math.max(hpMax+tmp,1);
+    var initBonus=(Array.isArray(ch.feats)&&ch.feats.indexOf('Alert')>=0)?5:0;
+    var photo=D.photoUrl||('../../assets/images/species/sp-'+(ch.species||'')+'-'+(ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m')+'.png');
+    var q='?token='+encodeURIComponent(TOKEN);
+    var tabs=TABS.map(function(t){var on=t[0]==='home';return '<a class="nx-tab'+(on?' on':'')+'" href="'+(on?'#':'../index.html'+q)+'" title="'+(on?'':'This tab is still on the current sheet')+'">'+esc(t[1])+'</a>'}).join('');
+    var cells=AB.map(function(a){
+      var sc=scores[a[0]]||10,m=mod(sc);
+      var rows=[];
+      var saveP=saves.indexOf(a[2])!==-1;
+      rows.push('<div class="nx-sk'+(saveP?' p':'')+'" style="--c:'+a[3]+'"><span class="dot"></span><span class="nm">Saving throw</span><b>'+sgn(m+(saveP?pb:0))+'</b></div>');
+      SKILLS[a[0]].forEach(function(n){var r=skillTotal(n,m,pb,ch);rows.push('<div class="nx-sk'+(r.p?' p':'')+'" style="--c:'+a[3]+'">'+(r.e?'<span class="star">&#9733;</span>':'<span class="dot"></span>')+'<span class="nm">'+n+'</span><b>'+sgn(r.t)+'</b></div>')});
+      return '<div class="nx-cell" style="--c:'+a[3]+'"><div class="nx-abhd"><span class="nx-abbr">'+a[1]+'</span><span class="nx-score">'+sc+'</span><span class="nx-mod">'+sgn(m)+'</span></div><div class="nx-sks">'+rows.join('')+'</div></div>';
+    }).join('');
+    var ac=computeAC(ch,D.items||{},D.eq||{});
+    root.innerHTML=
+      '<div class="nx-top"><nav class="nx-tabs" aria-label="Character sheet">'+tabs+'</nav><div class="nx-panel">'
+      +'<div class="nx-row"><div class="nx-por"><img src="'+esc(photo)+'" alt="'+esc(ch.name)+'" onerror="this.style.display=\'none\'"></div>'
+      +'<div class="nx-id"><div class="nx-cls">Level '+(ch.level||1)+' '+esc(cap(ch.class_id))+' &middot; '+esc(cap(ch.species))+'</div><div class="nx-name">'+esc(ch.name)+'</div>'
+      +'<div class="nx-coin"><span><i style="background:#f0b429"></i>'+gp+'<small>gp</small></span><span><i style="background:#cbd5e1"></i>'+sv+'<small>sp</small></span><span><i style="background:#c2703d"></i>'+cp+'<small>cp</small></span></div></div>'
+      +'<div class="nx-hp"><div class="lbl">HIT POINTS</div><div class="n">'+hpCur+' <span>/ '+hpMax+(tmp?' &middot; +'+tmp+' temp':'')+'</span></div><div class="bar"><b style="width:'+(hpCur/tot*100)+'%"></b><u style="width:'+(tmp/tot*100)+'%"></u></div></div>'
+      +'<div class="nx-stats"><div class="nx-stat"><b>'+ac+'</b><span>AC</span></div><div class="nx-stat"><b>'+(sp.speed_ft||30)+'</b><span>SPEED</span></div><div class="nx-stat"><b>'+sgn(mod(scores.dex)+initBonus)+'</b><span>INIT</span></div></div></div>'
+      +'<div class="nx-ab'+(state.abx?'':' abc')+'"><div class="nx-strip">'+cells+'</div>'
+      +'<div class="nx-legend"><span>Filled dot: proficient, your bonus is already added</span><span>&#9733; Expertise</span><span>Empty dot: just the ability bonus</span></div>'
+      +'<button class="nx-tog'+(state.abx?' open':'')+'" id="nx-tog" aria-expanded="'+state.abx+'">'+chev()+(state.abx?'Hide skills':'Show skills')+'</button></div>'
+      +'</div></div>'
+      +'<div class="nx-body"><b>New look, first piece.</b> The banner and abilities bar above are live on your real character. The tabs are still being moved over, so for now each tab opens your <a href="../index.html'+q+'">current sheet</a>.</div>';
+    document.getElementById('nx-tog').onclick=function(){state.abx=!state.abx;render()};
+  }
+  function fail(t,m){root.innerHTML='<div class="nx-err"><h2>'+t+'</h2><p>'+m+'</p></div>'}
+  if(!TOKEN){fail('No character link','Open this page with your personal link, ending in ?token=...')}
+  else sb.from('player_characters').select('*').eq('token',TOKEN).maybeSingle().then(function(r){
+    if(r.error||!r.data)return fail('Could not load your character','Check your link and try again.');
+    D.ch=r.data;
+    return Promise.all([
+      sb.from('character_sheet').select('*').eq('character_id',D.ch.id).maybeSingle(),
+      sb.from('classes').select('*').eq('id',D.ch.class_id).maybeSingle(),
+      sb.from('species').select('*').eq('id',D.ch.species).maybeSingle(),
+      sb.from('character_photo').select('*').eq('character_id',D.ch.id).maybeSingle()
+    ]).then(function(a){
+      D.sh=(a[0].data)||{};D.cls=a[1].data;D.species=a[2].data;
+      if(a[3].data&&a[3].data.storage_path)D.photoUrl=SB_URL+'/storage/v1/object/public/character-photos/'+a[3].data.storage_path;
+      var eq=D.sh.equipped||{};D.eq=eq;
+      var ids=[eq.armor,eq.shield].filter(Boolean);
+      if(!ids.length){render();return}
+      return sb.from('items').select('*').in('id',ids).then(function(x){D.items={};(x.data||[]).forEach(function(i){D.items[i.id]=i});render()});
+    });
+  }).catch(function(e){console.error(e);fail('Something went wrong','Please reload the page.')});
+})();
+</script>
+</body>
+</html>
