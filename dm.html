@@ -21165,7 +21165,17 @@ function sccFgLootAssign(idx, ctxKey, itemIdx, originNote) {
     var invPosts = invItems.filter(function(w) { return w && w.item_id; }).map(function(w) {
       return sccPostInventory({ character_id: player.id, token: player.token || '', item_id: w.item_id, quantity: w.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote });
     });
-    grant = Promise.all(invPosts.concat([sccPost('character_attachments', attachBody)])).then(function(rs) {
+    // Standing rule: a creature/character companion gets its own world
+    // entry first (sccEnsureCompanionEntry), and the attachment points at it.
+    var attachPost = sccIsCompanionType(attachBody.attachment_type)
+      ? sccEnsureCompanionEntry({ type: attachBody.attachment_type, entityId: attachBody.entity_id, name: attachBody.name, charId: player.id }).then(function(entryId) {
+          attachBody.attachment_type = 'character';
+          attachBody.entity_id = entryId;
+          attachBody.description = null;
+          return sccPost('character_attachments', attachBody);
+        }).catch(function() { return { ok: false }; })
+      : sccPost('character_attachments', attachBody);
+    grant = Promise.all(invPosts.concat([attachPost])).then(function(rs) {
       var bad = rs.filter(function(r) { return !r.ok; }).length;
       if (!bad && typeof sccFgRefreshAttachmentsCache === 'function') sccFgRefreshAttachmentsCache();
       return { ok: !bad };
@@ -22890,10 +22900,18 @@ function sccFgSaveAttachment(attachmentId) {
   // revive it just because the DM saved an unrelated edit.
   if (effectChanged && effectText) body.effect_cleared = false;
 
-  var req = attachmentId
-    ? sccPatch('character_attachments', '?id=eq.' + encodeURIComponent(attachmentId), body)
-    : sccPost('character_attachments', Object.assign({ character_id: charId, session_number: sccFgActiveSessionNum(), active: true }, body));
-  req.then(function(r) {
+  // Companions must be world entries (standing rule, see
+  // sccEnsureCompanionEntry()): a creature/character attachment is saved
+  // pointing at its own world_characters row, created here if needed.
+  var ensure = sccIsCompanionType(attachmentType)
+    ? sccEnsureCompanionEntry({ type: attachmentType, entityId: entityId, name: name, nickname: body.nickname, charId: charId, imageUrl: existingRow ? existingRow.image_url : null })
+        .then(function(entryId) { body.attachment_type = 'character'; body.entity_id = entryId; })
+    : Promise.resolve();
+  ensure.then(function() {
+    return attachmentId
+      ? sccPatch('character_attachments', '?id=eq.' + encodeURIComponent(attachmentId), body)
+      : sccPost('character_attachments', Object.assign({ character_id: charId, session_number: sccFgActiveSessionNum(), active: true }, body));
+  }).then(function(r) {
     if (!r.ok) { showDMToast('Could not save attachment', 'error'); return; }
     sccFgCloseAttachModal();
     return sccFgRefreshAttachmentsCache().then(function() {
@@ -22915,6 +22933,76 @@ function sccFgRemoveAttachment(id) {
     window.SCC_ATTACHMENTS = (typeof SCC_ATTACHMENTS !== 'undefined' ? SCC_ATTACHMENTS : []).filter(function(a) { return a.id !== id; });
     sccLiveRenderAttachments();
   }).catch(function() { showDMToast('Could not remove attachment', 'error'); });
+}
+
+// ── Standing rule (2026-12-10): every companion is a world entry ─────
+// A companion (any creature or character/NPC attachment -- pets, mounts,
+// familiars, bonded creatures) must be backed by its own world_characters
+// row, so it is searchable in the Content Manager and global search, has
+// a portrait and lore, and can be wiki-linked. Before this, Kael's Fibi
+// and Evie existed only as character_attachments rows and could not be
+// found anywhere. Every write path into character_attachments (sidebar
+// Add/Edit, Field Guide quick-attach, loot companion grant) runs through
+// sccEnsureCompanionEntry() first: a species pick ("Tinywings") or free
+// text gets its own individual entry created (category creature-notable,
+// tag "companion", player_facing true since the owning PC has met it),
+// linked to the species via `associated`, and the attachment is saved as
+// attachment_type 'character' pointing at that entry. A pick that is
+// already a world_characters row is used as-is. Resolves to the entry id.
+function sccCompanionSlug(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function sccIsCompanionType(t) { return t === 'creature' || t === 'character'; }
+function sccEnsureCompanionEntry(opts) {
+  if (opts.type === 'character' && opts.entityId) return Promise.resolve(opts.entityId);
+  var creature = (opts.type === 'creature' && opts.entityId)
+    ? (typeof CREATURES !== 'undefined' ? CREATURES : []).find(function(c) { return c.id === opts.entityId; }) || null
+    : null;
+  var species = creature ? creature.name : (opts.type === 'creature' ? (opts.name || '') : '');
+  var displayName = opts.nickname || opts.name || species || 'Companion';
+  var pc = (typeof SCC_PLAYERS !== 'undefined' ? SCC_PLAYERS : []).find(function(p) { return p.id === opts.charId; }) || null;
+  var ownerName = pc ? pc.name : '';
+  var ownerSlug = sccCompanionSlug(ownerName);
+  // Fibi -> fibi-cat style ids: the companion's own name plus its kind
+  // (or its owner when no kind is known), never the bare species id.
+  var base = sccCompanionSlug(displayName) + '-' + (sccCompanionSlug(species) || ownerSlug.split('-')[0] || 'companion');
+  base = base.replace(/^-+|-+$/g, '') || 'companion';
+  return sccFetch('world_characters', '&id=like.' + encodeURIComponent(base) + '*').then(function(rows) {
+    var taken = {};
+    (Array.isArray(rows) ? rows : []).forEach(function(r) { taken[r.id] = true; });
+    ((typeof CHARACTERS !== 'undefined' && CHARACTERS) || []).forEach(function(c) { taken[c.id] = true; });
+    var id = base, n = 2;
+    while (taken[id]) { id = base + '-' + n; n++; }
+    var tags = ['companion'];
+    if (ownerSlug) tags.push(ownerSlug);
+    if (species && tags.indexOf(sccCompanionSlug(species)) < 0) tags.push(sccCompanionSlug(species));
+    var row = {
+      id: id,
+      name: displayName,
+      category: 'creature-notable',
+      status: 'alive',
+      player_facing: true,
+      tags: tags,
+      image: opts.imageUrl || (creature && creature.image) || null,
+      summary: ownerName ? (ownerName + '\u2019s companion' + (species ? ', a ' + species : '') + '.') : null,
+      appearance: creature ? (creature.description || null) : null,
+      vis_species: species || null,
+      associated: creature ? [{ id: creature.id, collection: 'creatures' }] : []
+    };
+    return sccPost('world_characters', row).then(function(r) {
+      if (!r.ok) throw new Error('Could not create the companion\u2019s world entry');
+      if (typeof CHARACTERS !== 'undefined' && Array.isArray(CHARACTERS)) CHARACTERS.push(row);
+      else window.CHARACTERS = [row];
+      return id;
+    });
+  });
+}
+// True when a world entry is linked to the given creature species
+// (world_characters.associated) -- lets "is this creature already X's
+// companion" checks see companions saved as their own world entry.
+function sccCompanionEntryIsSpecies(entityId, creatureId) {
+  var c = ((typeof CHARACTERS !== 'undefined' && CHARACTERS) || []).find(function(x) { return x.id === entityId; });
+  return !!(c && Array.isArray(c.associated) && c.associated.some(function(a) { return a && a.id === creatureId; }));
 }
 
 // Re-fetches the live character_attachments cache and re-renders the
@@ -22942,7 +23030,11 @@ function sccFgRefreshAttachmentsCache() {
 // button that a reload could re-arm.
 function sccFgQuickAttachExists(characterId, creatureId) {
   var rows = (typeof SCC_ATTACHMENTS !== 'undefined' && SCC_ATTACHMENTS) || [];
-  return rows.some(function(a) { return a.character_id === characterId && a.attachment_type === 'creature' && a.entity_id === creatureId; });
+  return rows.some(function(a) {
+    if (a.character_id !== characterId) return false;
+    if (a.attachment_type === 'creature') return a.entity_id === creatureId;
+    return a.attachment_type === 'character' && sccCompanionEntryIsSpecies(a.entity_id, creatureId);
+  });
 }
 function sccFgRenderQuickAttach(qa) {
   if (!qa || !qa.character_id || !qa.creature_id) return '';
@@ -22971,9 +23063,14 @@ function sccFgQuickAttach(btn, characterId, creatureId, mode) {
     attachment_type: 'creature',
     entity_id: creatureId,
     mode: (mode === 'permanent') ? 'permanent' : 'situational',
-    description: creature ? creature.description : null
+    description: null
   };
-  sccPost('character_attachments', body).then(function(r) {
+  // Standing rule: the companion gets its own world entry first.
+  sccEnsureCompanionEntry({ type: 'creature', entityId: creatureId, name: body.name, charId: characterId }).then(function(entryId) {
+    body.attachment_type = 'character';
+    body.entity_id = entryId;
+    return sccPost('character_attachments', body);
+  }).then(function(r) {
     if (!r.ok) { showDMToast('Could not add companion', 'error'); if (btn) btn.disabled = false; return; }
     return sccFgRefreshAttachmentsCache().then(function() {
       showDMToast('Added as companion', 'success');
