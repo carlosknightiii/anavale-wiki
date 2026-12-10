@@ -26,13 +26,16 @@
   function toast(msg, kind) { if (typeof root.showDMToast === 'function') root.showDMToast(msg, kind || 'error'); }
 
   // ═══ 1. Clock + time bar ═══════════════════════════════════════════
-  var S = { minutes: null, region: 'caparia', loading: null, subs: [], chain: Promise.resolve(), dragMin: null };
+  var S = { minutes: null, region: 'caparia', row: null, loading: null, subs: [], chain: Promise.resolve(), dragMin: null };
   var Clock = {};
   root.DmClock = Clock;
 
   Clock.minutes = function() { return S.minutes == null ? DEFAULT_MINUTES : S.minutes; };
   Clock.region = function() { return S.region || 'caparia'; };
   Clock.loaded = function() { return S.minutes != null; };
+  // The whole campaign_clock row (also carries party_location_*, read by
+  // js/dm-party-location.js). null until Clock.ensure() has loaded it.
+  Clock.row = function() { return S.row; };
   Clock.subscribe = function(fn) { S.subs.push(fn); };
   function notify() { S.subs.forEach(function(fn) { try { fn(); } catch (e) {} }); }
 
@@ -45,6 +48,7 @@
     ]).then(function(res) {
       var row = Array.isArray(res[0]) && res[0][0];
       if (row && typeof row.minutes === 'number') {
+        S.row = row;
         S.minutes = row.minutes;
         if (row.region) S.region = row.region;
       } else {
@@ -72,6 +76,24 @@
     return S.chain;
   };
 
+  // Party location (js/dm-party-location.js): one write for where the party
+  // is, plus the region the temperatures follow. Same promise chain as the
+  // time so the two can never land out of order.
+  Clock.setPartyLocation = function(collection, id, region) {
+    var body = { party_location_collection: collection, party_location_id: id, party_location_set_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    if (region && Cal.regions && Cal.regions[region]) { body.region = region; S.region = region; }
+    S.row = S.row || {};
+    for (var k in body) S.row[k] = body[k];
+    updateBar(); notify();
+    S.chain = S.chain.then(function() {
+      return root.sccPatch('campaign_clock', '?id=eq.1', body);
+    }).then(function(r) {
+      if (!r.ok) toast('Could not save where the party is');
+      return r;
+    }).catch(function() { toast('Could not save where the party is'); });
+    return S.chain;
+  };
+
   var barEls = null;
   function setStatus(msg, isErr) {
     if (!barEls) return;
@@ -84,7 +106,8 @@
     if (!host || host.getAttribute('data-built')) return;
     host.setAttribute('data-built', '1');
     host.innerHTML =
-      '<div class="tb-bar tb-bar--night" id="tb-bar"><div class="tb-track">'
+      '<div id="pl-host"></div>'
+      + '<div class="tb-bar tb-bar--night" id="tb-bar"><div class="tb-track">'
       + '<div class="tb-line"></div><div class="tb-tick tb-tick--6"></div><div class="tb-tick tb-tick--12"></div><div class="tb-tick tb-tick--18"></div>'
       + '<div class="tb-icon" id="tb-icon"><span class="tb-icon-inner" id="tb-icon-inner"></span></div>'
       + '<input type="range" class="tb-slider" id="tb-slider" min="0" max="1430" step="10" value="0" aria-label="Time of day, drag to change">'
@@ -121,6 +144,7 @@
       Clock.set(Clock.minutes() + Math.round(d * 1440 + h * 60));
     });
     updateBar();
+    if (root.DmPartyLocation) root.DmPartyLocation.render();
   }
 
   function paint(mins) {
