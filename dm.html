@@ -3162,88 +3162,60 @@ if (dmIsLocalHost(location.hostname)) {
       <!-- ── QUESTS PANEL ─────────────────────── -->
       <div id="form-quests" class="dm-form">
 
-        <div class="cm-header">
-          <div>
-            <div class="dm-form-title" style="margin-bottom:0">⚔️ Quest Dashboard</div>
-            <div class="dm-form-subtitle" style="margin-bottom:0">Track active quests, beats, and reveals — DM eyes only</div>
+        <div class="qd-header">
+          <div class="qd-header-text">
+            <h1 class="qd-title">Quest Dashboard</h1>
+            <div class="qd-subtitle" id="qd-header-line">DM eyes only</div>
           </div>
-          <button class="cm-refresh-btn" onclick="questsRefresh()">↺ Refresh</button>
+          <label class="qd-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input type="text" id="q-search" placeholder="Search quests and NPCs" aria-label="Search quests and NPCs" oninput="questsFilter()">
+          </label>
+          <button class="qd-refresh" onclick="questsRefresh()">Refresh</button>
         </div>
 
         <div class="quests-body">
-
-          <!-- Filter bar (Figma 108:2355, "lighter" than Entries -- a
-               flat labeled row, no grouping boxes, reusing the
-               .cm-filter-field/.cm-filter-label pattern built for
-               Entries' own filter panel). -->
-          <div class="quests-filter-bar">
-            <div class="quests-filter-bar-left">
-              <div class="cm-filter-field">
-                <label class="cm-filter-label" for="q-search">Search</label>
-                <input type="text" id="q-search" class="cm-search" placeholder="Search quests…" oninput="questsFilter()">
-              </div>
-              <div class="cm-filter-field">
-                <label class="cm-filter-label" for="q-status-filter">Status</label>
-                <select id="q-status-filter" class="cm-select" onchange="questsFilter()">
-                  <option value="">All</option>
-                  <option value="active">🔥 Active</option>
-                  <option value="available">✦ Available</option>
-                  <option value="blocked">🚧 Blocked</option>
-                  <option value="completed">✓ Completed</option>
-                </select>
-              </div>
-              <div class="cm-filter-field">
-                <label class="cm-filter-label" for="q-stakes-filter">Stakes</label>
-                <select id="q-stakes-filter" class="cm-select" onchange="questsFilter()">
-                  <option value="">All</option>
-                  <option value="low">Low</option>
-                  <option value="mid">Mid</option>
-                  <option value="high">High</option>
-                </select>
-              </div>
-              <div class="cm-filter-field">
-                <label class="cm-filter-label" for="q-session-filter">Session</label>
-                <select id="q-session-filter" class="cm-select" onchange="questsFilter()">
-                  <option value="">All</option>
-                  <option value="session-1">Session 1</option>
-                  <option value="session-2">Session 2</option>
-                  <option value="session-3">Session 3</option>
-                </select>
-              </div>
-            </div>
-            <div class="quests-filter-bar-right">
-              <div class="cm-filter-field">
-                <label class="cm-filter-label" for="q-sort-filter">Sort</label>
-                <select id="q-sort-filter" class="cm-select" onchange="questsFilter()">
-                  <option value="name-asc">A → Z</option>
-                  <option value="name-desc">Z → A</option>
-                  <option value="session">Session</option>
-                  <option value="stakes">Stakes</option>
-                  <option value="status">Status</option>
-                </select>
-              </div>
-              <button class="cm-btn" onclick="questsResetFilters()">Reset</button>
-              <span class="cm-count" id="q-count"></span>
-            </div>
-          </div>
-
-          <!-- Quest list + detail two-column -->
           <div class="quests-columns">
 
-            <!-- Left: quest list -->
-            <div class="quests-list-col">
+            <div class="quests-list-col qd-side">
+              <div class="qd-filters">
+                <div class="qd-field">
+                  <span class="qd-label">Status</span>
+                  <button class="qd-control" id="qd-status-btn" aria-haspopup="true" aria-expanded="false" onclick="qdToggleMenu('status', event)">
+                    <span class="qd-control-text" id="qd-status-summary">Active, Available</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <div class="qd-menu" id="qd-status-menu" hidden></div>
+                </div>
+                <div class="qd-field qd-field--sort">
+                  <label class="qd-label" for="q-sort-filter">Sort</label>
+                  <select id="q-sort-filter" class="qd-control" onchange="questsFilter()">
+                    <option value="done">Most complete</option>
+                    <option value="todo">Least complete</option>
+                    <option value="stakes">Highest stakes</option>
+                    <option value="name">Name A to Z</option>
+                  </select>
+                </div>
+              </div>
+              <div class="qd-field qd-field--where">
+                <span class="qd-label">Where</span>
+                <label class="qd-control qd-control--text">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue-100)" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  <input type="text" id="qd-loc-input" placeholder="Search a place" aria-label="Filter by place" onfocus="qdOpenLoc()" oninput="qdLocQuery(this.value)">
+                  <span class="qd-pill-party" id="qd-loc-party-pill" hidden>Party is here</span>
+                </label>
+                <div class="qd-menu qd-menu--full" id="qd-loc-menu" hidden></div>
+              </div>
               <div id="quests-list">
-                <div style="text-align:center;color:var(--ink-faint);padding:2rem;font-style:italic;">Click ↺ Refresh to load quests.</div>
+                <div class="qd-empty">Loading quests&hellip;</div>
               </div>
             </div>
 
-            <!-- Right: quest detail -->
-            <div class="quests-detail-col" id="quests-detail">
+            <div class="quests-detail-col qd-detail" id="quests-detail">
               <div class="quests-detail-empty">Select a quest to view details.</div>
             </div>
 
           </div><!-- /quests-columns -->
-
         </div><!-- /quests-body -->
 
       </div><!-- /form-quests -->
@@ -4606,6 +4578,7 @@ function showDMToast(msg, type) {
 .dm-main:has(#form-quests.active) .dm-forms-panel {
   border-right: none;
   padding: 0;
+  min-width: 0;
 }
 
 #form-quests.active {
@@ -4621,25 +4594,6 @@ function showDMToast(msg, type) {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-}
-
-.quests-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid var(--dm-border);
-  background: var(--dm-surface);
-  flex-shrink: 0;
-  align-items: flex-end;
-}
-.quests-filter-bar-left,
-.quests-filter-bar-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 18px;
 }
 
 .quests-columns {
@@ -4674,53 +4628,223 @@ function showDMToast(msg, type) {
   font-family: var(--font-sans);
 }
 
-.quest-card {
-  border: 1px solid var(--dm-border);
-  border-top-width: 3px;
-  border-top-color: var(--dm-border);
-  border-radius: var(--dm-radius-sm);
-  padding: 0.85rem 1rem;
-  margin-bottom: 0.5rem;
-  cursor: pointer;
-  transition: var(--dm-transition);
-  background: var(--dm-surface-high);
+/* ── Quest Dashboard redesign (2026-12-10, DM-approved mockup) ── */
+.qd-header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+  padding: 16px 24px; border-bottom: 1px solid var(--dm-border);
+  background: var(--surface-0); flex-shrink: 0;
 }
-.quest-card:hover {
-  border-color: var(--dm-border-gold);
-  background: var(--dm-gold-dim);
+.qd-header-text { flex: 1 1 320px; min-width: 0; }
+.qd-title { margin: 0; font-family: var(--font-display); font-size: 1.75rem; color: var(--text); }
+.qd-subtitle { margin-top: 2px; font-size: var(--text-sm); color: var(--quest-text-dim); font-family: var(--font-body); }
+.qd-search {
+  display: flex; align-items: center; gap: 8px; flex: 0 1 360px; height: 44px; padding: 0 14px;
+  background: var(--surface-2); border: 1px solid var(--blue-400); border-radius: 8px; color: var(--quest-text-dim);
 }
-.quest-card.selected {
-  border-color: var(--dm-gold);
-  background: var(--dm-gold-dim);
+.qd-search input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text); font-size: var(--text-sm); outline: none; font-family: var(--font-body); }
+.qd-search input::placeholder { color: var(--quest-text-dim); }
+.qd-refresh {
+  height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--blue-400); color: var(--text);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; cursor: pointer;
 }
-/* Top border tints by status at rest -- same colors the status badge already
-   uses, just a second, always-visible signal so a DM scanning the list
-   doesn't have to read every badge. Hover/selected still take over the full
-   border (existing gold cue), same as before this was added. */
-.quest-card--status-active    { border-top-color: var(--dm-quest-active-text); }
-.quest-card--status-available { border-top-color: var(--dm-quest-avail-text); }
-.quest-card--status-blocked   { border-top-color: var(--dm-quest-blocked-text); }
-.quest-card--status-completed { border-top-color: var(--dm-quest-done-text); }
+.qd-refresh:hover { filter: brightness(1.2); }
 
-.quest-card-name {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  color: var(--dm-text);
-  font-size: var(--text-base);
-  margin-bottom: 0.35rem;
+.quests-list-col.qd-side { width: 420px; max-width: 450px; padding: 16px; background: var(--surface-0); }
+.qd-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.qd-field { position: relative; flex: 1 1 150px; }
+.qd-field--sort { flex-basis: 130px; }
+.qd-field--where { margin-top: 10px; }
+.qd-control--text { cursor: text; }
+.qd-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--quest-text-dim); margin-bottom: 4px; font-family: var(--font-body); }
+.qd-control {
+  width: 100%; height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+  background: var(--surface-3); border: 1px solid var(--blue-400); border-radius: 8px; color: var(--text);
+  font-family: var(--font-body); font-size: var(--text-sm); text-align: left; cursor: pointer;
 }
-.quest-card-meta {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+.qd-control-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qd-control input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text); font-size: var(--text-sm); outline: none; font-family: var(--font-body); }
+.qd-control input::placeholder { color: var(--quest-text-dim); }
+select.qd-control { cursor: pointer; }
+.qd-menu {
+  position: absolute; z-index: 30; top: 72px; left: 0; min-width: 230px; padding: 6px; box-sizing: border-box;
+  background: var(--surface-3); border: 1px solid var(--blue-300); border-radius: 10px; box-shadow: var(--quest-shadow);
 }
-.quest-card-hook {
-  color: var(--dm-text-faint);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  margin-top: 0.4rem;
-  line-height: 1.4;
+.qd-menu--right { left: auto; right: 0; width: 200px; min-width: 0; top: 74px; }
+.qd-menu--full { right: 0; }
+.qd-menu-row {
+  width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 10px; box-sizing: border-box;
+  background: transparent; border: 0; border-radius: 6px; color: var(--text); font-family: var(--font-body); font-size: var(--text-sm);
+  text-align: left; cursor: pointer;
 }
+.qd-menu-row:hover, .qd-menu-row.is-on { background: var(--blue-400); }
+.qd-menu-row.is-on { font-weight: 700; }
+.qd-menu-row--party { padding: 6px 10px; background: var(--blue-400); }
+.qd-menu-row-main { flex: 1; min-width: 0; }
+.qd-menu-row-sub { display: block; font-size: var(--text-xs); color: var(--quest-text-soft); }
+.qd-menu-count { color: var(--quest-text-dim); font-size: var(--text-xs); }
+.qd-check { width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--blue-100); flex: none; }
+.qd-check.is-on { background: var(--text); border-color: var(--text); }
+.qd-menu-actions { display: flex; gap: 6px; padding: 6px 4px 2px; border-top: 1px solid var(--blue-400); margin-top: 4px; }
+.qd-btn {
+  flex: 1; height: 34px; border: 0; border-radius: 6px; font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer;
+  background: var(--blue-400); color: var(--text);
+}
+.qd-btn--primary { background: var(--text); color: var(--surface-0); }
+.qd-btn:hover { filter: brightness(1.15); }
+.qd-pill-party { padding: 2px 8px; border-radius: 10px; background: var(--text); color: var(--surface-0); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.qd-group-title { margin: 22px 4px 10px; font-size: var(--text-base); font-weight: 700; display: flex; align-items: center; gap: 8px; font-family: var(--font-body); }
+.qd-group-list { display: flex; flex-direction: column; gap: 8px; }
+.qd-card {
+  display: flex; gap: 14px; width: 100%; padding: 12px; text-align: left; color: var(--text); border-radius: 12px; box-sizing: border-box;
+  background: var(--surface-2); border: 2px solid transparent; cursor: pointer; font-family: var(--font-body);
+}
+.qd-card:hover { border-color: var(--blue-300); }
+.qd-card.is-selected { background: var(--surface-4); border-color: var(--text); }
+.qd-thumb { position: relative; flex: none; width: 76px; height: 76px; }
+.qd-thumb-img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; box-shadow: 0 0 0 1px var(--blue-400); display: block; }
+.qd-thumb-img--letter { display: flex; align-items: center; justify-content: center; background: var(--surface-3); font-size: 1.75rem; font-weight: 700; color: var(--blue-100); }
+.is-done-img { filter: grayscale(0.85); opacity: 0.7; }
+.qd-thumb-stakes { position: absolute; left: 4px; top: 4px; padding: 4px 5px; border-radius: 6px; background: var(--quest-scrim); display: flex; }
+.qd-thumb-pc { position: absolute; right: -8px; bottom: -8px; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--purple); }
+.qd-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qd-card-top { display: flex; align-items: center; gap: 8px; }
+.qd-card-name { flex: 1; min-width: 0; font-size: var(--text-base); font-weight: 700; line-height: 1.25; }
+.qd-pc-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--quest-pc-tint); color: var(--quest-pc-text); white-space: nowrap; }
+.qd-card-line { font-size: 13px; line-height: 1.35; color: var(--quest-text-soft); }
+.qd-card-line b { color: var(--text); }
+.qd-card-line--dim { color: var(--quest-text-dim); }
+.qd-card-key { color: var(--quest-text-dim); }
+.qd-progress { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.qd-progress-track { flex: 1; height: 6px; background: var(--blue-400); border-radius: 3px; overflow: hidden; }
+.qd-progress-track--big { height: 12px; border-radius: 6px; }
+.qd-progress-fill { display: block; height: 100%; }
+.qd-progress-label { font-size: var(--text-xs); font-weight: 700; color: var(--quest-text-soft); white-space: nowrap; }
+.qd-empty { margin-top: 28px; padding: 20px; text-align: center; color: var(--quest-text-dim); font-size: var(--text-sm); font-family: var(--font-body); }
+
+.qd-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.qd-bar { width: 4px; border-radius: 1px; background: var(--quest-bar-off); }
+.qd-bar:nth-child(1) { height: 40%; } .qd-bar:nth-child(2) { height: 70%; } .qd-bar:nth-child(3) { height: 100%; }
+.qd-bars--1 .qd-bar:nth-child(-n+1) { background: var(--quest-stakes-1); }
+.qd-bars--2 .qd-bar:nth-child(-n+2) { background: var(--quest-stakes-2); }
+.qd-bars--3 .qd-bar:nth-child(-n+3) { background: var(--quest-stakes-3); }
+
+.qd-st-active    { color: var(--dm-quest-active-text); }
+.qd-st-available { color: var(--dm-quest-avail-text); }
+.qd-st-blocked   { color: var(--dm-quest-blocked-text); }
+.qd-st-completed { color: var(--dm-quest-done-text); }
+.qd-bg-active    { background: var(--dm-quest-active-text); }
+.qd-bg-available { background: var(--dm-quest-avail-text); }
+.qd-bg-blocked   { background: var(--dm-quest-blocked-text); }
+.qd-bg-completed { background: var(--dm-quest-done-text); }
+.qd-icon { flex: none; }
+
+.quests-detail-col.qd-detail { min-width: 0; padding: 28px 36px 48px; display: flex; flex-direction: column; gap: 24px; background: var(--surface-0); font-family: var(--font-body); color: var(--text); }
+.qd-hero { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.qd-hero-img { width: 132px; height: 132px; border-radius: 16px; object-fit: cover; box-shadow: 0 0 0 1px var(--blue-400); }
+.qd-hero-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.qd-hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--quest-text-dim); }
+.qd-hero-meta b { color: var(--text); }
+.qd-hero-pc { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.qd-hero-title { margin: 0; font-family: var(--font-display); font-size: 2rem; line-height: 1.15; color: var(--text); }
+.qd-hero-desc { margin: 0; font-size: 1.0625rem; line-height: 1.5; color: var(--quest-text-soft); max-width: 720px; }
+.qd-status { position: relative; flex: none; margin-left: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.qd-status-btn {
+  height: 42px; padding: 0 12px 0 14px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-body); font-size: 15px; font-weight: 700; color: var(--surface-0); cursor: pointer;
+}
+.qd-status-btn:hover { filter: brightness(1.1); }
+
+.qd-link { color: var(--gold); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: pointer; }
+.qd-link:hover { color: var(--gold-light); }
+
+.qd-panel { padding: 20px 22px; background: var(--surface-1); border: 1px solid var(--surface-3); border-radius: 14px; }
+.qd-panel-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.qd-panel-title { margin: 0; font-size: 1.125rem; font-family: var(--font-body); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.qd-panel-note { font-size: var(--text-sm); color: var(--quest-text-dim); }
+
+.qd-locs { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.qd-loc {
+  flex: 1 1 240px; min-width: 0; position: relative; height: 190px; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--blue-400); background: linear-gradient(135deg, var(--blue-600) 0%, var(--surface-1) 100%); cursor: pointer; padding: 0;
+}
+.qd-loc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.qd-loc-img--dim { filter: saturate(0.6) brightness(0.8); }
+.qd-loc-fallback { position: absolute; right: 20px; top: 22px; }
+.qd-loc-scrim { position: absolute; inset: 0; background: var(--quest-scrim-fade); }
+.qd-loc-tag { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 12px; background: var(--quest-scrim); color: var(--text); font-size: var(--text-xs); font-weight: 700; }
+.qd-loc-foot { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: flex-start; gap: 8px; text-align: left; }
+.qd-loc-name { display: block; font-size: 1.125rem; font-weight: 700; color: var(--text); }
+.qd-loc-region { display: block; font-size: var(--text-xs); color: var(--quest-text-soft); }
+.qd-loc-pills { display: flex; margin-top: 6px; }
+.qd-loc-pill { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 12px; font-size: var(--text-xs); font-weight: 700; }
+.qd-loc-pill--party { background: var(--text); color: var(--surface-0); }
+.qd-loc-pill--new { background: var(--blue-400); color: var(--quest-text-soft); }
+.qd-trail { flex: 0 1 120px; min-width: 60px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--blue-100); font-size: var(--text-xs); font-weight: 700; text-align: center; }
+.qd-trail-mi { font-size: 15px; color: var(--text); white-space: nowrap; }
+.qd-nolead { flex: 1 1 200px; font-size: var(--text-sm); color: var(--quest-text-dim); }
+
+.qd-beats-bar { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.qd-xp { font-size: var(--text-sm); font-weight: 700; white-space: nowrap; }
+.qd-beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 18px; }
+.qd-beat {
+  text-align: left; padding: 12px 14px; border-radius: 12px; color: var(--text); display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface-2); border: 2px solid var(--surface-3); cursor: pointer; font-family: var(--font-body);
+}
+.qd-beat.is-selected { background: var(--surface-4); border-color: var(--text); }
+.qd-beat-top { display: flex; align-items: center; gap: 10px; }
+.qd-beat-node { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--surface-3); color: var(--quest-text-dim); }
+.qd-beat-node--done { background: var(--green); color: var(--surface-0); }
+.qd-beat-node--prog { background: var(--gold); color: var(--surface-0); }
+.qd-beat-node--next { background: var(--surface-0); color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+.qd-beat-state { flex: 1; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.qd-beat-state--done { color: var(--scc-read-aloud-text); }
+.qd-beat-state--prog { color: var(--gold); }
+.qd-beat-state--next { color: var(--blue); }
+.qd-beat-state--later { color: var(--quest-text-dim); }
+.qd-beat-xp { font-size: var(--text-xs); font-weight: 700; color: var(--quest-text-dim); }
+.qd-beat-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.qd-beat-detail { margin-top: 12px; padding: 16px 18px; background: var(--surface-2); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.qd-beat-detail-main { flex: 1 1 360px; min-width: 0; }
+.qd-beat-detail-title { margin-top: 4px; font-size: 1.0625rem; font-weight: 700; }
+.qd-beat-detail-desc { margin: 6px 0 0; font-size: 15px; line-height: 1.55; color: var(--quest-text-soft); }
+.qd-beat-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.qd-beat-actions .qd-btn { flex: none; height: 40px; padding: 0 14px; font-size: var(--text-sm); border-radius: 8px; }
+
+.qd-lanes { display: flex; align-items: stretch; margin-top: 16px; overflow-x: auto; }
+.qd-lane { flex: 1 0 210px; display: flex; flex-direction: column; gap: 10px; }
+.qd-lane-tag { align-self: flex-start; padding: 4px 12px; border-radius: 12px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--surface-0); }
+.qd-lane--starts { --qd-lane: var(--blue); }
+.qd-lane--pivotal { --qd-lane: var(--purple); }
+.qd-lane--ends { --qd-lane: var(--red); }
+.qd-lane .qd-lane-tag { background: var(--qd-lane); }
+.qd-lane-arrow { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; }
+.qd-person {
+  display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; color: var(--text); text-align: left;
+  background: var(--surface-2); border: 2px solid var(--blue-400); font-family: var(--font-body);
+}
+button.qd-person { cursor: pointer; }
+button.qd-person:hover { border-color: var(--blue-100); }
+.qd-person--optional { background: transparent; border-style: dashed; border-color: var(--blue-300); }
+.qd-person-img { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--qd-lane); }
+.qd-person-letter { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--surface-3); box-shadow: 0 0 0 2px var(--qd-lane); display: flex; align-items: center; justify-content: center; font-size: 1.375rem; font-weight: 700; color: var(--blue-100); }
+.qd-person-name { display: block; font-size: 15px; font-weight: 700; }
+.qd-person-does { display: block; font-size: 13px; line-height: 1.35; color: var(--quest-text-dim); }
+
+.qd-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.qd-links-col { flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; }
+.qd-qlink { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; color: var(--text); text-align: left; background: var(--surface-2); border: 1px solid var(--blue-400); cursor: pointer; font-family: var(--font-body); }
+.qd-qlink:hover { border-color: var(--blue-100); }
+.qd-qlink--self { flex: 0 1 240px; background: var(--surface-4); border: 2px solid var(--text); cursor: default; }
+.qd-qlink-img { width: 46px; height: 46px; flex: none; border-radius: 8px; object-fit: cover; }
+.qd-qlink-name { display: block; font-size: var(--text-sm); font-weight: 700; }
+.qd-qlink-status { display: block; font-size: var(--text-xs); font-weight: 700; }
+.qd-edge { font-size: var(--text-xs); font-weight: 700; color: var(--quest-text-soft); padding: 3px 8px; background: var(--blue-400); border-radius: 10px; white-space: nowrap; }
+
+.qd-more summary { cursor: pointer; list-style: none; }
+.qd-more summary::-webkit-details-marker { display: none; }
+.qd-more[open] .qd-more-chevron { transform: rotate(180deg); }
+.qd-more-body { margin-top: 12px; }
 
 .q-badge {
   display: inline-block;
@@ -15896,113 +16020,43 @@ function setupClearToken() {
 }
 
 function questsRefresh() {
-  var SB_URL  = 'https://ebppsgaftzyvftemfeom.supabase.co';
-  var SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVicHBzZ2FmdHp5dmZ0ZW1mZW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MTA3ODIsImV4cCI6MjA5ODE4Njc4Mn0.C0q7wPpNjXrFPWzCzXcPuR_4n8txumOxxSvzWZkVAFg';
   var listEl = document.getElementById('quests-list');
-  if (listEl) listEl.innerHTML = '<div style="text-align:center;color:var(--ink-faint);padding:2rem;font-style:italic;">Loading…</div>';
-  fetch(SB_URL + '/rest/v1/quests?select=*&limit=500', {
-    headers: { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON }
-  })
-  .then(function(r) { return r.json(); })
-  .then(function(rows) {
-    if (Array.isArray(rows) && rows.length > 0) {
-      window.QUESTS = rows;
-    }
+  if (listEl && !(window.QUESTS || []).length) listEl.innerHTML = '<div class="qd-empty">Loading quests\u2026</div>';
+  function rows(r) { return Array.isArray(r) ? r : null; }
+  // Quests plus everything the dashboard draws from: places (map coords and
+  // images for Locations), the party's current spot, visited places, and the
+  // NPC/organization lists the inline lookup links match against.
+  Promise.all([
+    sccFetch('quests'),
+    sccFetch('party_location'),
+    sccFetch('visited_locations'),
+    sccFetch('cities'),
+    sccFetch('pois'),
+    sccFetch('organizations'),
+    sccFetch('world_characters')
+  ]).then(function(res) {
+    if (rows(res[0]) && res[0].length) window.QUESTS = res[0];
+    var party = rows(res[1]) && res[1][0];
+    QD_PARTY = party ? { collection: party.location_collection, id: party.location_id, name: party.name } : null;
+    QD_VISITED = {};
+    (rows(res[2]) || []).forEach(function(v) { QD_VISITED[v.location_collection + ':' + v.location_id] = true; });
+    if (rows(res[3]) && res[3].length) window.CITIES = res[3];
+    if (rows(res[4]) && res[4].length) window.POIS = res[4];
+    if (rows(res[5]) && res[5].length) window.ORGANIZATIONS = res[5];
+    if (rows(res[6]) && res[6].length) window.CHARACTERS = res[6];
     questsFilter();
-    showDMToast('Quests refreshed from Supabase ✓', 'success');
-    // The Dashboard never had any quest_progress awareness at all -- beats
-    // always rendered as bare description text with no real status/XP.
-    // Loads progress for every real quest (not just a session's active
-    // ones) into the same shared SCC_PROGRESS global the Session tab and
-    // lookup drawer already read from, then re-renders so it's reflected
-    // immediately rather than waiting on the next unrelated re-render.
     var allIds = (window.QUESTS || []).map(function(q) { return q.id; });
-    sccLoadQuestProgress(allIds).then(function() {
-      renderQuestsList();
-      if (typeof SELECTED_QUEST_ID !== 'undefined' && SELECTED_QUEST_ID) renderQuestDetail(SELECTED_QUEST_ID);
+    var waits = [sccLoadQuestProgress(allIds)];
+    // PC names and photos (personal quests) come from the shared player load.
+    if (typeof SCC_PLAYER_PHOTOS === 'undefined' || !Object.keys(SCC_PLAYER_PHOTOS).length) waits.push(Promise.resolve(sccLoadPlayers()).catch(function() {}));
+    return Promise.all(waits).then(function() {
+      questsFilter();
+      if (SELECTED_QUEST_ID) renderQuestDetail(SELECTED_QUEST_ID);
     });
-  })
-  .catch(function() {
+  }).catch(function() {
     questsFilter();
-    showDMToast('Refresh failed — using cached data', 'error');
+    showDMToast('Refresh failed, showing cached quests', 'error');
   });
-}
-
-function questsFilter() {
-  var q      = ((document.getElementById('q-search')         || {}).value || '').toLowerCase().trim();
-  var status = (document.getElementById('q-status-filter')   || {}).value || '';
-  var stakes = (document.getElementById('q-stakes-filter')   || {}).value || '';
-  var sess   = (document.getElementById('q-session-filter')  || {}).value || '';
-
-  var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
-
-  var sort = (document.getElementById('q-sort-filter') || {}).value || 'name-asc';
-  var stakesOrder = { low: 1, mid: 2, high: 3 };
-  var statusOrder = { active: 1, available: 2, blocked: 3, completed: 4 };
-  QUESTS_FILTERED = all.filter(function(quest) {
-    if (status && quest.status !== status) return false;
-    if (stakes && quest.stakes !== stakes) return false;
-    if (sess   && quest.first_available !== sess) return false;
-    if (q) {
-      var hay = [quest.name, quest.hook, quest.summary, quest.id].join(' ').toLowerCase();
-      if (hay.indexOf(q) === -1) return false;
-    }
-    return true;
-  }).sort(function(a, b) {
-    if (sort === 'name-asc')  return (a.name || '').localeCompare(b.name || '');
-    if (sort === 'name-desc') return (b.name || '').localeCompare(a.name || '');
-    if (sort === 'session')   return (a.first_available || '').localeCompare(b.first_available || '');
-    if (sort === 'stakes')    return (stakesOrder[a.stakes] || 0) - (stakesOrder[b.stakes] || 0);
-    if (sort === 'status')    return (statusOrder[a.status] || 0) - (statusOrder[b.status] || 0);
-    return 0;
-  });
-
-  var countEl = document.getElementById('q-count');
-  if (countEl) countEl.textContent = QUESTS_FILTERED.length + ' quest' + (QUESTS_FILTERED.length !== 1 ? 's' : '');
-
-  renderQuestsList();
-}
-
-function questsResetFilters() {
-  var fields = ['q-search', 'q-status-filter', 'q-stakes-filter', 'q-session-filter'];
-  fields.forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) el.value = '';
-  });
-  var sortEl = document.getElementById('q-sort-filter');
-  if (sortEl) sortEl.value = 'name-asc';
-  questsFilter();
-}
-
-function renderQuestsList() {
-  var el = document.getElementById('quests-list');
-  if (!el) return;
-
-  if (!QUESTS_FILTERED.length) {
-    el.innerHTML = '<div style="text-align:center;color:var(--ink-faint);padding:2rem;font-style:italic;">No quests match the current filters.</div>';
-    return;
-  }
-
-  el.innerHTML = QUESTS_FILTERED.map(function(quest) {
-    var sel = quest.id === SELECTED_QUEST_ID ? ' selected' : '';
-    var levelRange = sccSuggestedLevelRange(quest);
-    return '<div class="quest-card quest-card--status-' + (quest.status || 'available') + sel + '" onclick="selectQuest(\'' + quest.id + '\')">'
-      + '<div class="quest-card-name">' + escQ(quest.name) + '</div>'
-      + '<div class="quest-card-meta">'
-      + '<span class="q-badge q-status-' + (quest.status || 'available') + '">' + escQ(statusLabel(quest.status)) + '</span>'
-      + '<span class="q-badge q-stakes-' + (quest.stakes || 'low') + '">' + escQ(stakesLabel(quest.stakes)) + '</span>'
-      + (levelRange ? '<span class="q-badge q-level-badge">Lvl ' + levelRange.low + '-' + levelRange.high + '</span>' : '')
-      + (quest.first_available ? '<span class="q-badge" style="background:rgba(0,0,0,0.05);color:var(--ink-faint);">' + escQ(quest.first_available) + '</span>' : '')
-      + '</div>'
-      + (quest.hook ? '<div class="quest-card-hook">' + escQ(quest.hook) + '</div>' : '')
-      + '</div>';
-  }).join('');
-}
-
-function selectQuest(id) {
-  SELECTED_QUEST_ID = id;
-  renderQuestsList(); // re-render to update selected state
-  renderQuestDetail(id);
 }
 
 // Maps a quest.related[].collection value (real Supabase table name) to the
@@ -16052,101 +16106,624 @@ function sccBuildReadOnlyBeatsHtml(q) {
   });
   return html;
 }
+/* ── Quest Dashboard (redesign, DM-approved mockup 2026-12-10) ──────────
+   Sidebar: status multi-select, sort, "Where" place filter defaulting to
+   the party's current location, quests grouped by status. Detail: status
+   dropdown top right, inline lookup links, visual Locations with travel
+   distance from the canon Inkarnate map, beat progress, who's involved,
+   connected quests. Map scale (DM decision 2026-12-10): Gobblewump
+   Crossing to Prismhold is about one week on foot, so 0.2021 miles per
+   pixel on the 4096px export, 24 miles a day. See anavale-dm-docs
+   maps/README.md. */
+var QD_ORDER = ['active', 'available', 'blocked', 'completed'];
+var QD_NAMES = { active: 'Active', available: 'Available', blocked: 'Blocked', completed: 'Done' };
+var QD_ICON = {
+  available: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7.5v5.5 M12 16.5v0.01',
+  active:    'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M10 8.5l5.5 3.5-5.5 3.5z',
+  blocked:   'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  completed: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12.5l2.7 2.7L16 9.5'
+};
+var QD_STAKES_LV = { low: 1, mid: 2, high: 3 };
+var QD_STAKES_LABEL = { low: 'Low stakes', mid: 'Mid stakes', high: 'High stakes', personal: 'Personal stakes' };
+var QD_STAKES_RANK = { high: 4, personal: 3, mid: 2, low: 1 };
+var QD_MAP_PX = 4096, QD_MI_PER_PX = 0.2021, QD_MI_PER_DAY = 24;
+var QD_DEFAULT_STATUSES = { active: true, available: true, blocked: false, completed: false };
+var QD_STATE = { statuses: Object.assign({}, QD_DEFAULT_STATUSES), loc: 'party', locQuery: null, beatSel: {}, menu: '' };
+var QD_PARTY = null;      // { collection, id, name } from the party_location view
+var QD_VISITED = {};      // 'collection:id' -> true, from visited_locations
+var SCC_PROGRESS_SESSION = {}; // questId -> { beatOrder: completed_in_session }, filled by sccLoadQuestProgress()
+var QD_ALIAS_SKIP = { Color: 1, Extractor: 1, Brothers: 1, Clerk: 1, Agent: 1, Field: 1, Grand: 1, Gobblewump: 1, Kael: 1, Hana: 1, Visenya: 1 };
+
+function qdIcon(status, size, colorClass) {
+  return '<svg class="qd-icon ' + (colorClass || '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + QD_ICON[status] + '"/></svg>';
+}
+function qdBars(stakes) {
+  var lv = QD_STAKES_LV[stakes] || 0;
+  return '<span class="qd-bars qd-bars--' + lv + '" aria-hidden="true"><span class="qd-bar"></span><span class="qd-bar"></span><span class="qd-bar"></span></span>';
+}
+function qdStakesLabel(stakes) { return QD_STAKES_LABEL[stakes] || 'No stakes set'; }
+function qdStatusOf(q) { return QD_NAMES[q.status] ? q.status : 'available'; }
+
+// One place-lookup for every location the dashboard shows. Cities, POIs and
+// nations share one id space for lookups (sccOpenLookup('city', id)).
+function qdPlace(ref) {
+  if (!ref || !ref.id) return null;
+  var pools = { cities: window.CITIES, pois: window.POIS, nations: window.NATIONS };
+  var arr = pools[ref.collection] || [].concat(window.CITIES || [], window.POIS || [], window.NATIONS || []);
+  var e = (arr || []).find(function(x) { return x.id === ref.id; });
+  var regionId = e ? e.region : null;
+  var region = regionId ? ((window.REGIONS || []).find(function(r) { return r.id === regionId; }) || {}).name || (regionId.charAt(0).toUpperCase() + regionId.slice(1)) : '';
+  return {
+    id: ref.id, collection: ref.collection || 'cities',
+    name: e ? e.name : ref.id, region: region,
+    image: e ? e.image : null, xy: e ? e.map_coords : null
+  };
+}
+function qdKey(ref) { return ref ? (ref.collection || 'cities') + ':' + ref.id : ''; }
+function qdIsParty(ref) { return !!(ref && QD_PARTY && QD_PARTY.id === ref.id); }
+function qdTrip(a, b) {
+  if (!a || !b || !a.xy || !b.xy || a.xy.x_pct == null || b.xy.x_pct == null) return null;
+  var dx = (a.xy.x_pct - b.xy.x_pct) / 100 * QD_MAP_PX, dy = (a.xy.y_pct - b.xy.y_pct) / 100 * QD_MAP_PX;
+  var mi = Math.round(Math.sqrt(dx * dx + dy * dy) * QD_MI_PER_PX / 5) * 5;
+  var days = mi / QD_MI_PER_DAY;
+  return { mi: mi, days: days < 1 ? 'under a day on foot' : 'about ' + (Math.round(days * 2) / 2) + ' days on foot' };
+}
+
+function qdPc(id) {
+  if (!id) return null;
+  var p = (typeof SCC_PLAYERS !== 'undefined' ? SCC_PLAYERS : []).find(function(x) { return x.id === id; });
+  var name = p && p.name ? p.name.split(' ')[0] : id.split('-')[0].replace(/^./, function(c) { return c.toUpperCase(); });
+  return { name: name, photo: (typeof SCC_PLAYER_PHOTOS !== 'undefined' && SCC_PLAYER_PHOTOS[id]) || null };
+}
+function qdThumb(q) {
+  if (q.thumbnail) return q.thumbnail;
+  var o = qdPlace(q.origin_location);
+  return o && o.image ? o.image : null;
+}
+function qdImgHtml(src, cls, letter) {
+  if (src) return '<img class="' + cls + '" src="' + escQ(src) + '" alt="" loading="lazy">';
+  return '<span class="' + cls + ' qd-thumb-img--letter">' + escQ((letter || '?').charAt(0)) + '</span>';
+}
+
+function qdBeats(q) {
+  var prog = SCC_PROGRESS[q.id] || {}, sess = SCC_PROGRESS_SESSION[q.id] || {};
+  var list = (q.beats || []).slice().sort(function(a, b) { return (a.order || 0) - (b.order || 0); }).map(function(b) {
+    return { order: b.order, title: b.title || ('Beat ' + b.order), desc: b.description || '', xp: b.xp || 0, st: prog[b.order] || 'not_started', sess: sess[b.order] || null };
+  });
+  var done = list.filter(function(b) { return b.st === 'completed'; });
+  return {
+    list: list, done: done.length, total: list.length,
+    xpDone: done.reduce(function(a, b) { return a + b.xp; }, 0),
+    xpAll: list.reduce(function(a, b) { return a + b.xp; }, 0)
+  };
+}
+
+// Inline lookup links. Matches full names of every NPC, place, organization
+// and item, plus first names of the people this quest itself names, at word
+// boundaries. Text is split first and each piece escaped, so a link can
+// never land inside markup.
+function qdLinkify(text, q) {
+  if (!text) return '';
+  var aliases = {};
+  function add(name, type, id) {
+    if (!name || name.length < 3 || aliases[name]) return;
+    aliases[name] = { type: type, id: id };
+  }
+  var mine = {};
+  (q.npc_roles || []).forEach(function(r) { if (r.id) mine[r.id] = true; });
+  (q.related || []).forEach(function(r) { if (r.collection === 'characters') mine[r.id] = true; });
+  // Single-word aliases (first or last name) only when exactly one NPC
+  // carries that word, so "Gerald" finds Gobblewump Gerald but a shared
+  // surname never guesses. People this quest names win any tie.
+  var tokenOwners = {};
+  (window.CHARACTERS || []).forEach(function(c) {
+    if (!c.name) return;
+    var parts = c.name.replace(/^The /, '').split(' ');
+    var ends = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [];
+    ends.forEach(function(t) {
+      if (!/^[A-Z][a-z]{2,}$/.test(t) || QD_ALIAS_SKIP[t]) return;
+      (tokenOwners[t] = tokenOwners[t] || []).push(c.id);
+    });
+  });
+  (window.CHARACTERS || []).forEach(function(c) { add(c.name, 'character', c.id); });
+  Object.keys(tokenOwners).forEach(function(t) {
+    var ids = tokenOwners[t].filter(function(id, i, a) { return a.indexOf(id) === i; });
+    var pick = ids.length === 1 ? ids[0] : ids.filter(function(id) { return mine[id]; }).length === 1 ? ids.filter(function(id) { return mine[id]; })[0] : null;
+    if (pick) add(t, 'character', pick);
+  });
+  (window.CITIES || []).concat(window.POIS || [], window.NATIONS || []).forEach(function(c) { add(c.name, 'city', c.id); });
+  (window.ORGANIZATIONS || []).forEach(function(o) { add(o.name, 'organization', o.id); add(o.name && o.name.replace(/^The /, ''), 'organization', o.id); });
+  (window.ITEMS || []).forEach(function(i) { if (i.name && i.name.indexOf(' ') > -1) add(i.name, 'item', i.id); });
+  var names = Object.keys(aliases).sort(function(a, b) { return b.length - a.length; })
+    .map(function(n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+  if (!names.length) return escQ(text);
+  var re = new RegExp('\\b(' + names.join('|') + ')\\b', 'g');
+  var out = '', last = 0, m, seen = {};
+  while ((m = re.exec(text))) {
+    var a = aliases[m[1]];
+    out += escQ(text.slice(last, m.index));
+    out += '<a href="#" class="qd-link" onclick="event.preventDefault();sccOpenLookup(\'' + a.type + '\',\'' + escQ(a.id) + '\')">' + escQ(m[1]) + '</a>';
+    last = m.index + m[1].length;
+  }
+  return out + escQ(text.slice(last));
+}
+
+function qdSearchHay(q) {
+  return [q.name, q.short_description, q.hook, q.summary, q.id]
+    .concat((q.npc_roles || []).map(function(r) { return r.name; })).join(' ').toLowerCase();
+}
+function qdMatchesLoc(q, loc) {
+  if (loc === 'all') return true;
+  if (loc === 'none') return !q.origin_location;
+  return (q.origin_location && q.origin_location.id === loc) || (q.leads_to_location && q.leads_to_location.id === loc);
+}
+function qdCurrentLoc() {
+  if (QD_STATE.loc === 'party') return QD_PARTY ? QD_PARTY.id : 'all';
+  return QD_STATE.loc;
+}
+
+function questsFilter() {
+  var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
+  var text = ((document.getElementById('q-search') || {}).value || '').toLowerCase().trim();
+  var sort = (document.getElementById('q-sort-filter') || {}).value || 'done';
+  var loc = qdCurrentLoc();
+  var pool = all.filter(function(q) { return qdMatchesLoc(q, loc) && (!text || qdSearchHay(q).indexOf(text) !== -1); });
+  QD_STATE.pool = pool;
+  function pct(q) { var b = qdBeats(q); return b.total ? b.done / b.total : 0; }
+  QUESTS_FILTERED = pool.filter(function(q) { return QD_STATE.statuses[qdStatusOf(q)]; }).sort(function(a, b) {
+    if (sort === 'done')   return pct(b) - pct(a) || (a.name || '').localeCompare(b.name || '');
+    if (sort === 'todo')   return pct(a) - pct(b) || (a.name || '').localeCompare(b.name || '');
+    if (sort === 'stakes') return (QD_STAKES_RANK[b.stakes] || 0) - (QD_STAKES_RANK[a.stakes] || 0) || (a.name || '').localeCompare(b.name || '');
+    return (a.name || '').localeCompare(b.name || '');
+  });
+  if (!SELECTED_QUEST_ID || !all.some(function(q) { return q.id === SELECTED_QUEST_ID; })) {
+    SELECTED_QUEST_ID = QUESTS_FILTERED.length ? QUESTS_FILTERED[0].id : null;
+    if (SELECTED_QUEST_ID) renderQuestDetail(SELECTED_QUEST_ID);
+  }
+  qdRenderHeaderLine();
+  qdRenderStatusControl();
+  qdRenderLocControl();
+  renderQuestsList();
+}
+
+function questsResetFilters() {
+  QD_STATE.statuses = Object.assign({}, QD_DEFAULT_STATUSES);
+  QD_STATE.loc = 'party';
+  QD_STATE.locQuery = null;
+  QD_STATE.menu = '';
+  var s = document.getElementById('q-search'); if (s) s.value = '';
+  var so = document.getElementById('q-sort-filter'); if (so) so.value = 'done';
+  qdCloseMenus();
+  questsFilter();
+}
+
+function qdRenderHeaderLine() {
+  var el = document.getElementById('qd-header-line');
+  if (!el) return;
+  var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
+  var active = all.filter(function(q) { return q.status === 'active'; }).length;
+  el.textContent = all.length + ' quests · ' + active + ' active' + (QD_PARTY ? ' · party is in ' + QD_PARTY.name : '');
+}
+
+// ── Menus (status multi-select, place combobox, quest status) ──
+function qdCloseMenus() {
+  ['qd-status-menu', 'qd-loc-menu', 'qd-qstatus-menu'].forEach(function(id) {
+    var m = document.getElementById(id); if (m) m.hidden = true;
+  });
+  var b = document.getElementById('qd-status-btn'); if (b) b.setAttribute('aria-expanded', 'false');
+  var qb = document.getElementById('qd-qstatus-btn'); if (qb) qb.setAttribute('aria-expanded', 'false');
+  QD_STATE.menu = '';
+}
+function qdToggleMenu(which, ev) {
+  if (ev) ev.stopPropagation();
+  var open = QD_STATE.menu === which;
+  qdCloseMenus();
+  if (open) return;
+  QD_STATE.menu = which;
+  if (which === 'status') {
+    qdRenderStatusControl();
+    document.getElementById('qd-status-menu').hidden = false;
+    document.getElementById('qd-status-btn').setAttribute('aria-expanded', 'true');
+  } else if (which === 'qstatus') {
+    var m = document.getElementById('qd-qstatus-menu'); if (m) m.hidden = false;
+    var qb = document.getElementById('qd-qstatus-btn'); if (qb) qb.setAttribute('aria-expanded', 'true');
+  }
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && QD_STATE.menu) { qdCloseMenus(); QD_STATE.locQuery = null; qdRenderLocControl(); }
+});
+document.addEventListener('click', function(e) {
+  if (!QD_STATE.menu) return;
+  if (e.target.closest && e.target.closest('.qd-field, .qd-status')) return;
+  qdCloseMenus();
+  if (QD_STATE.locQuery !== null) { QD_STATE.locQuery = null; qdRenderLocControl(); }
+});
+
+function qdRenderStatusControl() {
+  var pool = QD_STATE.pool || [];
+  var on = QD_ORDER.filter(function(k) { return QD_STATE.statuses[k]; });
+  var sum = document.getElementById('qd-status-summary');
+  if (sum) sum.textContent = on.length === 4 ? 'All statuses' : on.length ? on.map(function(k) { return QD_NAMES[k]; }).join(', ') : 'None selected';
+  var menu = document.getElementById('qd-status-menu');
+  if (!menu) return;
+  menu.innerHTML = QD_ORDER.map(function(k) {
+    var count = pool.filter(function(q) { return qdStatusOf(q) === k; }).length;
+    var isOn = !!QD_STATE.statuses[k];
+    return '<button class="qd-menu-row" role="menuitemcheckbox" aria-checked="' + isOn + '" onclick="qdToggleStatus(\'' + k + '\', event)">'
+      + '<span class="qd-check' + (isOn ? ' is-on' : '') + '">' + (isOn ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--surface-0)" stroke-width="4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : '') + '</span>'
+      + qdIcon(k, 18, 'qd-st-' + k)
+      + '<span class="qd-menu-row-main">' + QD_NAMES[k] + '</span><span class="qd-menu-count">' + count + '</span>'
+    + '</button>';
+  }).join('')
+  + '<div class="qd-menu-actions"><button class="qd-btn" onclick="qdAllStatuses(event)">Select all</button><button class="qd-btn qd-btn--primary" onclick="qdCloseMenus()">Done</button></div>';
+}
+function qdToggleStatus(k, ev) {
+  if (ev) ev.stopPropagation();
+  QD_STATE.statuses[k] = !QD_STATE.statuses[k];
+  questsFilter();
+}
+function qdAllStatuses(ev) {
+  if (ev) ev.stopPropagation();
+  QD_ORDER.forEach(function(k) { QD_STATE.statuses[k] = true; });
+  questsFilter();
+}
+
+function qdPlaceOptions() {
+  var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
+  var ids = {};
+  all.forEach(function(q) {
+    [q.origin_location, q.leads_to_location].forEach(function(r) { if (r && r.id) ids[r.id] = r; });
+  });
+  if (QD_PARTY) ids[QD_PARTY.id] = { collection: QD_PARTY.collection, id: QD_PARTY.id };
+  return Object.keys(ids).map(function(id) {
+    var p = qdPlace(ids[id]);
+    return { id: id, name: p.name, count: all.filter(function(q) { return qdMatchesLoc(q, id); }).length };
+  }).sort(function(a, b) { return a.name.localeCompare(b.name); });
+}
+function qdRenderLocControl() {
+  var input = document.getElementById('qd-loc-input');
+  var pill = document.getElementById('qd-loc-party-pill');
+  var loc = qdCurrentLoc();
+  var isParty = QD_PARTY && loc === QD_PARTY.id && QD_STATE.locQuery === null;
+  if (input && QD_STATE.locQuery === null) {
+    input.value = loc === 'all' ? 'Anywhere' : loc === 'none' ? 'Not placed yet' : (qdPlace({ id: loc }) || {}).name || loc;
+  }
+  if (pill) pill.hidden = !isParty;
+  var menu = document.getElementById('qd-loc-menu');
+  if (!menu || menu.hidden) return;
+  var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
+  var lq = (QD_STATE.locQuery || '').toLowerCase();
+  var opts = qdPlaceOptions().filter(function(o) { return o.name.toLowerCase().indexOf(lq) !== -1; });
+  var html = '';
+  if (QD_PARTY) {
+    html += '<button class="qd-menu-row qd-menu-row--party" onclick="qdPickLoc(\'party\', event)">'
+      + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+      + '<span class="qd-menu-row-main"><b>Where the party is now</b><span class="qd-menu-row-sub">' + escQ(QD_PARTY.name) + '</span></span></button>';
+  }
+  html += opts.map(function(o) {
+    return '<button class="qd-menu-row" onclick="qdPickLoc(\'' + escQ(o.id) + '\', event)"><span class="qd-menu-row-main">' + escQ(o.name) + '</span><span class="qd-menu-count">' + o.count + (o.count === 1 ? ' quest' : ' quests') + '</span></button>';
+  }).join('');
+  var unplaced = all.filter(function(q) { return !q.origin_location; }).length;
+  if (unplaced && 'not placed yet'.indexOf(lq) !== -1) html += '<button class="qd-menu-row" onclick="qdPickLoc(\'none\', event)"><span class="qd-menu-row-main">Not placed yet</span><span class="qd-menu-count">' + unplaced + (unplaced === 1 ? ' quest' : ' quests') + '</span></button>';
+  if (!lq) html += '<button class="qd-menu-row" onclick="qdPickLoc(\'all\', event)"><span class="qd-menu-row-main">Anywhere</span><span class="qd-menu-count">' + all.length + ' quests</span></button>';
+  menu.innerHTML = html || '<div class="qd-empty">No place matches.</div>';
+}
+function qdOpenLoc() {
+  qdCloseMenus();
+  QD_STATE.menu = 'loc';
+  QD_STATE.locQuery = '';
+  var input = document.getElementById('qd-loc-input'); if (input) input.value = '';
+  document.getElementById('qd-loc-menu').hidden = false;
+  qdRenderLocControl();
+}
+function qdLocQuery(v) {
+  QD_STATE.locQuery = v;
+  var menu = document.getElementById('qd-loc-menu'); if (menu) menu.hidden = false;
+  QD_STATE.menu = 'loc';
+  qdRenderLocControl();
+}
+function qdPickLoc(id, ev) {
+  if (ev) ev.stopPropagation();
+  QD_STATE.loc = id;
+  QD_STATE.locQuery = null;
+  qdCloseMenus();
+  var input = document.getElementById('qd-loc-input'); if (input) input.blur();
+  questsFilter();
+}
+
+// ── Sidebar list ──
+function renderQuestsList() {
+  var el = document.getElementById('quests-list');
+  if (!el) return;
+  var groups = QD_ORDER.filter(function(k) { return QD_STATE.statuses[k]; }).map(function(k) {
+    return { k: k, items: QUESTS_FILTERED.filter(function(q) { return qdStatusOf(q) === k; }) };
+  }).filter(function(g) { return g.items.length; });
+  if (!groups.length) {
+    el.innerHTML = '<div class="qd-empty">No quests match. Try another place or status.</div>';
+    return;
+  }
+  el.innerHTML = groups.map(function(g) {
+    return '<h2 class="qd-group-title qd-st-' + g.k + '">' + qdIcon(g.k, 20) + '<span>' + QD_NAMES[g.k] + ' (' + g.items.length + ')</span></h2>'
+      + '<div class="qd-group-list">' + g.items.map(qdCardHtml).join('') + '</div>';
+  }).join('');
+}
+function qdCardHtml(q) {
+  var st = qdStatusOf(q), b = qdBeats(q), pc = qdPc(q.personal_pc);
+  var o = qdPlace(q.origin_location), l = qdPlace(q.leads_to_location);
+  var where = o ? o.name + (l ? ' to ' + l.name : '') : 'Not placed yet';
+  var lv = QD_STAKES_LV[q.stakes] || 0;
+  var pct = b.total ? Math.round(100 * b.done / b.total) : 0;
+  return '<button class="qd-card' + (q.id === SELECTED_QUEST_ID ? ' is-selected' : '') + '" onclick="selectQuest(\'' + escQ(q.id) + '\')">'
+    + '<span class="qd-thumb">'
+      + qdImgHtml(qdThumb(q), 'qd-thumb-img' + (st === 'completed' ? ' is-done-img' : ''), q.name)
+      + (lv ? '<span class="qd-thumb-stakes" title="' + qdStakesLabel(q.stakes) + '">' + qdBars(q.stakes) + '</span>' : '')
+      + (pc && pc.photo ? '<img class="qd-thumb-pc" src="' + escQ(pc.photo) + '" alt="' + escQ(pc.name) + '">' : '')
+    + '</span>'
+    + '<span class="qd-card-body">'
+      + '<span class="qd-card-top"><span class="qd-card-name">' + escQ(q.name) + '</span>' + (pc ? '<span class="qd-pc-chip">' + escQ(pc.name) + '</span>' : '') + '</span>'
+      + '<span class="qd-card-line qd-card-line--dim">' + (q.scope ? '<b>' + escQ(q.scope) + '</b> · ' : '') + escQ(where) + '</span>'
+      + (q.began ? '<span class="qd-card-line"><span class="qd-card-key">Began:</span> ' + escQ(q.began) + '</span>' : '')
+      + (q.ends ? '<span class="qd-card-line"><span class="qd-card-key">' + (st === 'completed' ? 'Ended' : 'Ends') + ':</span> ' + escQ(q.ends) + '</span>' : '')
+      + '<span class="qd-progress"><span class="qd-progress-track"><span class="qd-progress-fill qd-bg-' + st + '" style="width:' + pct + '%"></span></span>'
+        + '<span class="qd-progress-label">' + (b.total ? b.done + ' of ' + b.total : 'No beats yet') + '</span></span>'
+    + '</span>'
+  + '</button>';
+}
+
+function selectQuest(id) {
+  SELECTED_QUEST_ID = id;
+  qdCloseMenus();
+  renderQuestsList();
+  renderQuestDetail(id);
+  var d = document.getElementById('quests-detail'); if (d) d.scrollTop = 0;
+}
+
+// ── Detail ──
 function renderQuestDetail(id) {
   var el = document.getElementById('quests-detail');
   if (!el) return;
+  var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
+  var q = all.find(function(x) { return x.id === id; });
+  if (!q) { el.innerHTML = '<div class="quests-detail-empty">Select a quest to view details.</div>'; return; }
+  var st = qdStatusOf(q), pc = qdPc(q.personal_pc);
+  el.innerHTML = qdHeroHtml(q, st, pc) + qdLocationsHtml(q) + qdProgressHtml(q, st) + qdPeopleHtml(q) + qdLinksHtml(q, all) + qdMoreHtml(q);
+}
 
-  var quest = (typeof QUESTS !== 'undefined' ? QUESTS : []).find(function(q) { return q.id === id; });
-  if (!quest) { el.innerHTML = '<div class="quests-detail-empty">Quest not found.</div>'; return; }
-
-  var beatsHtml = '';
-  if (quest.beats && quest.beats.length) {
-    beatsHtml = '<div class="quest-section-label">Beats</div>' + sccBuildReadOnlyBeatsHtml(quest);
-  }
-
-  // Reveals is exactly as DM-eyes-only as dm_notes below, but used to get a much
-  // lighter visual treatment (a thin left-accent bar and a plain-text "(DM eyes
-  // only)" caption vs. dm_notes' full-border, iconed, uppercase-labeled block) —
-  // no real reason for the difference, just two features built at different times.
-  // Now shares the same &#9888; DM-only visual language as everything else.
-  var revealsHtml = '';
-  if (quest.reveals && quest.reveals.length) {
-    revealsHtml = '<div class="scc-dm-block" style="margin-top:0.75rem;">'
-      + '<div class="scc-dm-label">&#9888; Reveals <span style="text-transform:none;letter-spacing:0;font-weight:normal;">(DM eyes only)</span></div>'
-      + quest.reveals.map(function(r) {
-          var trigger = r.trigger ? '<span style="font-family:var(--font-sans);font-size:0.7rem;color:var(--dm-text-muted);display:block;margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.08em;">' + escQ(r.trigger.replace(/_/g,' ')) + '</span>' : '';
-          var text    = sccLinkifyEscaped(escQ(typeof r === 'string' ? r : (r.text || '')));
-          return '<div class="quest-reveal-item scc-dm-text">' + trigger + text + '</div>';
-        }).join('')
-      + '</div>';
-  }
-
-  var relatedHtml = '';
-  if (quest.related && quest.related.length) {
-    relatedHtml = '<div class="quest-section-label">Related Entries</div>'
-      + '<div class="quest-related-list">'
-      + quest.related.map(function(r) {
-          var info    = sccRelatedCollectionInfo(r.collection);
-          var entry   = info ? info.arr().find(function(x){ return x.id === r.id; }) : null;
-          var isQuest = r.collection === 'quests';
-          // Quest-to-quest links get their own look (gold, a link icon, "Related
-          // Quest" instead of the raw collection name) so a narrative dependency
-          // between two quests doesn't just blend into the same tag row as a
-          // linked city or NPC. There's no direction stored (blocks/blocked-by
-          // vs. just related) -- the schema only has one flat related[] array --
-          // so this can't say which way the dependency runs, only that one exists.
-          var label = isQuest
-            ? '&#128279; ' + escQ(entry && entry.name ? entry.name : r.id)
-            : (entry && entry.name ? escQ(entry.name) : escQ(r.id)) + ' (' + escQ(r.collection) + ')';
-          if (!info) {
-            // Unknown collection — no lookup branch to open, render inert as before.
-            return '<span class="quest-related-tag" style="cursor:default;" title="No lookup available for this entry type">' + escQ((entry && entry.name ? entry.name : r.id) + ' (' + r.collection + ')') + '</span>';
-          }
-          return '<span class="quest-related-tag' + (isQuest ? ' quest-related-tag--quest' : '') + '" onclick="sccOpenLookup(\'' + escQ(info.type) + '\',\'' + escQ(r.id) + '\')" title="' + (isQuest ? 'Open related quest' : 'Open lookup') + '">' + label + '</span>';
-        }).join('')
-      + '</div>';
-  }
-
-  var statusOptions = ['available','active','blocked','completed'].map(function(s) {
-    return '<option value="' + s + '"' + (quest.status === s ? ' selected' : '') + '>' + statusLabel(s) + '</option>';
+function qdHeroHtml(q, st, pc) {
+  var meta = [];
+  if (q.scope) meta.push('<b>' + escQ(q.scope) + ' quest</b>');
+  meta.push(qdBars(q.stakes) + '<span>' + qdStakesLabel(q.stakes) + '</span>');
+  if (pc) meta.push((pc.photo ? '<img class="qd-hero-pc" src="' + escQ(pc.photo) + '" alt="">' : '') + '<span>' + escQ(pc.name) + '’s personal quest</span>');
+  var desc = q.short_description || q.hook || '';
+  var menu = QD_ORDER.map(function(k) {
+    var on = k === st;
+    return '<button class="qd-menu-row' + (on ? ' is-on' : '') + '" role="option" aria-selected="' + on + '" onclick="qdSetStatus(\'' + escQ(q.id) + '\',\'' + k + '\', event)">'
+      + qdIcon(k, 18, 'qd-st-' + k) + '<span class="qd-menu-row-main">' + QD_NAMES[k] + '</span>'
+      + (on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '')
+    + '</button>';
   }).join('');
-
-  var levelRange = sccSuggestedLevelRange(quest);
-  // Moved above Hook/Summary per direct request -- this is the number a DM
-  // reaches for first when deciding whether to run a quest tonight, not
-  // something to find after reading two paragraphs and the beat list.
-  var levelBlockHtml = '<div class="quest-status-select" style="margin-top:0.75rem;border-top:none;padding-top:0;">'
-    + '<label>Suggested Level:</label>'
-    + (levelRange
-        ? '<span class="q-level-readonly">lvl ' + levelRange.low + '-' + levelRange.high + ' <span class="q-level-hint-why">(' + escQ(levelRange.reasoning) + ')</span></span>'
-        : '<span class="q-level-readonly q-level-readonly--empty">Not enough data to suggest a range</span>')
-    + '</div>';
-
-  var statusSelectHtml = '<div class="quest-status-select quest-status-select--top">'
-    + '<select id="q-status-' + escQ(id) + '" class="cm-select" onchange="setQuestStatus(\'' + escQ(id) + '\', this.value)" title="Status">'
-    + statusOptions
-    + '</select>'
-    + '<span style="color:var(--dm-green);font-size:var(--text-xs);font-style:italic;" id="quest-status-msg-' + escQ(id) + '"></span>'
-    + '</div>';
-
-  el.innerHTML = '<div class="quest-detail-header">'
-    + '<div class="quest-detail-title">' + escQ(quest.name) + '</div>'
-    + statusSelectHtml
+  return '<div class="qd-hero">'
+    + qdImgHtml(qdThumb(q), 'qd-hero-img', q.name)
+    + '<div class="qd-hero-text">'
+      + '<div class="qd-hero-meta">' + meta.join('<span>·</span>') + '</div>'
+      + '<h2 class="qd-hero-title">' + escQ(q.name) + '</h2>'
+      + (desc ? '<p class="qd-hero-desc">' + qdLinkify(desc, q) + '</p>' : '')
     + '</div>'
-    + '<div class="quest-detail-meta">'
-    + '<span class="q-badge q-status-' + (quest.status||'available') + '">' + escQ(statusLabel(quest.status)) + '</span>'
-    + '<span class="q-badge q-stakes-' + (quest.stakes||'low') + '">' + escQ(stakesLabel(quest.stakes)) + '</span>'
-    + (quest.first_available ? '<span class="q-badge" style="background:rgba(0,0,0,0.05);color:var(--ink-faint);">First available: ' + escQ(quest.first_available) + '</span>' : '')
+    + '<div class="qd-status">'
+      + '<span class="qd-label">Quest status</span>'
+      + '<button class="qd-status-btn qd-bg-' + st + '" id="qd-qstatus-btn" aria-haspopup="listbox" aria-expanded="false" onclick="qdToggleMenu(\'qstatus\', event)">'
+        + qdIcon(st, 18) + '<span>' + QD_NAMES[st] + '</span>'
+        + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+      + '</button>'
+      + '<div class="qd-menu qd-menu--right" id="qd-qstatus-menu" role="listbox" aria-label="Quest status" hidden>' + menu + '</div>'
+      + '<span class="qd-panel-note" id="quest-status-msg-' + escQ(q.id) + '"></span>'
     + '</div>'
-    + levelBlockHtml
-    + '<div class="quest-section-label">Hook</div>'
-    + '<div class="quest-text">' + sccLinkifyEscaped(escQ(quest.hook || '')) + '</div>'
-    + '<div class="quest-section-label">Summary</div>'
-    + '<div class="quest-text">' + sccLinkifyEscaped(escQ(quest.summary || '')) + '</div>'
-    + beatsHtml
-    + revealsHtml
-    + (quest.dm_notes ? '<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text">' + sccLinkifyEscaped(escQ(quest.dm_notes)) + '</div></div>' : '')
-    + relatedHtml;
+  + '</div>';
+}
+function qdSetStatus(id, status, ev) {
+  if (ev) ev.stopPropagation();
+  qdCloseMenus();
+  var q = (QUESTS || []).find(function(x) { return x.id === id; });
+  if (!q || q.status === status) return;
+  setQuestStatus(id, status);
+  questsFilter();
+  renderQuestDetail(id);
+}
+
+var QD_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="qd-icon"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+function qdLocCardHtml(p, tag, isDest) {
+  var party = qdIsParty(p), visited = party || QD_VISITED[qdKey(p)];
+  return '<button class="qd-loc" onclick="sccOpenLookup(\'city\',\'' + escQ(p.id) + '\')" title="Open ' + escQ(p.name) + '">'
+    + (p.image ? '<img class="qd-loc-img' + (isDest && !visited ? ' qd-loc-img--dim' : '') + '" src="' + escQ(p.image) + '" alt="" loading="lazy">'
+               : '<svg class="qd-loc-fallback" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="var(--blue-400)" stroke-width="1.5" aria-hidden="true"><path d="M3 20l6-11 4 6 3-4 5 9z"/><circle cx="17" cy="6" r="2"/></svg>')
+    + '<span class="qd-loc-scrim"></span>'
+    + '<span class="qd-loc-tag">' + tag + '</span>'
+    + '<span class="qd-loc-foot">' + QD_PIN
+      + '<span><span class="qd-loc-name">' + escQ(p.name) + '</span>'
+      + (p.region ? '<span class="qd-loc-region">' + escQ(p.region) + '</span>' : '')
+      + (party ? '<span class="qd-loc-pills"><span class="qd-loc-pill qd-loc-pill--party"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12z"/></svg>Party is here</span></span>'
+               : (!visited ? '<span class="qd-loc-pills"><span class="qd-loc-pill qd-loc-pill--new">Not visited yet</span></span>' : ''))
+      + '</span>'
+    + '</span>'
+  + '</button>';
+}
+function qdLocationsHtml(q) {
+  var o = qdPlace(q.origin_location), l = qdPlace(q.leads_to_location);
+  var body;
+  if (!o) {
+    body = '<span class="qd-nolead">No starting place set yet.</span>';
+  } else if (!l) {
+    body = qdLocCardHtml(o, 'Starts here', false) + '<span class="qd-nolead">Plays out here. No next location set.</span>';
+  } else {
+    var t = qdTrip(o, l);
+    body = qdLocCardHtml(o, 'Starts here', false)
+      + '<span class="qd-trail">'
+        + '<svg width="100%" height="24" viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path d="M2 16 C30 2, 60 22, 104 10" fill="none" stroke="var(--blue-300)" stroke-width="2.5" stroke-dasharray="5 6"/><path d="M100 4 L114 9 L102 18" fill="none" stroke="var(--blue-100)" stroke-width="2.5" stroke-linejoin="round"/></svg>'
+        + '<span class="qd-trail-mi">' + (t ? '~' + t.mi + ' mi' : 'Distance unknown') + '</span>'
+        + '<span>' + (t ? t.days : 'not placed on map') + '</span>'
+      + '</span>'
+      + qdLocCardHtml(l, 'Leads to', true);
+  }
+  return '<div class="qd-panel">'
+    + '<h3 class="qd-panel-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14"/></svg>Locations</h3>'
+    + '<div class="qd-locs">' + body + '</div>'
+  + '</div>';
+}
+
+function qdProgressHtml(q, st) {
+  var b = qdBeats(q);
+  var lastSess = b.list.filter(function(x) { return x.st === 'completed' && x.sess; }).map(function(x) { return x.sess; });
+  var line = !b.total ? 'No beats written yet'
+    : b.done === b.total ? 'All ' + b.total + ' beats done'
+    : b.done + ' of ' + b.total + ' beats done' + (lastSess.length ? ', last progress in Session ' + Math.max.apply(null, lastSess) : b.done ? '' : ', not started yet');
+  var html = '<div class="qd-panel"><div class="qd-panel-head"><h3 class="qd-panel-title">Where the party is</h3><span class="qd-panel-note">' + line + '</span></div>';
+  if (!b.total) return html + '</div>';
+  var firstOpen = -1;
+  b.list.some(function(x, i) { if (x.st !== 'completed') { firstOpen = i; return true; } return false; });
+  var sel = QD_STATE.beatSel[q.id];
+  if (sel == null || sel >= b.total) sel = firstOpen === -1 ? b.total - 1 : firstOpen;
+  function state(x, i) {
+    if (x.st === 'completed') return { t: x.sess ? 'Done, Session ' + x.sess : 'Done', c: 'done' };
+    if (x.st === 'in_progress') return { t: 'In progress', c: 'prog' };
+    if (i === firstOpen) return { t: 'Up next', c: 'next' };
+    return { t: 'Later', c: 'later' };
+  }
+  var pct = Math.round(100 * b.done / b.total);
+  html += '<div class="qd-beats-bar"><span class="qd-progress-track qd-progress-track--big"><span class="qd-progress-fill qd-bg-' + st + '" style="width:' + pct + '%"></span></span>'
+    + '<span class="qd-xp">' + b.xpDone + ' / ' + b.xpAll + ' XP</span></div>';
+  html += '<div class="qd-beats">' + b.list.map(function(x, i) {
+    var s = state(x, i);
+    return '<button class="qd-beat' + (i === sel ? ' is-selected' : '') + '" onclick="qdPickBeat(\'' + escQ(q.id) + '\',' + i + ')">'
+      + '<span class="qd-beat-top"><span class="qd-beat-node' + (s.c === 'later' ? '' : ' qd-beat-node--' + s.c) + '">' + (x.st === 'completed' ? '&#10003;' : (i + 1)) + '</span>'
+      + '<span class="qd-beat-state qd-beat-state--' + s.c + '">' + s.t + '</span>'
+      + '<span class="qd-beat-xp">' + x.xp + ' XP</span></span>'
+      + '<span class="qd-beat-title">' + escQ(x.title) + '</span>'
+    + '</button>';
+  }).join('') + '</div>';
+  var cb = b.list[sel], cs = state(cb, sel);
+  html += '<div class="qd-beat-detail"><div class="qd-beat-detail-main">'
+    + '<div class="qd-beat-state qd-beat-state--' + cs.c + '">Beat ' + (sel + 1) + ' · ' + cs.t + '</div>'
+    + '<div class="qd-beat-detail-title">' + escQ(cb.title) + '</div>'
+    + (cb.desc ? '<p class="qd-beat-detail-desc">' + qdLinkify(cb.desc, q) + '</p>' : '')
+    + '</div><div class="qd-beat-actions">'
+      + '<button class="qd-btn" onclick="qdSetBeat(\'' + escQ(q.id) + '\',' + cb.order + ',\'' + (cb.st === 'in_progress' ? 'not_started' : 'in_progress') + '\')">' + (cb.st === 'in_progress' ? 'Not started' : 'Mark in progress') + '</button>'
+      + '<button class="qd-btn qd-btn--primary" onclick="qdSetBeat(\'' + escQ(q.id) + '\',' + cb.order + ',\'' + (cb.st === 'completed' ? 'not_started' : 'completed') + '\')">' + (cb.st === 'completed' ? 'Mark not done' : 'Mark done') + '</button>'
+    + '</div></div>';
+  return html + '</div>';
+}
+function qdPickBeat(qid, i) { QD_STATE.beatSel[qid] = i; renderQuestDetail(qid); }
+
+// Upserts (some quests have no quest_progress rows yet, so a plain PATCH
+// would silently change nothing). Session stamp follows sccSaveBeatStatus().
+function qdSetBeat(qid, order, status) {
+  if (typeof SCC_VIEWING_HISTORY !== 'undefined' && SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit, quest progress is read-only here', 'error'); return; }
+  var sessionNum = (typeof SCC_SESSION !== 'undefined' && SCC_SESSION) ? SCC_SESSION.session_number : null;
+  if (!SCC_PROGRESS[qid]) SCC_PROGRESS[qid] = {};
+  if (!SCC_PROGRESS_SESSION[qid]) SCC_PROGRESS_SESSION[qid] = {};
+  var prevSt = SCC_PROGRESS[qid][order], prevSess = SCC_PROGRESS_SESSION[qid][order];
+  SCC_PROGRESS[qid][order] = status;
+  SCC_PROGRESS_SESSION[qid][order] = status === 'completed' ? sessionNum : null;
+  renderQuestDetail(qid);
+  renderQuestsList();
+  var SB_URL  = 'https://ebppsgaftzyvftemfeom.supabase.co';
+  var SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVicHBzZ2FmdHp5dmZ0ZW1mZW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MTA3ODIsImV4cCI6MjA5ODE4Njc4Mn0.C0q7wPpNjXrFPWzCzXcPuR_4n8txumOxxSvzWZkVAFg';
+  fetch(SB_URL + '/rest/v1/quest_progress?on_conflict=quest_id,beat_order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ quest_id: qid, beat_order: order, status: status, completed_in_session: status === 'completed' ? sessionNum : null })
+  }).then(function(r) {
+    if (r.ok) { showDMToast('Beat ' + order + ' saved', 'success'); return; }
+    throw new Error('HTTP ' + r.status);
+  }).catch(function() {
+    SCC_PROGRESS[qid][order] = prevSt;
+    SCC_PROGRESS_SESSION[qid][order] = prevSess;
+    renderQuestDetail(qid);
+    renderQuestsList();
+    showDMToast('Beat save failed, nothing changed', 'error');
+  });
+}
+
+function qdPeopleHtml(q) {
+  var roles = Array.isArray(q.npc_roles) ? q.npc_roles : [];
+  if (!roles.length) return '';
+  var LANES = [['starts', 'Starts it'], ['pivotal', 'Pivotal'], ['ends', 'Ends with']];
+  var lanes = LANES.map(function(L) { return { k: L[0], label: L[1], people: roles.filter(function(r) { return r.role === L[0]; }) }; })
+    .filter(function(l) { return l.people.length; });
+  var hasOptional = roles.some(function(r) { return r.optional; });
+  var html = '<div class="qd-panel"><div class="qd-panel-head"><h3 class="qd-panel-title">Who’s involved</h3>'
+    + (hasOptional ? '<span class="qd-panel-note">Dashed outline means optional</span>' : '') + '</div><div class="qd-lanes">';
+  html += lanes.map(function(l, i) {
+    return '<div class="qd-lane qd-lane--' + l.k + '"><span class="qd-lane-tag">' + l.label + '</span>'
+      + l.people.map(function(p) {
+          var c = p.id ? (window.CHARACTERS || []).find(function(x) { return x.id === p.id; }) : null;
+          var img = c && c.image ? c.image : null;
+          var tag = c ? 'button' : 'div';
+          var name = p.name || (c && c.name) || '';
+          return '<' + tag + ' class="qd-person' + (p.optional ? ' qd-person--optional' : '') + '"' + (c ? ' onclick="sccOpenLookup(\'character\',\'' + escQ(c.id) + '\')"' : '') + '>'
+            + (img ? '<img class="qd-person-img" src="' + escQ(img) + '" alt="" loading="lazy">' : '<span class="qd-person-letter">' + escQ(name.replace(/^The /, '').charAt(0)) + '</span>')
+            + '<span><span class="qd-person-name">' + escQ(name) + '</span>' + (p.does ? '<span class="qd-person-does">' + escQ(p.does) + '</span>' : '') + '</span>'
+          + '</' + tag + '>';
+        }).join('')
+    + '</div>'
+    + (i < lanes.length - 1 ? '<div class="qd-lane-arrow"><svg width="32" height="16" viewBox="0 0 32 16" fill="none" stroke="var(--blue-300)" stroke-width="2" aria-hidden="true"><path d="M0 8h28M22 2l6 6-6 6"/></svg></div>' : '');
+  }).join('');
+  return html + '</div></div>';
+}
+
+function qdLinksHtml(q, all) {
+  var out = (Array.isArray(q.quest_links) ? q.quest_links : []).map(function(l) { return { q: all.find(function(x) { return x.id === l.quest_id; }), label: l.label }; }).filter(function(x) { return x.q; });
+  var inc = [];
+  all.forEach(function(o) {
+    (Array.isArray(o.quest_links) ? o.quest_links : []).forEach(function(l) { if (l.quest_id === q.id) inc.push({ q: o, label: l.label }); });
+  });
+  var html = '<div class="qd-panel"><h3 class="qd-panel-title">Connected quests</h3>';
+  if (!out.length && !inc.length) return html + '<p class="qd-panel-note">Not connected to any other quest yet.</p></div>';
+  function card(x, edgeFirst) {
+    var s = qdStatusOf(x.q);
+    var edge = '<span class="qd-edge">' + escQ(x.label || 'Related') + '</span>';
+    return '<button class="qd-qlink" onclick="selectQuest(\'' + escQ(x.q.id) + '\')">'
+      + (edgeFirst ? edge : '')
+      + qdImgHtml(qdThumb(x.q), 'qd-qlink-img' + (s === 'completed' ? ' is-done-img' : ''), x.q.name)
+      + '<span class="qd-card-body"><span class="qd-qlink-name">' + escQ(x.q.name) + '</span><span class="qd-qlink-status qd-st-' + s + '">' + QD_NAMES[s] + '</span></span>'
+      + (edgeFirst ? '' : edge)
+    + '</button>';
+  }
+  var arrow = '<svg width="40" height="16" viewBox="0 0 40 16" fill="none" stroke="var(--blue-300)" stroke-width="2" aria-hidden="true"><path d="M0 8h36M30 2l6 6-6 6"/></svg>';
+  html += '<div class="qd-links">';
+  if (inc.length) html += '<div class="qd-links-col">' + inc.map(function(x) { return card(x, false); }).join('') + '</div>' + arrow;
+  html += '<div class="qd-qlink qd-qlink--self">' + qdImgHtml(qdThumb(q), 'qd-qlink-img', q.name) + '<span><span class="qd-qlink-name">' + escQ(q.name) + '</span><span class="qd-panel-note">This quest</span></span></div>';
+  if (out.length) html += arrow + '<div class="qd-links-col">' + out.map(function(x) { return card(x, true); }).join('') + '</div>';
+  return html + '</div></div>';
+}
+
+// Everything the old detail view showed that the new layout doesn't
+// surface above, kept one click away so no DM content is lost.
+function qdMoreHtml(q) {
+  var levelRange = sccSuggestedLevelRange(q);
+  var parts = [];
+  if (levelRange) parts.push('<div class="quest-section-label">Suggested level</div><div class="quest-text">Level ' + levelRange.low + ' to ' + levelRange.high + ' <span class="q-level-hint-why">(' + escQ(levelRange.reasoning) + ')</span></div>');
+  if (q.hook) parts.push('<div class="quest-section-label">Hook</div><div class="quest-text">' + sccLinkifyEscaped(escQ(q.hook)) + '</div>');
+  if (q.summary) parts.push('<div class="quest-section-label">Summary</div><div class="quest-text">' + sccLinkifyEscaped(escQ(q.summary)) + '</div>');
+  if (q.reveals && q.reveals.length) {
+    parts.push('<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; Reveals</div>'
+      + q.reveals.map(function(r) {
+          var trigger = r.trigger ? '<span class="quest-section-label" style="margin:0 0 0.2rem;display:block;">' + escQ(r.trigger.replace(/_/g, ' ')) + '</span>' : '';
+          return '<div class="quest-reveal-item scc-dm-text">' + trigger + sccLinkifyEscaped(escQ(typeof r === 'string' ? r : (r.text || ''))) + '</div>';
+        }).join('') + '</div>');
+  }
+  if (q.dm_notes) parts.push('<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text">' + sccLinkifyEscaped(escQ(q.dm_notes)) + '</div></div>');
+  if (q.related && q.related.length) {
+    parts.push('<div class="quest-section-label">Related entries</div><div class="quest-related-list">' + q.related.map(function(r) {
+      var info = sccRelatedCollectionInfo(r.collection);
+      var entry = info ? info.arr().find(function(x) { return x.id === r.id; }) : null;
+      var label = escQ(entry && entry.name ? entry.name : r.id);
+      return info ? '<span class="quest-related-tag" onclick="sccOpenLookup(\'' + escQ(info.type) + '\',\'' + escQ(r.id) + '\')">' + label + '</span>' : '<span class="quest-related-tag">' + label + '</span>';
+    }).join('') + '</div>');
+  }
+  if (!parts.length) return '';
+  return '<details class="qd-panel qd-more"><summary class="qd-panel-head"><h3 class="qd-panel-title">Hook, summary and DM notes'
+    + '<svg class="qd-more-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h3></summary>'
+    + '<div class="qd-more-body">' + parts.join('') + '</div></details>';
 }
 
 function setQuestStatus(id, newStatus) {
@@ -25428,6 +26005,8 @@ function sccLoadQuestProgress(questIds) {
     (Array.isArray(rows) ? rows : []).forEach(function(r) {
       if (!SCC_PROGRESS[r.quest_id]) SCC_PROGRESS[r.quest_id] = {};
       SCC_PROGRESS[r.quest_id][r.beat_order] = r.status;
+      if (!SCC_PROGRESS_SESSION[r.quest_id]) SCC_PROGRESS_SESSION[r.quest_id] = {};
+      SCC_PROGRESS_SESSION[r.quest_id][r.beat_order] = r.completed_in_session || null;
     });
   });
 }
