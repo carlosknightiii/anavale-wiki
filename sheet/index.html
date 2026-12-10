@@ -6691,8 +6691,20 @@
   function attachmentSpecies(a, ent) {
     if (!a) return '';
     if (a.attachment_type === 'creature') return (ent && ent.name) || a.name || '';
-    if (a.attachment_type === 'character') return (ent && ent.vis_species) || '';
+    if (a.attachment_type === 'character') {
+      if (ent && ent.vis_species) return ent.vis_species;
+      var sp = attachmentSpeciesCreature(ent);
+      return sp ? sp.name : '';
+    }
     return '';
+  }
+  // Companions are world entries (world_characters, standing rule
+  // 2026-12-10); their species creature, when known, is linked through
+  // world_characters.associated (e.g. Giggie -> Draft Horse).
+  function attachmentSpeciesCreature(ent) {
+    if (!ent || !Array.isArray(ent.associated)) return null;
+    var link = ent.associated.find(function(x) { return x && x.collection === 'creatures'; });
+    return link ? (CREATURES_DATA.find(function(c) { return c.id === link.id; }) || null) : null;
   }
   // Companion detail popup: big portrait, what it is, and every real text
   // field we have for it (description, why it is with you, its effect,
@@ -6712,7 +6724,8 @@
     if (ent && ent.appearance) sections.push(['Looks', ent.appearance]);
     if (a.description && a.description !== about) sections.push(['Why they are with you', a.description]);
     if (a.effect_text) sections.push(['What they do for you', a.effect_text]);
-    if (ent && ent.behavior) sections.push(['Behavior', ent.behavior]);
+    var behavior = ent && (ent.behavior || ent.personality);
+    if (behavior) sections.push(['Behavior', behavior]);
     var img = attachmentImageUrl(a);
     var species = attachmentSpecies(a, ent);
     var modeLabel = a.mode === 'permanent' ? 'Permanent companion' : 'Situational companion';
@@ -6792,6 +6805,15 @@
         return;
       }
       showToast(next ? 'Renamed to ' + next : 'Name reset to ' + a.name);
+      // Keep the companion's own world entry (its name is what DM Tools
+      // and the wiki search) in step with the name the player gave it.
+      var ent = a.attachment_type === 'character' && a.entity_id
+        ? ATTACHMENT_CHARS.find(function(c) { return c.id === a.entity_id; }) : null;
+      if (next && ent && Array.isArray(ent.tags) && ent.tags.indexOf('companion') >= 0) {
+        sb.from('world_characters').update({ name: next }).eq('id', ent.id).then(function(r3) {
+          if (!r3.error) ent.name = next;
+        });
+      }
     });
   }
   function closeCompanionModal() {
@@ -6993,7 +7015,7 @@
         var ids = res.data.filter(function(a) { return a.attachment_type === 'character' && a.entity_id; })
           .map(function(a) { return a.entity_id; });
         if (!ids.length) return;
-        return sb.from('world_characters').select('id,name,summary,appearance,image,vis_species').eq('player_facing', true).in('id', ids)
+        return sb.from('world_characters').select('id,name,summary,appearance,image,vis_species,personality,associated,tags').eq('player_facing', true).in('id', ids)
           .then(function(r2) { if (!r2.error && Array.isArray(r2.data)) ATTACHMENT_CHARS = r2.data; });
       })
       .catch(function() {});
