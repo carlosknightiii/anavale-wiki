@@ -7,7 +7,7 @@
   function fail(t,m){root.innerHTML='<div style="max-width:560px;margin:80px auto;padding:24px;border-radius:18px;background:#121829;border:1px solid #2c3757;color:#e8e8f0;font-family:Roboto,system-ui,sans-serif"><h2 style="margin:0 0 8px">'+t+'</h2><p style="color:#9aa5c2">'+m+'</p></div>'}
   function getPage(name){
     if(cache[name])return Promise.resolve(cache[name]);
-    return fetch('pages/R6-'+name+'.dc.html').then(function(r){return r.text()}).then(function(h){cache[name]=h;return h});
+    return fetch(R6BASE+'pages/R6-'+name+'.dc.html').then(function(r){return r.text()}).then(function(h){cache[name]=h;return h});
   }
   function spliceShell(html,key){
     var a=html.indexOf('<div class="r6-top '),t=html.indexOf('r6-abtog',a),m=/<\/button><\/div>\s*<\/div><\/div>/g;m.lastIndex=t;var x=m.exec(html);
@@ -21,7 +21,7 @@
     sc=sc.split(' / 20 ').join(' / this.HPMAX ').split('Math.min(20,').join('Math.min(this.HPMAX,').split("max of 20, so").join("max of ' + this.HPMAX + ', so").split("up to 20.'").join("up to ' + this.HPMAX + '.'");
     if(cur==='level'&&window.R6levelPatch)sc=window.R6levelPatch(sc);
     if(cur==='combat'&&window.R6combatPatch)sc=window.R6combatPatch(sc);
-    sc=sc.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return 'assets/'+(man[id]||id)});
+    sc=sc.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return man[id]?R6BASE+'assets/'+man[id]:'data:,'});
     return sc;
   }
   var CONDNAME={fading:'Fading Stage 1',drained:'Color-Drained'};
@@ -41,7 +41,7 @@
       var html=window.R6page&&window.R6page[key]?window.R6page[key](raw,M,D):raw;
       html=spliceShell(html,key).replace(/(<div class="r4-page[^>]*?)overflow: hidden/,'$1overflow: clip');
       html=html.replace(/href="R6-(\w+)\.dc\.html"/g,function(m,f){return 'href="#'+(FILE2KEY[f]||'home')+'"'});
-      html=html.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return 'assets/'+(man[id]||id)});
+      html=html.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return man[id]?R6BASE+'assets/'+man[id]:'data:,'});
       var pd=DC.parsePage(html);
       pd.script=patchScript(pd.script);window.R6LASTSC=pd.script;
       return pd;
@@ -67,5 +67,5 @@
   window.addEventListener('hashchange',route);
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&root.contains(a)){e.preventDefault();var h=a.getAttribute('href');if(h==='#'+cur){window.scrollTo(0,0)}else location.hash=h}});
   if(!TOKEN){fail('No character link','Open this page with your personal link, ending in ?token=...');return}
-  fetch('assets/manifest.json').then(function(r){return r.json()}).then(function(m){man=m;return R6M.load(TOKEN)}).then(function(d){D=d;M=R6M.buildModel(D);window.R6D=D;window.R6Mdl=M;route()}).catch(function(e){console.error(e);fail('Could not load your character','Check your link and try again.')});
+  fetch(R6BASE+'assets/manifest.json').then(function(r){return r.json()}).then(function(m){man=m;return R6M.load(TOKEN)}).then(function(d){D=d;M=R6M.buildModel(D);window.R6D=D;window.R6Mdl=M;route()}).catch(function(e){console.error(e);fail('Could not load your character','Check your link and try again.')});
 })();
