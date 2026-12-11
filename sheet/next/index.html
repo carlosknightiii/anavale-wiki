@@ -147,6 +147,12 @@
   .nt-n input,.nt-n textarea{background:#10131f;border:1px solid #2c3757;border-radius:10px;color:#fff;font:inherit;padding:10px 12px;width:100%;box-sizing:border-box}
   .nt-n input{font-weight:700;font-size:15px}.nt-n textarea{min-height:90px;resize:vertical;line-height:1.5}
   .nt-bar{display:flex;gap:8px;justify-content:flex-end}
+
+  .iv-bar{height:12px;border-radius:999px;background:#10131f;border:1px solid #2c3757;overflow:hidden;margin-top:8px}
+  .iv-bar b{display:block;height:100%;background:#4ade80}
+  .iv-r{display:grid;grid-template-columns:minmax(120px,1.2fr) 100px 60px 80px minmax(0,2.5fr);column-gap:10px;align-items:center;padding:9px 4px;border-top:1px solid #202739;font-size:13.5px}
+  .iv-r.h{font-size:11px;letter-spacing:.1em;font-weight:700;color:#9aa5c2;border-top:0}
+  @media (max-width:760px){.iv-r{grid-template-columns:1fr 50px}.iv-r.h{display:none}.iv-r>:nth-child(n+3){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -161,7 +167,7 @@
   var TABS=[['home','Home'],['combat','Combat'],['spells','Spells'],['talk','Conversation'],['rest','Rest'],['class','Class'],['features','Special Abilities'],['inv','Inventory'],['notes','Notes']];
   var AB=[['str','STR','Strength','#ff6a3d'],['dex','DEX','Dexterity','#f9ff4d'],['con','CON','Constitution','#6bff4d'],['int','INT','Intelligence','#e91eff'],['wis','WIS','Wisdom','#38b6ff'],['cha','CHA','Charisma','#ffc14d']];
   var SKILLS={str:['Athletics'],dex:['Acrobatics','Sleight of Hand','Stealth'],con:[],int:['Arcana','History','Investigation','Nature','Religion'],wis:['Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Deception','Intimidation','Performance','Persuasion']};
-  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes','class','features'];
+  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes','class','features','inv'];
   var D={};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function sgn(n){return (n>=0?'+':'')+n}
@@ -285,6 +291,17 @@
       return '<div class="sp-lv" style="min-width:220px"><b>'+esc(f.name)+'</b> <span class="hm-muted">'+left+' of '+mx+' left</span><div class="pp">'+pp+'</div><div class="hm-muted" style="margin-top:6px">Comes back after a '+(f.recharge==='short_rest'?'short':'long')+' rest</div></div>'}).join('');
     return '<div class="hm"><div class="hm-card"><div class="hm-eye">SPECIAL ABILITIES YOU CAN USE UP</div><div class="sp-slots">'+(cards||'<span class="hm-muted">Your class has nothing to track here yet.</span>')+'</div></div></div>';
   }
+  function invHtml(q){
+    var sc=(D.ch.ability_scores||{}).str||10,cap=sc*15,rows=D.inv||[],tot=0;
+    var eqSlots={};Object.keys(D.eq||{}).forEach(function(k){eqSlots[D.eq[k]]=k});
+    var list=rows.map(function(r){var it=D.invItems&&D.invItems[r.item_id]||{name:r.item_id},w=(parseFloat(it.weight_lb)||0)*(r.quantity||1);tot+=w;
+      return '<div class="iv-r"><b>'+esc(it.name)+'</b><span class="hm-muted">'+esc(cap0(it.category))+'</span><span>x'+(r.quantity||1)+'</span><span>'+(w?w+' lb':'')+(r.equipped_slot?' <span class="cb-tag">Equipped</span>':'')+'</span><span class="hm-muted">'+esc(it.summary||'')+'</span></div>'}).join('');
+    var pct=Math.min(100,tot/cap*100);
+    return '<div class="hm"><div class="hm-card"><div class="hm-eye">CARRYING</div><div style="margin-top:6px"><b style="font-size:20px">'+(Math.round(tot*10)/10)+' lb</b> <span class="hm-muted">of '+cap+' lb you can carry</span></div><div class="iv-bar"><b style="width:'+pct+'%;background:'+(pct>90?'#f87171':'#4ade80')+'"></b></div></div>'
+     +'<div class="hm-card"><div class="hm-eye">YOUR ITEMS</div>'+(list?'<div style="margin-top:8px"><div class="iv-r h"><span>ITEM</span><span>TYPE</span><span>QTY</span><span>WEIGHT</span><span>WHAT IT IS</span></div>'+list+'</div>':'<div class="hm-muted" style="margin-top:8px">Your pack is empty.</div>')
+     +'<div style="margin-top:14px"><a class="hm-pack" href="../index.html'+q+'">Equip, add or remove items on the current sheet</a></div></div></div>';
+  }
+  function cap0(s){return String(s||'').replace(/-/g,' ').replace(/^./,function(c){return c.toUpperCase()})}
   function chev(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'}
   function render(){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},sp=D.species||{};
@@ -317,7 +334,7 @@
       +'<div class="nx-legend"><span>Filled dot: proficient, your bonus is already added</span><span>&#9733; Expertise</span><span>Empty dot: just the ability bonus</span></div>'
       +'<button class="nx-tog'+(state.abx?' open':'')+'" id="nx-tog" aria-expanded="'+state.abx+'">'+chev()+(state.abx?'Hide skills':'Show skills')+'</button></div>'
       +'</div></div>'
-      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():state.tab==='class'?classHtml():state.tab==='features'?abilHtml():homeHtml(q));
+      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():state.tab==='class'?classHtml():state.tab==='features'?abilHtml():state.tab==='inv'?invHtml(q):homeHtml(q));
     document.getElementById('nx-tog').onclick=function(){state.abx=!state.abx;render()};
     [].forEach.call(root.querySelectorAll('[data-tab]'),function(a){a.onclick=function(e){e.preventDefault();state.tab=a.getAttribute('data-tab');render()}});
     [].forEach.call(root.querySelectorAll('[data-slot]'),function(b){b.onclick=function(){var k=b.getAttribute('data-slot');state.used=state.used||{};state.used[k]=!state.used[k];render()}});
@@ -348,10 +365,11 @@
       sb.from('character_attachments').select('name,nickname,image_url,created_at').eq('character_id',D.ch.id).eq('active',true).order('created_at'),
       sb.from('player_characters').select('id,name,class_id,species,gender').eq('pc',true).neq('id',D.ch.id),
       sb.from('character_notes').select('id,tab,title,content,sort_order,is_favorite').eq('character_id',D.ch.id).order('sort_order'),
+      sb.from('inventory').select('item_id,quantity,equipped_slot').eq('character_id',D.ch.id).order('created_at'),
       sb.from('session_notes').select('session_number,opening_location_ref').eq('session_status','completed').order('session_number',{ascending:false})
     ]).then(function(a){
-      D.condRows=a[4].data||[];D.atts=a[5].data||[];D.party=a[6].data||[];D.notes=a[7].data||[];
-      var ref=(a[8].data||[]).map(function(r){return r.opening_location_ref}).filter(function(r){return r&&r.type==='city'})[0];
+      D.condRows=a[4].data||[];D.atts=a[5].data||[];D.party=a[6].data||[];D.notes=a[7].data||[];D.inv=a[8].data||[];
+      var ref=(a[9].data||[]).map(function(r){return r.opening_location_ref}).filter(function(r){return r&&r.type==='city'})[0];
       var side=[];
       if(D.party.length){var pids=D.party.map(function(p){return p.id});
         side.push(sb.from('character_sheet').select('character_id,hp_current,hp_max,hp_max_modifier').in('character_id',pids).then(function(x){D.partySheets={};(x.data||[]).forEach(function(r){D.partySheets[r.character_id]=r})}));
@@ -359,6 +377,8 @@
       if(ref)side.push(sb.from('cities').select('id,name,summary,image,region,player_facing').eq('id',ref.id).maybeSingle().then(function(x){if(x.data&&x.data.player_facing)D.loc=x.data}));
       var sh0=a[0].data||{},lids=(sh0.learned_spells||[]).concat(sh0.always_prepared_spells||[]);
       if(lids.length)side.push(sb.from('spells').select('id,name,level,school,casting_time,range,duration,concentration,ritual,spell_desc').in('id',lids).then(function(x){D.spells=x.data||[]}));
+      var iids=(a[8].data||[]).map(function(r){return r.item_id});
+      if(iids.length)side.push(sb.from('items').select('id,name,category,weight_lb,summary').in('id',iids).then(function(x){D.invItems={};(x.data||[]).forEach(function(i){D.invItems[i.id]=i})}));
       return Promise.all(side.map(function(p){return p.catch(function(){})})).then(function(){return a});
     }).then(function(a){
       D.sh=(a[0].data)||{};D.cls=a[1].data;D.species=a[2].data;
