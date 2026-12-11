@@ -2015,6 +2015,12 @@
       .cs-wrap { animation: none; }
     }
   </style>
+  <style>
+    /* Embedded mode (?embed=inventory|class): only that tab is shown, so the new sheet can place it under its own top bar. */
+    body.cs-embed { background: transparent !important; min-height: 0; }
+    body.cs-embed .cs-nav, body.cs-embed #cs-main > .cs-ov-breakout, body.cs-embed #cs-main > .cs-tab-content:not(.cs-embed-on) { display: none !important; }
+    body.cs-embed #cs-main { padding-top: 0 !important; margin-top: 0 !important; }
+  </style>
 </head>
 <body>
 
@@ -9590,5 +9596,20 @@
       });
   });
   </script>
+<script>
+// Embedded mode: the new sheet shows this page's Inventory/Class tab inside its own frame and listens for height and change messages.
+(function(){
+  var e=new URLSearchParams(location.search).get('embed');if(!e)return;
+  document.documentElement.classList.add('cs-embed');document.body.classList.add('cs-embed');
+  var tries=0,t=setInterval(function(){
+    var el=document.getElementById('cs-tab-'+e);
+    if(!el&&++tries<200)return;clearInterval(t);if(!el)return;
+    el.classList.add('cs-embed-on');try{setActiveTab(e)}catch(x){}
+    var last=0;function post(){var h=Math.ceil(document.documentElement.scrollHeight);if(h!==last){last=h;parent.postMessage({sheetEmbed:'height',h:h},'*')}}
+    new ResizeObserver(post).observe(document.body);post();
+    document.addEventListener('click',function(){setTimeout(function(){parent.postMessage({sheetEmbed:'changed'},'*')},900)},true);
+  },100);
+})();
+</script>
 </body>
 </html>

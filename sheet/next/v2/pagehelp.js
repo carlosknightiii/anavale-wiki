@@ -9,7 +9,7 @@
     body:function(raw,body,closers){
       var a=raw.indexOf('<div class="r6-top '),t=raw.indexOf('r6-abtog',a),m=/<\/button><\/div>\s*<\/div><\/div>/g;m.lastIndex=t;var x=m.exec(raw);
       var end=raw.lastIndexOf('</x-dc>');
-      var cl='';for(var i=0;i<closers;i++)cl+='</div>';
+      var pre=raw.slice(raw.indexOf('</helmet>'),a),n=(pre.match(/<div[\s>]/g)||[]).length-(pre.match(/<\/div>/g)||[]).length,cl='';for(var i=0;i<n;i++)cl+='</div>';
       return raw.slice(0,x.index+x[0].length)+'\n'+body+'\n'+cl+'\n'+raw.slice(end);
     },
     img:function(u){if(!u)return '';return /^(https?:|data:|\.\.\/|\/)/.test(u)?u:'../../'+u},
