@@ -14,6 +14,12 @@
     },
     img:function(u){if(!u)return '';return /^(https?:|data:|\.\.\/|\/)/.test(u)?u:R6ROOT+u},
     pips:function(n,full,col){var o='';for(var i=0;i<n;i++)o+='<span class="h-pip" style="background: '+(i<full?col:'#2c3757')+'"></span>';return o},
+    compRows:function(D,a){var e=(D.attEnt&&a.entity_id&&D.attEnt[a.entity_id])||{},r=[],ab=e.description||e.summary||'';
+      if(ab)r.push(['About',ab]);if(e.appearance)r.push(['Looks',e.appearance]);
+      if(a.description&&a.description!==ab)r.push(['Why they are with you',a.description]);
+      if(a.effect_text)r.push(['What they do for you',a.effect_text]);
+      var b=e.behavior||e.personality;if(b)r.push(['Behavior',b]);
+      r.push(['With you',a.mode==='permanent'?'Stays with you from session to session.':'With you for now, for a specific reason or scene.']);return r},
     eyebrow:function(t,col){return '<div class="r4-eyebrow" style="color: '+(col||'#9aa5c2')+'">'+t+'</div>'}
   };
 })();
