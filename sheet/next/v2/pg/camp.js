@@ -11,7 +11,7 @@
     // remove mockup control
     out=out.replace(/<div style="max-width: 1368px; margin: 22px auto 0;[^>]*>[\s\S]*?Night, 10:05 PM<\/button><\/div>/,'');
     // figures
-    var cx=function(p){var sx=p.gender==='female'?'f':p.gender==='non-binary'?'nb':'m';return (D.partyPhotos&&D.partyPhotos[p.id])||('../../assets/images/species/sp-'+p.species+'-'+sx+'.png')};
+    var cx=function(p){var sx=p.gender==='female'?'f':p.gender==='non-binary'?'nb':'m';return (D.partyPhotos&&D.partyPhotos[p.id])||(R6ROOT+'assets/images/species/sp-'+p.species+'-'+sx+'.png')};
     function pets(list,offs){return list.slice(0,offs.length).map(function(a,i){var o=offs[i],nm=a.nickname||a.name;return '<div class="r4-pet r4-tipwrap" style="left: '+o[0]+'px; top: '+o[1]+'px; width: '+o[2]+'px; height: '+o[2]+'px; background-image: url('+(a.image_url?H.img(a.image_url):'')+')"><span class="t">'+esc(nm)+'</span><span class="r4-tip">'+esc(nm)+(a.description?': '+esc(a.description):'')+'</span></div>'}).join('')}
     var figs='',others=(D.party||[]).slice(0,2),pos=[[34.4,220,92,115],[21.9,330,108,135]],po=[[-36,64,50],[-66,0,54],[80,-20,46]];
     others.forEach(function(p,i){var ps=(D.partyAtts&&D.partyAtts[p.id])||[];figs+='<div class="c5-fig" style="left: '+pos[i][0]+'%; top: '+pos[i][1]+'px"><div class="pic" style="width: '+pos[i][2]+'px; height: '+pos[i][3]+'px; background-image: url('+cx(p)+')">'+pets(ps,po)+'</div><span class="nm">'+esc(String(p.name).split(' ')[0])+'</span></div>'});

@@ -38,7 +38,7 @@
     var rest='<div class="h-card r4-frame" style="border: 3px solid #2c3757"><div class="r4-eyebrow" style="color: '+MUT+'; margin-bottom: 2px">LEFT UNTIL YOUR LONG REST</div>'+res+'</div>';
     // party
     var pcs=(D.party||[]).map(function(p){var s=D.partySheets&&D.partySheets[p.id]||{},mx=Math.max(1,(parseInt(s.hp_max)||0)+(parseInt(s.hp_max_modifier)||0)),cu=Math.max(0,parseInt(s.hp_current)||0),sx=p.gender==='female'?'f':p.gender==='non-binary'?'nb':'m';
-      var ph=(D.partyPhotos&&D.partyPhotos[p.id])||('../../assets/images/species/sp-'+p.species+'-'+sx+'.png');
+      var ph=(D.partyPhotos&&D.partyPhotos[p.id])||(R6ROOT+'assets/images/species/sp-'+p.species+'-'+sx+'.png');
       return '<div class="h-pc"><img src="'+esc(ph)+'" alt=""><div style="flex: 1"><div style="display: flex; justify-content: space-between"><b>'+esc(p.name)+'</b><span style="font-size: 13px; color: '+MUT+'">'+cu+' / '+mx+'</span></div><div style="font-size: 12px; color: '+MUT+'">'+esc(cap(p.class_id))+'</div><div style="height: 8px; margin-top: 5px; border-radius: 999px; background: #371212; overflow: hidden"><div style="width: '+Math.round(cu/mx*100)+'%; height: 100%; background: #d62b2b"></div></div></div></div>'}).join('');
     var atts=(D.atts||[]).filter(function(a){return a.attachment_type!=='item'&&a.mode!=='situational'});
     var trav=atts.length?'<div class="h6-trav"><span class="av">'+atts.map(function(a,i){return a.image_url?'<img src="'+esc(a.image_url)+'" alt="'+esc(a.nickname||a.name)+'"'+(i?' style="margin-left: -12px"':'')+'>':''}).join('')+'</span><span>Traveling with you: '+atts.map(function(a){return '<b style="color: #e8e8f0">'+esc(a.nickname||a.name)+'</b>'}).join(', ')+'</span></div>':'';

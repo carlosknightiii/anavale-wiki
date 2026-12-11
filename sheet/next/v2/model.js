@@ -56,7 +56,7 @@
     var xp=null;
     if(sh.xp!=null){var LV=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000],lv=ch.level||1,nx=LV[lv]||null,cur=parseInt(sh.xp)||0;
       xp={pct:nx?Math.min(100,Math.round((cur-(LV[lv-1]||0))/(nx-(LV[lv-1]||0))*100)):100,text:cur+' / '+(nx||cur),ready:!!nx&&cur>=nx,tip:nx?(cur>=nx?'You have the '+nx+' XP needed for level '+(lv+1)+'.':'You need '+nx+' XP for level '+(lv+1)+'. You have '+cur+'.'):'You are at the highest level.'};}
-    return {name:ch.name,photo:D.photoUrl||('../../assets/images/species/sp-'+(ch.species||'')+'-'+(ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m')+'.png'),
+    return {name:ch.name,photo:D.photoUrl||(R6ROOT+'assets/images/species/sp-'+(ch.species||'')+'-'+(ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m')+'.png'),
       classLine:'Level '+(ch.level||1)+' '+cap(ch.class_id)+' · '+(sp.name||cap(ch.species)),
       pb:pb,abilities:abilities,hpMax:hpMax,hp:Math.max(0,parseInt(sh.hp_current)||0),temp:parseInt(sh.hp_temp)||0,insp:!!sh.has_inspiration,
       conds:(Array.isArray(sh.conditions)?sh.conditions:[]).map(function(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace('fadingstage1','fading').replace('colordrained','drained')}),

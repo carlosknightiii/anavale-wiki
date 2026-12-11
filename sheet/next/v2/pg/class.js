@@ -9,7 +9,7 @@
   }
   function featMax(f,lv){var m=f.max_at_level||{},best=0;Object.keys(m).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)best=m[k]});return best}
   window.R6page.class=function(raw,M,D){
-    var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,cn=cap(ch.class_id),art='../../assets/images/classes/class-'+esc(ch.class_id)+'.webp';
+    var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,cn=cap(ch.class_id),art=R6ROOT+'assets/images/classes/class-'+esc(ch.class_id)+'.webp';
     var fs=(Array.isArray(cls.features)?cls.features:[]).map(parseFeat);
     var ready=M.xp?M.xp.ready:false;
     var pb=M.pb,saves=String(cls.saving_throws||'');
