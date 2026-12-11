@@ -21,6 +21,7 @@
     sc=sc.split(' / 20 ').join(' / this.HPMAX ').split('Math.min(20,').join('Math.min(this.HPMAX,').split("max of 20, so").join("max of ' + this.HPMAX + ', so").split("up to 20.'").join("up to ' + this.HPMAX + '.'");
     if(cur==='level'&&window.R6levelPatch)sc=window.R6levelPatch(sc);
     if(cur==='combat'&&window.R6combatPatch)sc=window.R6combatPatch(sc);
+    sc=sc.split('/_blob/8797f9639222960d82df291920cb2757').join(M.photo||'data:,');
     sc=sc.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return man[id]?R6BASE+'assets/'+man[id]:'data:,'});
     return sc;
   }
@@ -41,6 +42,7 @@
       var html=window.R6page&&window.R6page[key]?window.R6page[key](raw,M,D):raw;
       html=spliceShell(html,key).replace(/(<div class="r4-page[^>]*?)overflow: hidden/,'$1overflow: clip');
       html=html.replace(/href="R6-(\w+)\.dc\.html"/g,function(m,f){return 'href="#'+(FILE2KEY[f]||'home')+'"'});
+      html=html.split('/_blob/8797f9639222960d82df291920cb2757').join(M.photo||'data:,');
       html=html.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return man[id]?R6BASE+'assets/'+man[id]:'data:,'});
       var pd=DC.parsePage(html);
       pd.script=patchScript(pd.script);window.R6LASTSC=pd.script;
