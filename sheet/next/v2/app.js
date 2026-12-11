@@ -52,7 +52,7 @@
     return buildDoc(key).then(function(pd){
       document.getElementById('dc-css').textContent=pd.css;
       if(host)host.destroy();
-      window.scrollTo(0,0);
+      window.scrollTo(0,0);unlock();
       host=new DC.Host(root,pd,{},{beforeMount:function(l){l.HPMAX=M.hpMax;var rv=l.renderVals.bind(l);l.renderVals=function(){var v=rv();v.ifh=(window.R6ifh||900)+'px';v.M=M;return v}},onState:persist});
       window.R6host=host;
     });
@@ -61,6 +61,26 @@
     return R6M.load(TOKEN).then(function(d){D=d;var st=host.logic.state;M=R6M.buildModel(D);M.hp=st.cur;M.temp=st.temp;return buildDoc(cur)}).then(function(pd){host.logic.HPMAX=M.hpMax;host.setTpl(pd.tpl)});
   };
   function sendView(){var f=document.querySelector('iframe[title="Your inventory"]');if(!f||!f.contentWindow)return;f.contentWindow.postMessage({r6view:{top:Math.max(0,Math.round(-f.getBoundingClientRect().top)),h:Math.max(300,window.innerHeight-Math.max(0,Math.round(f.getBoundingClientRect().top)))}},'*')}
+  // Keep the page from jumping when the top bar shrinks: hold its full height as a spacer while it is shrunk.
+  var lockH=0,rootEl=document.documentElement,lockT=null;
+  function unlock(){lockH=0;clearTimeout(lockT);rootEl.style.removeProperty('--r6h');var t=document.querySelector('.r6-top');if(t)t.style.transition=''}
+  window.addEventListener('scroll',function(){
+    var y=window.scrollY||0,top=document.querySelector('.r6-top');if(!top)return;
+    if(!lockH&&y>36){
+      lockH=top.offsetHeight;if(lockH<=0){lockH=0;return}
+      rootEl.style.setProperty('--r6h',lockH+'px');
+      clearTimeout(lockT);
+      // once the bar has shrunk, glide the page up to its new place instead of jumping
+      lockT=setTimeout(function(){
+        var t=document.querySelector('.r6-top');if(!t||!lockH)return;
+        var cs=getComputedStyle(t),h=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+        [].forEach.call(t.children,function(c){h+=c.offsetHeight});
+        t.style.transition='min-height .5s cubic-bezier(.4,0,.2,1)';
+        rootEl.style.setProperty('--r6h',Math.round(h)+'px');
+        lockT=setTimeout(function(){if(lockH){rootEl.style.removeProperty('--r6h');t.style.transition=''}},560);
+      },420);
+    }else if(lockH&&y<10){unlock()}
+  },{passive:true,capture:true});
   window.addEventListener('scroll',sendView,{passive:true,capture:true});window.addEventListener('resize',sendView);
   window.addEventListener('message',function(e){var d=e.data;if(!d||!d.sheetEmbed)return;
     if(d.sheetEmbed==='needview')sendView();
