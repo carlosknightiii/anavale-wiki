@@ -167,7 +167,7 @@
   var TABS=[['home','Home'],['combat','Combat'],['spells','Spells'],['talk','Conversation'],['rest','Rest'],['class','Class'],['features','Special Abilities'],['inv','Inventory'],['notes','Notes']];
   var AB=[['str','STR','Strength','#ff6a3d'],['dex','DEX','Dexterity','#f9ff4d'],['con','CON','Constitution','#6bff4d'],['int','INT','Intelligence','#e91eff'],['wis','WIS','Wisdom','#38b6ff'],['cha','CHA','Charisma','#ffc14d']];
   var SKILLS={str:['Athletics'],dex:['Acrobatics','Sleight of Hand','Stealth'],con:[],int:['Arcana','History','Investigation','Nature','Religion'],wis:['Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Deception','Intimidation','Performance','Persuasion']};
-  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes','class','features','inv'];
+  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes','class','features','inv','talk'];
   var D={};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function sgn(n){return (n>=0?'+':'')+n}
@@ -302,6 +302,18 @@
      +'<div style="margin-top:14px"><a class="hm-pack" href="../index.html'+q+'">Equip, add or remove items on the current sheet</a></div></div></div>';
   }
   function cap0(s){return String(s||'').replace(/-/g,' ').replace(/^./,function(c){return c.toUpperCase()})}
+  var TALK=[['SWAY THEM','#ffc14d',[['Persuasion','cha','Make a request, argue a point, or negotiate in good faith.'],['Performance','cha','Entertain a crowd with music, story or acting.']]],
+   ['PRESSURE','#f87171',[['Deception','cha','Hide the truth with words or a disguise.'],['Intimidation','cha','Push someone to back down with threats or presence.']]],
+   ['READ THEM','#7dd3fc',[['Insight','wis','Tell whether someone is lying or what they want.'],['Investigation','int','Piece together clues from what is said and left unsaid.'],['Perception','wis','Notice small details: a glance, a tell, a sound.'],['Animal Handling','wis','Calm or read an animal.']]]];
+  function talkHtml(){
+    var ch=D.ch,pb=parseInt(D.sh.proficiency_bonus)||2,sc=ch.ability_scores||{};
+    var groups=TALK.map(function(g){return '<div class="hm-card" style="border-color:'+g[1]+'"><div class="hm-eye" style="color:'+g[1]+'">'+g[0]+'</div>'+g[2].map(function(k){var r=skillTotal(k[0],mod(sc[k[1]]),pb,ch);
+      return '<div class="hm-row"><div style="flex:1"><b>'+k[0]+'</b>'+(r.p?' <span class="cb-tag">'+(r.e?'Expertise':'Proficient')+'</span>':'')+'<div class="hm-muted">'+k[2]+'</div></div><b style="font-size:22px;color:'+(r.t<0?'#f87171':'#fff')+'">'+sgn(r.t)+'</b></div>'}).join('')+'</div>'}).join('');
+    var ids=['common'].concat([ch.language_extra,ch.language_extra_2].filter(Boolean)),L=D.langs||[];
+    var sp=ids.map(function(id){if(id==='common')return 'Common';var l=L.filter(function(x){return x.id===id||x.name===id})[0];return l?l.name:cap(id)});
+    return '<div class="hm"><div class="hm-st" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">'+groups+'</div>'
+      +'<div class="hm-card"><div class="hm-eye">YOU SPEAK</div><div class="hm-comps" style="gap:10px">'+sp.map(function(n){return '<span class="cb-tag" style="font-size:14px;padding:6px 14px">'+esc(n)+'</span>'}).join('')+'</div></div></div>';
+  }
   function chev(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'}
   function render(){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},sp=D.species||{};
@@ -334,7 +346,7 @@
       +'<div class="nx-legend"><span>Filled dot: proficient, your bonus is already added</span><span>&#9733; Expertise</span><span>Empty dot: just the ability bonus</span></div>'
       +'<button class="nx-tog'+(state.abx?' open':'')+'" id="nx-tog" aria-expanded="'+state.abx+'">'+chev()+(state.abx?'Hide skills':'Show skills')+'</button></div>'
       +'</div></div>'
-      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():state.tab==='class'?classHtml():state.tab==='features'?abilHtml():state.tab==='inv'?invHtml(q):homeHtml(q));
+      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():state.tab==='class'?classHtml():state.tab==='features'?abilHtml():state.tab==='inv'?invHtml(q):state.tab==='talk'?talkHtml():homeHtml(q));
     document.getElementById('nx-tog').onclick=function(){state.abx=!state.abx;render()};
     [].forEach.call(root.querySelectorAll('[data-tab]'),function(a){a.onclick=function(e){e.preventDefault();state.tab=a.getAttribute('data-tab');render()}});
     [].forEach.call(root.querySelectorAll('[data-slot]'),function(b){b.onclick=function(){var k=b.getAttribute('data-slot');state.used=state.used||{};state.used[k]=!state.used[k];render()}});
@@ -366,10 +378,11 @@
       sb.from('player_characters').select('id,name,class_id,species,gender').eq('pc',true).neq('id',D.ch.id),
       sb.from('character_notes').select('id,tab,title,content,sort_order,is_favorite').eq('character_id',D.ch.id).order('sort_order'),
       sb.from('inventory').select('item_id,quantity,equipped_slot').eq('character_id',D.ch.id).order('created_at'),
+      sb.from('languages').select('id,name'),
       sb.from('session_notes').select('session_number,opening_location_ref').eq('session_status','completed').order('session_number',{ascending:false})
     ]).then(function(a){
-      D.condRows=a[4].data||[];D.atts=a[5].data||[];D.party=a[6].data||[];D.notes=a[7].data||[];D.inv=a[8].data||[];
-      var ref=(a[9].data||[]).map(function(r){return r.opening_location_ref}).filter(function(r){return r&&r.type==='city'})[0];
+      D.condRows=a[4].data||[];D.atts=a[5].data||[];D.party=a[6].data||[];D.notes=a[7].data||[];D.inv=a[8].data||[];D.langs=a[9].data||[];
+      var ref=(a[10].data||[]).map(function(r){return r.opening_location_ref}).filter(function(r){return r&&r.type==='city'})[0];
       var side=[];
       if(D.party.length){var pids=D.party.map(function(p){return p.id});
         side.push(sb.from('character_sheet').select('character_id,hp_current,hp_max,hp_max_modifier').in('character_id',pids).then(function(x){D.partySheets={};(x.data||[]).forEach(function(r){D.partySheets[r.character_id]=r})}));
