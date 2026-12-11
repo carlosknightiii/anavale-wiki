@@ -62,24 +62,26 @@
   };
   function sendView(){var f=document.querySelector('iframe[title="Your inventory"]');if(!f||!f.contentWindow)return;f.contentWindow.postMessage({r6view:{top:Math.max(0,Math.round(-f.getBoundingClientRect().top)),h:Math.max(300,window.innerHeight-Math.max(0,Math.round(f.getBoundingClientRect().top)))}},'*')}
   // Keep the page from jumping when the top bar shrinks: hold its full height as a spacer while it is shrunk.
-  var lockH=0,rootEl=document.documentElement,lockT=null;
-  function unlock(){lockH=0;clearTimeout(lockT);rootEl.style.removeProperty('--r6h');var t=document.querySelector('.r6-top');if(t)t.style.transition=''}
+  // Top bar shrink: hold its full height as a spacer and release it in step with the scroll position (not a timer),
+  // so the page never jumps; it just moves a little faster than the finger while the bar shrinks.
+  var lockH=0,miniH=0,rootEl=document.documentElement,lockT=null,relT=null,RAMP=520,r0=36;
+  function setSp(px){rootEl.style.setProperty('--r6h',Math.round(px)+'px')}
+  function unlock(){lockH=0;miniH=0;r0=36;clearTimeout(lockT);clearTimeout(relT);rootEl.style.removeProperty('--r6h')}
+  function spacer(y){var t=Math.max(0,Math.min(1,(y-r0)/RAMP));setSp(miniH?lockH-(lockH-miniH)*t:lockH)}
   window.addEventListener('scroll',function(){
     var y=window.scrollY||0,top=document.querySelector('.r6-top');if(!top)return;
     if(!lockH&&y>36){
-      lockH=top.offsetHeight;if(lockH<=0){lockH=0;return}
-      rootEl.style.setProperty('--r6h',lockH+'px');
-      clearTimeout(lockT);
-      // once the bar has shrunk, glide the page up to its new place instead of jumping
-      lockT=setTimeout(function(){
-        var t=document.querySelector('.r6-top');if(!t||!lockH)return;
+      clearTimeout(relT);lockH=top.offsetHeight;if(lockH<=0){lockH=0;return}
+      setSp(lockH);
+      lockT=setTimeout(function(){var t=document.querySelector('.r6-top');if(!t||!lockH)return;
         var cs=getComputedStyle(t),h=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
         [].forEach.call(t.children,function(c){h+=c.offsetHeight});
-        t.style.transition='min-height .5s cubic-bezier(.4,0,.2,1)';
-        rootEl.style.setProperty('--r6h',Math.round(h)+'px');
-        lockT=setTimeout(function(){if(lockH){rootEl.style.removeProperty('--r6h');t.style.transition=''}},560);
-      },420);
-    }else if(lockH&&y<10){unlock()}
+        miniH=Math.min(h,lockH);r0=Math.max(36,window.scrollY||0);spacer(window.scrollY||0)},450);
+    }else if(lockH&&y<10){
+      // the bar grows back to full size; keep the spacer until it has, then let go
+      clearTimeout(lockT);setSp(lockH);clearTimeout(relT);
+      relT=setTimeout(function(){if((window.scrollY||0)<10)unlock()},480);
+    }else if(lockH){spacer(y)}
   },{passive:true,capture:true});
   window.addEventListener('scroll',sendView,{passive:true,capture:true});window.addEventListener('resize',sendView);
   window.addEventListener('message',function(e){var d=e.data;if(!d||!d.sheetEmbed)return;
