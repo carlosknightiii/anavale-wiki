@@ -20,7 +20,7 @@
     var rows=rowsOf(D),lvls={};rows.forEach(function(r){lvls[r.level]=1});
     var amod=ab?Math.floor(((parseInt(sc[ab])||10)-10)/2):0,sg=function(n){return (n>=0?'+':'-')+Math.abs(n)};
     // ---- body ----
-    var title='<div class="sb-title"><span class="r4-h">Spells</span><span>Your slots, your free casts and every spell you know, in one place</span></div>';
+    var title='<div class="sb-title"><span class="r4-h" style="font-size: 30px">Spells</span><span style="font-size: 15px; color: #9aa5c2">Your slots, your free casts and every spell you know, in one place</span></div>';
     var res='<div class="sb-res">';
     if(prog.some(function(x){return x>0})){
       res+='<sc-for list="{{slotCards}}" as="c"><div class="sb-card"><div class="sb-k" style="color: #00bfff">{{c.k}}</div><div class="sb-row"><sc-for list="{{c.items}}" as="s"><button class="sb-dia" onClick="{{s.t}}" aria-label="Spell slot" style="background: {{s.bg}}; box-shadow: {{s.sh}}"></button></sc-for><span class="sb-big" style="margin-left: 6px">{{c.left}}<span style="font-size: 15px; color: #9aa5c2"> of {{c.max}} left</span></span></div><span class="sb-sub">Casting a prepared spell uses one. Tap a diamond to mark it spent or get it back. A Long Rest refills them.</span></div></sc-for>';
