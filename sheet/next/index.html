@@ -123,6 +123,22 @@
   .cb-a{padding:10px 14px;border-radius:14px;background:#161b2c;border:1px solid #2c3757;font-size:13.5px;line-height:1.45;color:#c3cadb}
   .cb-a b{color:#fff;display:block;font-size:14.5px}
   .cb-a i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;color:#9aa5c2}
+
+  .sp-slots{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+  .sp-lv{padding:10px 16px;border-radius:16px;background:#161b2c;border:1px solid #2c3757;min-width:150px}
+  .sp-lv b{font-size:14px}.sp-lv .pp{margin-top:8px;display:flex;gap:6px}
+  .sp-pp{width:22px;height:22px;border-radius:50%;border:2px solid #60a5fa;background:#60a5fa;cursor:pointer;padding:0}
+  .sp-pp.sp{background:transparent;border-color:#3a4263}
+  .sp-tbl{margin-top:10px;display:flex;flex-direction:column}
+  .sp-r{display:grid;grid-template-columns:30px 44px minmax(120px,1.1fr) 40px 100px 90px 70px 100px minmax(0,2fr);column-gap:8px;align-items:center;padding:8px 6px;border-top:1px solid #202739;font-size:13px}
+  .sp-r.h{font-size:11px;letter-spacing:.1em;font-weight:700;color:#9aa5c2;border-top:0}
+  .sp-r b{font-size:14px}
+  .sp-st{background:none;border:0;font-size:18px;color:#5a6890;cursor:pointer;padding:0}
+  .sp-st.on{color:#f0b429}
+  .sp-ck{width:22px;height:22px;border-radius:6px;border:2px solid #5a6890;background:none;cursor:pointer;padding:0;color:#0a0a0f;font-weight:700}
+  .sp-ck.on{background:#4ade80;border-color:#4ade80}
+  .sp-desc{color:#c3cadb;font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  @media (max-width:1160px){.sp-r{grid-template-columns:30px 44px 1fr 40px;row-gap:4px}.sp-r.h{display:none}.sp-r>:nth-child(n+5){grid-column:1/-1;padding-left:4px}.sp-desc{-webkit-line-clamp:4}}
 </style>
 </head>
 <body>
@@ -137,7 +153,7 @@
   var TABS=[['home','Home'],['combat','Combat'],['spells','Spells'],['talk','Conversation'],['rest','Rest'],['class','Class'],['features','Special Abilities'],['inv','Inventory'],['notes','Notes']];
   var AB=[['str','STR','Strength','#ff6a3d'],['dex','DEX','Dexterity','#f9ff4d'],['con','CON','Constitution','#6bff4d'],['int','INT','Intelligence','#e91eff'],['wis','WIS','Wisdom','#38b6ff'],['cha','CHA','Charisma','#ffc14d']];
   var SKILLS={str:['Athletics'],dex:['Acrobatics','Sleight of Hand','Stealth'],con:[],int:['Arcana','History','Investigation','Nature','Religion'],wis:['Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Deception','Intimidation','Performance','Persuasion']};
-  var state={abx:true,tab:'home'};var LIVE=['home','combat'];
+  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest'];
   var D={};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function sgn(n){return (n>=0?'+':'')+n}
@@ -169,7 +185,7 @@
     var ch1=conds.length?conds.map(function(n){var r=cdata.filter(function(c){return c.name===n})[0]||{};
       return '<div class="hm-row"><span style="width:12px;height:12px;border-radius:50%;background:'+esc(r.color_text||'#c084fc')+'"></span><div><b style="color:'+esc(r.color_text||'#e8e8f0')+'">'+esc(n)+'</b><div class="hm-muted">'+esc(r.tip||'')+'</div></div></div>'}).join(''):'<div class="hm-muted">Nothing is affecting you right now.</div>';
     h+='<div class="hm-st"><div class="hm-card" style="border-color:'+(conds.length?'#22c55e':'#2c3757')+'"><div class="hm-eye">ON YOU RIGHT NOW</div>'+ch1+'</div>';
-    var hdT=parseInt(sh.hit_dice_total)||ch.level||1,hdU=parseInt(sh.hit_dice_used)||0,hdLeft=Math.max(0,hdT-hdU);
+    var hdT=(ch.level||1),hdU=parseInt(sh.hit_dice_used)||0,hdLeft=Math.max(0,hdT-hdU);
     var slots=sh.spell_slots||{},smax=sh.spell_slots_max||{},srow='';
     Object.keys(smax).forEach(function(k){var m=parseInt(smax[k])||0;if(!m)return;var sp=parseInt(slots[k])||0;srow+='<div class="hm-row"><div style="flex:1"><b>Level '+k+' spell slots</b> <span class="hm-muted">'+Math.max(0,m-sp)+' of '+m+'</span></div>'+pips(m,Math.max(0,m-sp),'#60a5fa')+'</div>'});
     h+='<div class="hm-card"><div class="hm-eye">LEFT UNTIL YOUR LONG REST</div>'+srow+'<div class="hm-row"><div style="flex:1"><b>Hit Dice</b> <span class="hm-muted">'+hdLeft+' of '+hdT+'</span></div>'+pips(hdT,hdLeft,'#fb923c')+'</div></div>';
@@ -205,6 +221,38 @@
       +'<div class="hm-card"><div class="hm-eye">WEAPONS IN YOUR HANDS</div><div class="cb-wp" style="margin-top:10px">'+wc+'</div></div>'
       +'<div class="hm-card"><div class="hm-eye">WHAT YOU CAN DO</div><div class="cb-acts" style="margin-top:10px">'+acts+'</div></div></div>';
   }
+  function castCol(t){t=String(t||'');var l=t.toLowerCase();return l.indexOf('bonus')===0?'#60a5fa':l.indexOf('reaction')===0?'#c084fc':l.indexOf('action')===0?'#f0b429':'#dde1ec'}
+  function maxPrepared(cls,lv,ch){var f=cls.prepared_count_formula;if(f&&f.type==='fixed_table'&&f.values)return parseInt(f.values[String(lv)])||null;return null}
+  function spellsHtml(){
+    var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,prog=(cls.spell_slot_progression||{})[String(lv)]||[];
+    var spent=sh.spell_slots||{},learned=sh.learned_spells||[],prep=sh.prepared_spells||[],fav=sh.favorite_spells||[],always=sh.always_prepared_spells||[];
+    var srow='';prog.forEach(function(m,i){if(!m)return;var sp=Math.min(m,parseInt(spent[String(i+1)])||0),pp='';
+      for(var k=0;k<m;k++)pp+='<button class="sp-pp'+(k>=m-sp?' sp':'')+'" data-slotlv="'+(i+1)+'" data-k="'+k+'" aria-label="Level '+(i+1)+' slot"></button>';
+      srow+='<div class="sp-lv"><b>Level '+(i+1)+'</b> <span class="hm-muted">'+(m-sp)+' of '+m+' left</span><div class="pp">'+pp+'</div></div>'});
+    if(!srow)srow='<div class="hm-muted" style="margin-top:8px">No spell slots at this level.</div>';
+    var mp=maxPrepared(cls,lv,ch),pc=prep.length;
+    var rows=(D.spells||[]).slice().sort(function(a,b){return (a.level-b.level)||a.name.localeCompare(b.name)}).map(function(sp){
+      var isP=prep.indexOf(sp.id)>=0||always.indexOf(sp.id)>=0,isF=fav.indexOf(sp.id)>=0,al=always.indexOf(sp.id)>=0,tags=[];
+      if(al)tags.push('Class ability');if(sp.concentration)tags.push('Concentration');if(sp.ritual)tags.push('Ritual');
+      var ct=String(sp.casting_time||'');
+      return '<div class="sp-r"><button class="sp-st'+(isF?' on':'')+'" data-fav="'+esc(sp.id)+'" aria-label="Favorite">'+(isF?'&#9733;':'&#9734;')+'</button>'
+       +(sp.level===0?'<span class="hm-muted">&mdash;</span>':'<button class="sp-ck'+(isP?' on':'')+'" data-prep="'+esc(sp.id)+'"'+(al?' disabled':'')+' aria-label="Prepared">'+(isP?'&#10003;':'')+'</button>')
+       +'<div><b>'+esc(sp.name)+'</b><div>'+tags.map(function(t){return '<span class="cb-tag">'+esc(t)+'</span>'}).join('')+'</div></div><span>'+(sp.level===0?'Cantrip':sp.level)+'</span><span>'+esc(sp.school||'')+'</span><span style="color:'+castCol(ct)+';font-weight:700">'+esc(ct)+'</span><span>'+esc(sp.range||'')+'</span><span>'+esc(sp.duration||'')+'</span><span class="sp-desc">'+esc(sp.spell_desc||'')+'</span></div>'}).join('');
+    return '<div class="hm"><div class="hm-card"><div class="hm-eye">SPELL SLOTS</div><div class="sp-slots">'+srow+'</div></div>'
+     +'<div class="hm-card"><div class="hm-eye">YOUR SPELLS &middot; PREPARED '+pc+(mp?' OF '+mp:'')+'</div>'+(rows?'<div class="sp-tbl"><div class="sp-r h"><span></span><span>PREP</span><span>NAME</span><span>LVL</span><span>SCHOOL</span><span>CASTING</span><span>RANGE</span><span>DURATION</span><span>WHAT IT DOES</span></div>'+rows+'</div>':'<div class="hm-muted" style="margin-top:8px">Your DM has not taught you any spells yet.</div>')+'</div></div>';
+  }
+  function patchSheet(o){D.sh=Object.assign(D.sh,o);render();sb.from('character_sheet').update(o).eq('character_id',D.ch.id).then(function(r){if(r.error)console.error(r.error)})}
+  function restHtml(){
+    var sh=D.sh,ch=D.ch,hdT=(ch.level||1),hdU=parseInt(sh.hit_dice_used)||0,left=Math.max(0,hdT-hdU);
+    var hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),hp=parseInt(sh.hp_current)||0;
+    return '<div class="hm"><div class="hm-st" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">'
+     +'<div class="hm-card"><div class="hm-eye">SHORT REST (AN HOUR)</div><p class="hm-muted">Spend Hit Dice to heal. Roll the die at your table, then type what you rolled plus your Constitution bonus.</p>'
+     +'<div class="hm-row"><div style="flex:1"><b>Hit Dice left</b> <span class="hm-muted">'+left+' of '+hdT+'</span></div>'+pips(hdT,left,'#fb923c')+'</div>'
+     +'<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><input id="rs-heal" type="number" min="0" placeholder="HP healed" style="width:120px;height:44px;border-radius:12px;border:1px solid #435483;background:#10131f;color:#fff;padding:0 12px;font:inherit"><button class="cb-new" id="rs-hd"'+(left?'':' disabled style="opacity:.4"')+'>Spend a Hit Die</button></div></div>'
+     +'<div class="hm-card"><div class="hm-eye">LONG REST (EIGHT HOURS)</div><p class="hm-muted">You get back all your hit points, all your spell slots, and half your Hit Dice (at least one).</p>'
+     +'<div class="hm-row"><b>Hit points</b><span class="hm-muted">'+hp+' of '+hpMax+'</span></div>'
+     +'<button class="cb-new" id="rs-long" style="margin-top:10px">'+(state.confirmLong?'Tap again to take a long rest':'Take a long rest')+'</button></div></div></div>';
+  }
   function chev(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'}
   function render(){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},sp=D.species||{};
@@ -237,10 +285,15 @@
       +'<div class="nx-legend"><span>Filled dot: proficient, your bonus is already added</span><span>&#9733; Expertise</span><span>Empty dot: just the ability bonus</span></div>'
       +'<button class="nx-tog'+(state.abx?' open':'')+'" id="nx-tog" aria-expanded="'+state.abx+'">'+chev()+(state.abx?'Hide skills':'Show skills')+'</button></div>'
       +'</div></div>'
-      +(state.tab==='combat'?combatHtml():homeHtml(q));
+      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():homeHtml(q));
     document.getElementById('nx-tog').onclick=function(){state.abx=!state.abx;render()};
     [].forEach.call(root.querySelectorAll('[data-tab]'),function(a){a.onclick=function(e){e.preventDefault();state.tab=a.getAttribute('data-tab');render()}});
     [].forEach.call(root.querySelectorAll('[data-slot]'),function(b){b.onclick=function(){var k=b.getAttribute('data-slot');state.used=state.used||{};state.used[k]=!state.used[k];render()}});
+    [].forEach.call(root.querySelectorAll('[data-slotlv]'),function(b){b.onclick=function(){var l=b.getAttribute('data-slotlv'),k=+b.getAttribute('data-k'),m=((D.cls.spell_slot_progression||{})[String(D.ch.level||1)]||[])[+l-1]||0,cur=parseInt((D.sh.spell_slots||{})[l])||0,isSpent=k>=m-cur,n=isSpent?m-k-1:m-k;var o=Object.assign({},D.sh.spell_slots||{});o[l]=Math.max(0,Math.min(m,n));patchSheet({spell_slots:o})}});
+    [].forEach.call(root.querySelectorAll('[data-fav]'),function(b){b.onclick=function(){var id=b.getAttribute('data-fav'),f=(D.sh.favorite_spells||[]).slice(),i=f.indexOf(id);if(i>=0)f.splice(i,1);else f.push(id);patchSheet({favorite_spells:f})}});
+    [].forEach.call(root.querySelectorAll('[data-prep]'),function(b){b.onclick=function(){var id=b.getAttribute('data-prep'),f=(D.sh.prepared_spells||[]).slice(),i=f.indexOf(id);if(i>=0)f.splice(i,1);else{var mp=maxPrepared(D.cls,D.ch.level||1,D.ch);if(mp&&f.length>=mp)return;f.push(id)}patchSheet({prepared_spells:f})}});
+    var rh=document.getElementById('rs-hd');if(rh)rh.onclick=function(){var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),v=Math.max(0,parseInt(document.getElementById('rs-heal').value)||0);patchSheet({hit_dice_used:(parseInt(sh.hit_dice_used)||0)+1,hp_current:Math.min(hpMax,(parseInt(sh.hp_current)||0)+v)})};
+    var rl=document.getElementById('rs-long');if(rl)rl.onclick=function(){if(!state.confirmLong){state.confirmLong=true;render();return}state.confirmLong=false;var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),tot=(D.ch.level||1),used=parseInt(sh.hit_dice_used)||0;patchSheet({hp_current:hpMax,hp_temp:0,spell_slots:{},hit_dice_used:Math.max(0,used-Math.max(1,Math.floor(tot/2)))})};
     var nt=document.getElementById('cb-new');if(nt)nt.onclick=function(){state.used={};render()};
   }
   function fail(t,m){root.innerHTML='<div class="nx-err"><h2>'+t+'</h2><p>'+m+'</p></div>'}
@@ -265,6 +318,8 @@
         side.push(sb.from('character_sheet').select('character_id,hp_current,hp_max,hp_max_modifier').in('character_id',pids).then(function(x){D.partySheets={};(x.data||[]).forEach(function(r){D.partySheets[r.character_id]=r})}));
         side.push(sb.from('character_photo').select('*').in('character_id',pids).then(function(x){D.partyPhotos={};(x.data||[]).forEach(function(r){if(r.storage_path)D.partyPhotos[r.character_id]=SB_URL+'/storage/v1/object/public/character-photos/'+r.storage_path})}));}
       if(ref)side.push(sb.from('cities').select('id,name,summary,image,region,player_facing').eq('id',ref.id).maybeSingle().then(function(x){if(x.data&&x.data.player_facing)D.loc=x.data}));
+      var sh0=a[0].data||{},lids=(sh0.learned_spells||[]).concat(sh0.always_prepared_spells||[]);
+      if(lids.length)side.push(sb.from('spells').select('id,name,level,school,casting_time,range,duration,concentration,ritual,spell_desc').in('id',lids).then(function(x){D.spells=x.data||[]}));
       return Promise.all(side.map(function(p){return p.catch(function(){})})).then(function(){return a});
     }).then(function(a){
       D.sh=(a[0].data)||{};D.cls=a[1].data;D.species=a[2].data;
