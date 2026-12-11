@@ -20,6 +20,8 @@
     sc=sc.replace("const S = this.state, v = {};","const S = this.state, v = {}; v.hpMax = String(this.HPMAX);");
     sc=sc.split(' / 20 ').join(' / this.HPMAX ').split('Math.min(20,').join('Math.min(this.HPMAX,').split("max of 20, so").join("max of ' + this.HPMAX + ', so").split("up to 20.'").join("up to ' + this.HPMAX + '.'");
     if(cur==='level'&&window.R6levelPatch)sc=window.R6levelPatch(sc);
+    if(cur==='combat'&&window.R6combatPatch)sc=window.R6combatPatch(sc);
+    sc=sc.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return 'assets/'+(man[id]||id)});
     return sc;
   }
   var CONDNAME={fading:'Fading Stage 1',drained:'Color-Drained'};
@@ -41,7 +43,7 @@
       html=html.replace(/href="R6-(\w+)\.dc\.html"/g,function(m,f){return 'href="#'+(FILE2KEY[f]||'home')+'"'});
       html=html.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return 'assets/'+(man[id]||id)});
       var pd=DC.parsePage(html);
-      pd.script=patchScript(pd.script);
+      pd.script=patchScript(pd.script);window.R6LASTSC=pd.script;
       return pd;
     });
   }

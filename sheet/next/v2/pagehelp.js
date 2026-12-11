@@ -12,7 +12,7 @@
       var pre=raw.slice(raw.indexOf('</helmet>'),a),n=(pre.match(/<div[\s>]/g)||[]).length-(pre.match(/<\/div>/g)||[]).length,cl='';for(var i=0;i<n;i++)cl+='</div>';
       return raw.slice(0,x.index+x[0].length)+'\n'+body+'\n'+cl+'\n'+raw.slice(end);
     },
-    img:function(u){if(!u)return '';return /^(https?:|data:|\.\.\/|\/)/.test(u)?u:'../../'+u},
+    img:function(u){if(!u)return '';return /^(https?:|data:|\.\.\/|\/)/.test(u)?u:R6ROOT+u},
     pips:function(n,full,col){var o='';for(var i=0;i<n;i++)o+='<span class="h-pip" style="background: '+(i<full?col:'#2c3757')+'"></span>';return o},
     eyebrow:function(t,col){return '<div class="r4-eyebrow" style="color: '+(col||'#9aa5c2')+'">'+t+'</div>'}
   };
