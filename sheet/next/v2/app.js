@@ -19,6 +19,7 @@
     sc=sc.replace(st,"hp: false, hpm: 'dmg', amt: 5, cur: "+M.hp+", temp: "+M.temp+", insp: "+M.insp+", conds: "+JSON.stringify(M.conds));
     sc=sc.replace("const S = this.state, v = {};","const S = this.state, v = {}; v.hpMax = String(this.HPMAX);");
     sc=sc.split(' / 20 ').join(' / this.HPMAX ').split('Math.min(20,').join('Math.min(this.HPMAX,').split("max of 20, so").join("max of ' + this.HPMAX + ', so").split("up to 20.'").join("up to ' + this.HPMAX + '.'");
+    if(cur==='level'&&window.R6levelPatch)sc=window.R6levelPatch(sc);
     return sc;
   }
   var CONDNAME={fading:'Fading Stage 1',drained:'Color-Drained'};

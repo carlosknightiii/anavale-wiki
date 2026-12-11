@@ -106,6 +106,7 @@
       if(all.length)side.push(s.from('items').select('*').in('id',all).then(function(x){(x.data||[]).forEach(function(i){D.invItems[i.id]=i})}));
       var lids=(D.sh.learned_spells||[]).concat(D.sh.always_prepared_spells||[]);
       if(lids.length)side.push(s.from('spells').select('*').in('id',lids).then(function(x){D.spells=x.data||[]}));
+      side.push(s.from('spells').select('id,name,level,school').contains('classes',[D.ch.class_id]).order('level').order('name').then(function(x){D.classSpells=x.data||[]}));
       return Promise.all(side.map(function(p){return p.catch(function(){})}));
     }).then(function(){D.items=D.invItems;return D});
   }
