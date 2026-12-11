@@ -123,10 +123,11 @@
     if(this.logic.componentDidMount)this.logic.componentDidMount();
   }
   Host.prototype.schedule=function(){
-    if(this.pending)return;this.pending=true;var self=this;
+    if(this.dead||this.pending)return;this.pending=true;var self=this;
     Promise.resolve().then(function(){self.pending=false;self.paint(false)});
   };
   Host.prototype.paint=function(first){
+    if(this.dead)return;
     var vals=this.logic.renderVals();var out=[];
     for(var c=this.tpl.firstChild;c;c=c.nextSibling)build(c,vals,out);
     if(first){this.root.innerHTML='';out.forEach(function(n){this.root.appendChild(n)},this);return}
@@ -135,6 +136,7 @@
   };
   Host.prototype.setTpl=function(t){this.tpl=t;this.schedule()};
   Host.prototype.destroy=function(){
+    this.dead=true;
     if(this.logic.componentWillUnmount)this.logic.componentWillUnmount();
     var r=this.root;this._listeners.forEach(function(p){r.removeEventListener(p[0],p[1],true)});
   };
