@@ -11,7 +11,7 @@
   body{margin:0;background:var(--bg,#0a0a0f);color:#e8e8f0;font-family:var(--font-body,Roboto,system-ui,sans-serif)}
   .nx-page{max-width:1500px;margin:0 auto;padding:14px 24px 40px}
   .nx-top{position:sticky;top:0;z-index:60;padding-bottom:14px}
-  .nx-tabs{display:flex;gap:6px;padding:0 20px}
+  .nx-tabs{display:flex;gap:6px;padding:0 20px;overflow-x:auto;scrollbar-width:thin}
   .nx-tab{flex:none;display:inline-flex;align-items:center;height:42px;padding:0 14px;border-radius:14px 14px 0 0;background:#161b2c;border:1px solid #2c3757;border-bottom:0;color:#c3cadb;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
   .nx-tab:hover{background:#1f2640}
   .nx-tab.on{background:#f0b429;color:#0a0a0f;border-color:#f0b429}
@@ -139,6 +139,14 @@
   .sp-ck.on{background:#4ade80;border-color:#4ade80}
   .sp-desc{color:#c3cadb;font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   @media (max-width:1160px){.sp-r{grid-template-columns:30px 44px 1fr 40px;row-gap:4px}.sp-r.h{display:none}.sp-r>:nth-child(n+5){grid-column:1/-1;padding-left:4px}.sp-desc{-webkit-line-clamp:4}}
+
+  .nt-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .nt-tab{height:36px;padding:0 14px;border-radius:999px;background:#161b2c;border:1px solid #2c3757;color:#c3cadb;font:700 13px inherit;cursor:pointer}
+  .nt-tab.on{background:#2a3558;border-color:#6f82c4;color:#fff}
+  .nt-n{padding:14px 16px;border-radius:16px;background:#161b2c;border:1px solid #2c3757;display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .nt-n input,.nt-n textarea{background:#10131f;border:1px solid #2c3757;border-radius:10px;color:#fff;font:inherit;padding:10px 12px;width:100%;box-sizing:border-box}
+  .nt-n input{font-weight:700;font-size:15px}.nt-n textarea{min-height:90px;resize:vertical;line-height:1.5}
+  .nt-bar{display:flex;gap:8px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -153,7 +161,7 @@
   var TABS=[['home','Home'],['combat','Combat'],['spells','Spells'],['talk','Conversation'],['rest','Rest'],['class','Class'],['features','Special Abilities'],['inv','Inventory'],['notes','Notes']];
   var AB=[['str','STR','Strength','#ff6a3d'],['dex','DEX','Dexterity','#f9ff4d'],['con','CON','Constitution','#6bff4d'],['int','INT','Intelligence','#e91eff'],['wis','WIS','Wisdom','#38b6ff'],['cha','CHA','Charisma','#ffc14d']];
   var SKILLS={str:['Athletics'],dex:['Acrobatics','Sleight of Hand','Stealth'],con:[],int:['Arcana','History','Investigation','Nature','Religion'],wis:['Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Deception','Intimidation','Performance','Persuasion']};
-  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest'];
+  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes'];
   var D={};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function sgn(n){return (n>=0?'+':'')+n}
@@ -253,6 +261,14 @@
      +'<div class="hm-row"><b>Hit points</b><span class="hm-muted">'+hp+' of '+hpMax+'</span></div>'
      +'<button class="cb-new" id="rs-long" style="margin-top:10px">'+(state.confirmLong?'Tap again to take a long rest':'Take a long rest')+'</button></div></div></div>';
   }
+  var NT=[['general','General'],['places','Places'],['names','Names'],['things','Things'],['misc','Misc']];
+  function notesHtml(){
+    var tab=state.nt||'general',list=(D.notes||[]).filter(function(n){return n.tab===tab}).sort(function(a,b){return (b.is_favorite?1:0)-(a.is_favorite?1:0)||(a.sort_order||0)-(b.sort_order||0)});
+    var cards=list.map(function(n){return '<div class="nt-n" data-id="'+esc(n.id)+'"><input data-f="title" value="'+esc(n.title||'')+'" placeholder="Title"><textarea data-f="content" placeholder="Write here">'+esc(n.content||'')+'</textarea><div class="nt-bar"><button class="cb-new" data-nfav="'+esc(n.id)+'">'+(n.is_favorite?'&#9733; Pinned':'&#9734; Pin')+'</button><button class="cb-new" data-ndel="'+esc(n.id)+'">'+(state.confirmDel===n.id?'Tap again to delete':'Delete')+'</button></div></div>'}).join('');
+    return '<div class="hm"><div class="hm-card"><div class="hm-eye">YOUR NOTES</div><div class="nt-tabs">'+NT.map(function(t){return '<button class="nt-tab'+(t[0]===tab?' on':'')+'" data-nt="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'
+      +(cards||'<div class="hm-muted">Nothing here yet.</div>')+'<div style="margin-top:12px"><button class="cb-new" id="nt-add">Add a note</button></div></div></div>';
+  }
+  function noteSave(id,o){var n=(D.notes||[]).filter(function(x){return String(x.id)===String(id)})[0];if(n)Object.assign(n,o);sb.from('character_notes').update(o).eq('id',id).then(function(r){if(r.error)console.error(r.error)})}
   function chev(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'}
   function render(){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},sp=D.species||{};
@@ -285,7 +301,7 @@
       +'<div class="nx-legend"><span>Filled dot: proficient, your bonus is already added</span><span>&#9733; Expertise</span><span>Empty dot: just the ability bonus</span></div>'
       +'<button class="nx-tog'+(state.abx?' open':'')+'" id="nx-tog" aria-expanded="'+state.abx+'">'+chev()+(state.abx?'Hide skills':'Show skills')+'</button></div>'
       +'</div></div>'
-      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():homeHtml(q));
+      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():homeHtml(q));
     document.getElementById('nx-tog').onclick=function(){state.abx=!state.abx;render()};
     [].forEach.call(root.querySelectorAll('[data-tab]'),function(a){a.onclick=function(e){e.preventDefault();state.tab=a.getAttribute('data-tab');render()}});
     [].forEach.call(root.querySelectorAll('[data-slot]'),function(b){b.onclick=function(){var k=b.getAttribute('data-slot');state.used=state.used||{};state.used[k]=!state.used[k];render()}});
@@ -294,6 +310,11 @@
     [].forEach.call(root.querySelectorAll('[data-prep]'),function(b){b.onclick=function(){var id=b.getAttribute('data-prep'),f=(D.sh.prepared_spells||[]).slice(),i=f.indexOf(id);if(i>=0)f.splice(i,1);else{var mp=maxPrepared(D.cls,D.ch.level||1,D.ch);if(mp&&f.length>=mp)return;f.push(id)}patchSheet({prepared_spells:f})}});
     var rh=document.getElementById('rs-hd');if(rh)rh.onclick=function(){var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),v=Math.max(0,parseInt(document.getElementById('rs-heal').value)||0);patchSheet({hit_dice_used:(parseInt(sh.hit_dice_used)||0)+1,hp_current:Math.min(hpMax,(parseInt(sh.hp_current)||0)+v)})};
     var rl=document.getElementById('rs-long');if(rl)rl.onclick=function(){if(!state.confirmLong){state.confirmLong=true;render();return}state.confirmLong=false;var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),tot=(D.ch.level||1),used=parseInt(sh.hit_dice_used)||0;patchSheet({hp_current:hpMax,hp_temp:0,spell_slots:{},hit_dice_used:Math.max(0,used-Math.max(1,Math.floor(tot/2)))})};
+    [].forEach.call(root.querySelectorAll('[data-nt]'),function(b){b.onclick=function(){state.nt=b.getAttribute('data-nt');render()}});
+    [].forEach.call(root.querySelectorAll('.nt-n [data-f]'),function(el){el.onblur=function(){var id=el.closest('.nt-n').getAttribute('data-id'),o={};o[el.getAttribute('data-f')]=el.value;noteSave(id,o)}});
+    [].forEach.call(root.querySelectorAll('[data-nfav]'),function(b){b.onclick=function(){var id=b.getAttribute('data-nfav'),n=D.notes.filter(function(x){return String(x.id)===id})[0];noteSave(id,{is_favorite:!n.is_favorite});render()}});
+    [].forEach.call(root.querySelectorAll('[data-ndel]'),function(b){b.onclick=function(){var id=b.getAttribute('data-ndel');if(String(state.confirmDel)!==id){state.confirmDel=id;render();return}state.confirmDel=null;D.notes=D.notes.filter(function(x){return String(x.id)!==id});sb.from('character_notes').delete().eq('id',id).then(function(r){if(r.error)console.error(r.error)});render()}});
+    var na=document.getElementById('nt-add');if(na)na.onclick=function(){var tab=state.nt||'general',ex=D.notes.filter(function(x){return x.tab===tab}),no=ex.length?Math.max.apply(null,ex.map(function(x){return x.sort_order||0}))+1:0;sb.from('character_notes').insert({character_id:D.ch.id,token:TOKEN,tab:tab,title:'',content:'',sort_order:no}).select('id,tab,title,content,sort_order,is_favorite').single().then(function(r){if(r.error){console.error(r.error);return}D.notes.push(r.data);render()})};
     var nt=document.getElementById('cb-new');if(nt)nt.onclick=function(){state.used={};render()};
   }
   function fail(t,m){root.innerHTML='<div class="nx-err"><h2>'+t+'</h2><p>'+m+'</p></div>'}
@@ -309,10 +330,11 @@
       sb.from('conditions').select('name,color_text,tip'),
       sb.from('character_attachments').select('name,nickname,image_url,created_at').eq('character_id',D.ch.id).eq('active',true).order('created_at'),
       sb.from('player_characters').select('id,name,class_id,species,gender').eq('pc',true).neq('id',D.ch.id),
+      sb.from('character_notes').select('id,tab,title,content,sort_order,is_favorite').eq('character_id',D.ch.id).order('sort_order'),
       sb.from('session_notes').select('session_number,opening_location_ref').eq('session_status','completed').order('session_number',{ascending:false})
     ]).then(function(a){
-      D.condRows=a[4].data||[];D.atts=a[5].data||[];D.party=a[6].data||[];
-      var ref=(a[7].data||[]).map(function(r){return r.opening_location_ref}).filter(function(r){return r&&r.type==='city'})[0];
+      D.condRows=a[4].data||[];D.atts=a[5].data||[];D.party=a[6].data||[];D.notes=a[7].data||[];
+      var ref=(a[8].data||[]).map(function(r){return r.opening_location_ref}).filter(function(r){return r&&r.type==='city'})[0];
       var side=[];
       if(D.party.length){var pids=D.party.map(function(p){return p.id});
         side.push(sb.from('character_sheet').select('character_id,hp_current,hp_max,hp_max_modifier').in('character_id',pids).then(function(x){D.partySheets={};(x.data||[]).forEach(function(r){D.partySheets[r.character_id]=r})}));
