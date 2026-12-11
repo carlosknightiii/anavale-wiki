@@ -161,7 +161,7 @@
   var TABS=[['home','Home'],['combat','Combat'],['spells','Spells'],['talk','Conversation'],['rest','Rest'],['class','Class'],['features','Special Abilities'],['inv','Inventory'],['notes','Notes']];
   var AB=[['str','STR','Strength','#ff6a3d'],['dex','DEX','Dexterity','#f9ff4d'],['con','CON','Constitution','#6bff4d'],['int','INT','Intelligence','#e91eff'],['wis','WIS','Wisdom','#38b6ff'],['cha','CHA','Charisma','#ffc14d']];
   var SKILLS={str:['Athletics'],dex:['Acrobatics','Sleight of Hand','Stealth'],con:[],int:['Arcana','History','Investigation','Nature','Religion'],wis:['Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Deception','Intimidation','Performance','Persuasion']};
-  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes'];
+  var state={abx:true,tab:'home'};var LIVE=['home','combat','spells','rest','notes','class','features'];
   var D={};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function sgn(n){return (n>=0?'+':'')+n}
@@ -269,6 +269,22 @@
       +(cards||'<div class="hm-muted">Nothing here yet.</div>')+'<div style="margin-top:12px"><button class="cb-new" id="nt-add">Add a note</button></div></div></div>';
   }
   function noteSave(id,o){var n=(D.notes||[]).filter(function(x){return String(x.id)===String(id)})[0];if(n)Object.assign(n,o);sb.from('character_notes').update(o).eq('id',id).then(function(r){if(r.error)console.error(r.error)})}
+  function parseFeat(t){var m=String(t).match(/^(.*?)\s+—\s+(.*)$/),nm=m?m[1]:t,ds=m?m[2]:'',lv=1,lm=nm.match(/\s+at level (\d+)$/i);if(lm){lv=+lm[1];nm=nm.replace(/\s+at level \d+$/i,'')}else{var l2=String(t).match(/at level (\d+)/i);if(l2)lv=+l2[1]}return {nm:nm,ds:ds,lv:lv}}
+  function classHtml(){
+    var ch=D.ch,cls=D.cls||{},lv=ch.level||1,fs=(Array.isArray(cls.features)?cls.features:[]).map(parseFeat);
+    var rows=[['Hit die',cls.hit_die],['Main abilities',cls.primary_ability],['Saving throws',cls.saving_throws],['Armor',cls.armor],['Weapons',cls.weapons],['Tools',cls.tools],['Casting',cls.casting_summary]].filter(function(r){return r[1]}).map(function(r){return '<div class="hm-row"><span class="hm-muted" style="width:130px;flex:none">'+r[0]+'</span><b style="font-weight:400">'+esc(r[1])+'</b></div>'}).join('');
+    var feats=fs.map(function(f){var on=f.lv<=lv;return '<div class="cb-a"'+(on?'':' style="opacity:.5"')+'><i>'+(on?'YOU HAVE THIS':'AT LEVEL '+f.lv)+'</i><b>'+esc(f.nm)+'</b>'+esc(f.ds)+'</div>'}).join('');
+    return '<div class="hm"><div class="hm-card"><div class="hm-eye">YOUR CLASS &middot; LEVEL '+lv+' '+esc(cap(ch.class_id)).toUpperCase()+'</div><div style="margin-top:8px">'+rows+'</div></div>'
+     +'<div class="hm-card"><div class="hm-eye">KEY FEATURES</div><div class="cb-acts" style="margin-top:10px">'+(feats||'<span class="hm-muted">No features listed.</span>')+'</div></div></div>';
+  }
+  function featMax(f,lv){var m=f.max_at_level||{},best=0,ks=Object.keys(m).map(Number).sort(function(a,b){return a-b});ks.forEach(function(k){if(k<=lv)best=m[k]});return best}
+  function abilHtml(){
+    var cls=D.cls||{},lv=D.ch.level||1,sp=D.sh.limited_use_spent||{},L=Array.isArray(cls.limited_use_features)?cls.limited_use_features:[];
+    var cards=L.map(function(f){var mx=featMax(f,lv);if(!mx)return '';var u=Math.min(mx,parseInt(sp[f.name])||0),left=mx-u,pp='';
+      for(var k=0;k<mx;k++)pp+='<button class="sp-pp'+(k>=left?' sp':'')+'" data-lu="'+esc(f.name)+'" data-k="'+k+'" aria-label="'+esc(f.name)+'"></button>';
+      return '<div class="sp-lv" style="min-width:220px"><b>'+esc(f.name)+'</b> <span class="hm-muted">'+left+' of '+mx+' left</span><div class="pp">'+pp+'</div><div class="hm-muted" style="margin-top:6px">Comes back after a '+(f.recharge==='short_rest'?'short':'long')+' rest</div></div>'}).join('');
+    return '<div class="hm"><div class="hm-card"><div class="hm-eye">SPECIAL ABILITIES YOU CAN USE UP</div><div class="sp-slots">'+(cards||'<span class="hm-muted">Your class has nothing to track here yet.</span>')+'</div></div></div>';
+  }
   function chev(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'}
   function render(){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},sp=D.species||{};
@@ -301,7 +317,7 @@
       +'<div class="nx-legend"><span>Filled dot: proficient, your bonus is already added</span><span>&#9733; Expertise</span><span>Empty dot: just the ability bonus</span></div>'
       +'<button class="nx-tog'+(state.abx?' open':'')+'" id="nx-tog" aria-expanded="'+state.abx+'">'+chev()+(state.abx?'Hide skills':'Show skills')+'</button></div>'
       +'</div></div>'
-      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():homeHtml(q));
+      +(state.tab==='combat'?combatHtml():state.tab==='spells'?spellsHtml():state.tab==='rest'?restHtml():state.tab==='notes'?notesHtml():state.tab==='class'?classHtml():state.tab==='features'?abilHtml():homeHtml(q));
     document.getElementById('nx-tog').onclick=function(){state.abx=!state.abx;render()};
     [].forEach.call(root.querySelectorAll('[data-tab]'),function(a){a.onclick=function(e){e.preventDefault();state.tab=a.getAttribute('data-tab');render()}});
     [].forEach.call(root.querySelectorAll('[data-slot]'),function(b){b.onclick=function(){var k=b.getAttribute('data-slot');state.used=state.used||{};state.used[k]=!state.used[k];render()}});
@@ -309,12 +325,13 @@
     [].forEach.call(root.querySelectorAll('[data-fav]'),function(b){b.onclick=function(){var id=b.getAttribute('data-fav'),f=(D.sh.favorite_spells||[]).slice(),i=f.indexOf(id);if(i>=0)f.splice(i,1);else f.push(id);patchSheet({favorite_spells:f})}});
     [].forEach.call(root.querySelectorAll('[data-prep]'),function(b){b.onclick=function(){var id=b.getAttribute('data-prep'),f=(D.sh.prepared_spells||[]).slice(),i=f.indexOf(id);if(i>=0)f.splice(i,1);else{var mp=maxPrepared(D.cls,D.ch.level||1,D.ch);if(mp&&f.length>=mp)return;f.push(id)}patchSheet({prepared_spells:f})}});
     var rh=document.getElementById('rs-hd');if(rh)rh.onclick=function(){var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),v=Math.max(0,parseInt(document.getElementById('rs-heal').value)||0);patchSheet({hit_dice_used:(parseInt(sh.hit_dice_used)||0)+1,hp_current:Math.min(hpMax,(parseInt(sh.hp_current)||0)+v)})};
-    var rl=document.getElementById('rs-long');if(rl)rl.onclick=function(){if(!state.confirmLong){state.confirmLong=true;render();return}state.confirmLong=false;var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),tot=(D.ch.level||1),used=parseInt(sh.hit_dice_used)||0;patchSheet({hp_current:hpMax,hp_temp:0,spell_slots:{},hit_dice_used:Math.max(0,used-Math.max(1,Math.floor(tot/2)))})};
+    var rl=document.getElementById('rs-long');if(rl)rl.onclick=function(){if(!state.confirmLong){state.confirmLong=true;render();return}state.confirmLong=false;var sh=D.sh,hpMax=(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0),tot=(D.ch.level||1),used=parseInt(sh.hit_dice_used)||0;patchSheet({hp_current:hpMax,hp_temp:0,spell_slots:{},limited_use_spent:{},hit_dice_used:Math.max(0,used-Math.max(1,Math.floor(tot/2)))})};
     [].forEach.call(root.querySelectorAll('[data-nt]'),function(b){b.onclick=function(){state.nt=b.getAttribute('data-nt');render()}});
     [].forEach.call(root.querySelectorAll('.nt-n [data-f]'),function(el){el.onblur=function(){var id=el.closest('.nt-n').getAttribute('data-id'),o={};o[el.getAttribute('data-f')]=el.value;noteSave(id,o)}});
     [].forEach.call(root.querySelectorAll('[data-nfav]'),function(b){b.onclick=function(){var id=b.getAttribute('data-nfav'),n=D.notes.filter(function(x){return String(x.id)===id})[0];noteSave(id,{is_favorite:!n.is_favorite});render()}});
     [].forEach.call(root.querySelectorAll('[data-ndel]'),function(b){b.onclick=function(){var id=b.getAttribute('data-ndel');if(String(state.confirmDel)!==id){state.confirmDel=id;render();return}state.confirmDel=null;D.notes=D.notes.filter(function(x){return String(x.id)!==id});sb.from('character_notes').delete().eq('id',id).then(function(r){if(r.error)console.error(r.error)});render()}});
     var na=document.getElementById('nt-add');if(na)na.onclick=function(){var tab=state.nt||'general',ex=D.notes.filter(function(x){return x.tab===tab}),no=ex.length?Math.max.apply(null,ex.map(function(x){return x.sort_order||0}))+1:0;sb.from('character_notes').insert({character_id:D.ch.id,token:TOKEN,tab:tab,title:'',content:'',sort_order:no}).select('id,tab,title,content,sort_order,is_favorite').single().then(function(r){if(r.error){console.error(r.error);return}D.notes.push(r.data);render()})};
+    [].forEach.call(root.querySelectorAll('[data-lu]'),function(b){b.onclick=function(){var n=b.getAttribute('data-lu'),k=+b.getAttribute('data-k'),f=(D.cls.limited_use_features||[]).filter(function(x){return x.name===n})[0],mx=featMax(f,D.ch.level||1),o=Object.assign({},D.sh.limited_use_spent||{}),cur=Math.min(mx,parseInt(o[n])||0);o[n]=Math.max(0,Math.min(mx,k>=mx-cur?mx-k-1:mx-k));patchSheet({limited_use_spent:o})}});
     var nt=document.getElementById('cb-new');if(nt)nt.onclick=function(){state.used={};render()};
   }
   function fail(t,m){root.innerHTML='<div class="nx-err"><h2>'+t+'</h2><p>'+m+'</p></div>'}
