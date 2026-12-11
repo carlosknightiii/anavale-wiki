@@ -60,7 +60,10 @@
   window.R6refresh=function(){
     return R6M.load(TOKEN).then(function(d){D=d;var st=host.logic.state;M=R6M.buildModel(D);M.hp=st.cur;M.temp=st.temp;return buildDoc(cur)}).then(function(pd){host.logic.HPMAX=M.hpMax;host.setTpl(pd.tpl)});
   };
+  function sendView(){var f=document.querySelector('iframe[title="Your inventory"]');if(!f||!f.contentWindow)return;f.contentWindow.postMessage({r6view:{top:Math.max(0,Math.round(-f.getBoundingClientRect().top)),h:Math.max(300,window.innerHeight-Math.max(0,Math.round(f.getBoundingClientRect().top)))}},'*')}
+  window.addEventListener('scroll',sendView,{passive:true,capture:true});window.addEventListener('resize',sendView);
   window.addEventListener('message',function(e){var d=e.data;if(!d||!d.sheetEmbed)return;
+    if(d.sheetEmbed==='needview')sendView();
     if(d.sheetEmbed==='height'){window.R6ifh=d.h;if(host)host.schedule()}
     else if(d.sheetEmbed==='changed'){window.R6refresh()}});
   function route(){var k=(location.hash||'#home').slice(1);if(!PAGES[k])k='home';if(k!==cur||!host)mount(k).catch(function(e){console.error(e);fail('Something went wrong','Please reload the page.')})}
