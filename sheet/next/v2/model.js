@@ -4,10 +4,11 @@
   var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVicHBzZ2FmdHp5dmZ0ZW1mZW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MTA3ODIsImV4cCI6MjA5ODE4Njc4Mn0.C0q7wPpNjXrFPWzCzXcPuR_4n8txumOxxSvzWZkVAFg';
   var EMB={str:'7b46b790c3f4bbdde756019f8d1c28f5',dex:'ebfe8e4ea4d64c86e64b7c55a551158b',con:'91236940a65bd4a8ec5e156052fd1495',int:'f6f4c309f6bf0eeef50f6865e6419e2b',wis:'891a9f6a12362d1ea775b2819836842c',cha:'b48438da72039f89e7e01912d44e8b31'};
   var IMG={shield:'e4450142f28215607ecf9fbf8ae94661',legs:'6b528925c3de6a58b405130faaeb6c82',init:'6ce53b4b84b63360a6da880b040c7d71'};
+  /* colors mirror the --<type> and --<type>-bright tokens in css/tokens.css */
   var GG={featherflow:{name:'Featherflow',element:'Wind · Water · Freedom',desc:'Never goes straight, quietly resists anything that feels like a cage, and can push back early Fading.',color:'#2266b8',color2:'#4a90d9'},
-    bubbleseed:{name:'Bubbleseed',element:'Earth · Growth · Joy',desc:'Warm, generous, and emotionally invested in everything it touches. Tends to overshoot.',color:'#2f8f4e',color2:'#6ee7a0'},
-    steelfist:{name:'Steelfist',element:'Metal · Resolve · Order',desc:'Does exactly what it is told. Rewards discipline and punishes sloppiness.',color:'#5b6b82',color2:'#cbd5e1'},
-    flamerage:{name:'Flamerage',element:'Fire · Destruction · Fury',desc:'Responds to emotion before intent. Spectacular in every sense.',color:'#c2331f',color2:'#f87171'}};
+    bubbleseed:{name:'Bubbleseed',element:'Earth · Growth · Joy',desc:'Warm, generous, and emotionally invested in everything it touches. Tends to overshoot.',color:'#2a7a3a',color2:'#4caf64'},
+    steelfist:{name:'Steelfist',element:'Metal · Resolve · Order',desc:'Does exactly what it is told. Rewards discipline and punishes sloppiness.',color:'#6a3aaa',color2:'#9b6fd9'},
+    flamerage:{name:'Flamerage',element:'Fire · Destruction · Fury',desc:'Responds to emotion before intent. Spectacular in every sense.',color:'#aa3a1a',color2:'#e85a38'}};
   var ABK={str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
   function mod(v){return Math.floor(((parseInt(v)||10)-10)/2)}
   function sgn(n){return (n>=0?'+':'-')+Math.abs(n)}
