@@ -1,3 +1,5 @@
+> **HISTORICAL, NOT CURRENT (marked 2026-12-17).** Build spec from August 2026. The Inventory tab has changed since (currency is DM-only, layout moved); the 10-slot reasoning still holds. Do not ask the DM a question based on this file. Check live code, live Supabase data, the map and `canon_decisions` first (CLAUDE.md §1 Start item 8, `node scripts/check-before-asking.mjs`).
+
 # Inventory Tab — Build Spec
 
 Companion to `docs/character-sheet-tabs-build-spec.md` (Your Story / Ability
