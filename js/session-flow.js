@@ -605,7 +605,7 @@
     var svg = document.getElementById('sf-edges');
     svg.setAttribute('width', G.width); svg.setAttribute('height', G.height);
     svg.setAttribute('viewBox', '0 0 ' + G.width + ' ' + G.height);
-    var defs = '<defs>' + ['main', 'branch', 'jump', 'optional', 'side'].map(function (s) {
+    var defs = '<defs>' + ['main', 'branch', 'jump', 'optional', 'side', 'lit'].map(function (s) {
       return '<marker id="sf-arrow-' + s + '" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sf-arrowhead sf-arrowhead--' + s + '"/></marker>';
     }).join('') + '</defs>';
     var paths = G.edges.map(function (e) {
@@ -769,12 +769,17 @@
     dont_blow_this: 'Don\u2019t blow this', combat_outcomes: 'Combat outcome', player_decision: 'Decision', loot_shop: 'Loot'
   };
   var OPEN = null;
+  function setLit(p, on) {
+    p.classList.toggle('is-lit', on);
+    var st = (p.getAttribute('class').match(/sf-edge--(\w+)/) || [])[1];
+    p.setAttribute('marker-end', 'url(#sf-arrow-' + (on ? 'lit' : st) + ')');
+  }
   function openDrawer(key) {
     var n = G.byKey[key]; if (!n) return;
     OPEN = key;
     G.nodes.forEach(function (x) { if (x.el) x.el.classList.toggle('is-open', x.key === key); });
-    document.querySelectorAll('.sf-edge').forEach(function (p) {
-      p.classList.toggle('is-lit', p.getAttribute('data-from') === key || p.getAttribute('data-to') === key);
+    document.querySelectorAll('#sf-edges .sf-edge').forEach(function (p) {
+      setLit(p, p.getAttribute('data-from') === key || p.getAttribute('data-to') === key);
     });
     var k = effectiveKinds(n), m = D.marks[key] || {}, saved = m.marks || {};
     var info = n.info || { featured: [], links: [], quests: [], checks: [], outline: [] };
@@ -862,7 +867,7 @@
   function closeDrawer() {
     OPEN = null; document.getElementById('sf-drawer').hidden = true;
     G && G.nodes.forEach(function (x) { if (x.el) x.el.classList.remove('is-open'); });
-    document.querySelectorAll('.sf-edge.is-lit').forEach(function (p) { p.classList.remove('is-lit'); });
+    document.querySelectorAll('#sf-edges .sf-edge.is-lit').forEach(function (p) { setLit(p, false); });
   }
 
   function persist(n) {
