@@ -18493,20 +18493,18 @@ var SCC_CR_XP = {
   21:33000, 22:41000, 23:50000, 24:62000, 30:155000
 };
 
-function sccEncounterMultiplier(count) {
-  if (count <= 1)  return 1;
-  if (count === 2) return 1.5;
-  if (count <= 6)  return 2;
-  if (count <= 10) return 2.5;
-  if (count <= 14) return 3;
-  return 4;
-}
-
-var SCC_XP_THRESHOLDS = {
-  1:[25,50,75,100], 2:[50,100,150,200], 3:[75,150,225,400],
-  4:[125,250,375,500], 5:[250,500,750,1100], 6:[300,600,900,1400],
-  7:[350,750,1100,1700], 8:[450,900,1400,2100], 9:[550,1100,1600,2400],
-  10:[600,1200,1900,2800]
+// 2024 DMG "XP Budget per Character" (Low, Moderate, High), levels 1-20.
+// The 2024 rules dropped the 2014 encounter multiplier for monster count:
+// an encounter's difficulty is just the monsters' summed XP against the sum
+// of each PC's own budget. DM decision 2026-12-17 (requests ace0f368).
+var SCC_XP_BUDGET_2024 = {
+  1:[50,75,100],        2:[100,150,200],      3:[150,225,400],
+  4:[250,375,500],      5:[500,750,1100],     6:[600,1000,1400],
+  7:[750,1300,1700],    8:[1000,1700,2100],   9:[1300,2000,2600],
+  10:[1600,2300,3100],  11:[1900,2900,4100],  12:[2200,3700,4700],
+  13:[2600,4200,5400],  14:[2900,4900,6200],  15:[3300,5400,7800],
+  16:[3800,6100,9800],  17:[4500,7200,11700], 18:[5000,8700,14200],
+  19:[5500,10700,17200],20:[6400,13200,22000]
 };
 
 // ── Player data (Session tab) ───────────────────────────────────────
@@ -28327,21 +28325,24 @@ function sccRemoveCombatant(idx) {
 // way and can never quietly disagree. `enemies` is an array of {cr, qty} --
 // qty defaults to 1 for callers (older saved rows) that don't carry it.
 function sccComputeDifficultyForEnemies(enemies) {
-  var levels = SCC_PLAYERS.map(function(p) { return p.level || 1; });
-  var avgLevel = levels.length ? Math.round(levels.reduce(function(a,b){return a+b;},0) / levels.length) : 1;
-  var thresholds = SCC_XP_THRESHOLDS[Math.min(avgLevel, 10)] || SCC_XP_THRESHOLDS[1];
-  if (!enemies.length) return { diff: '—', cls: '' };
-  var totalCount = enemies.reduce(function(s, c) { return s + (c.qty || 1); }, 0);
-  var rawXP = enemies.reduce(function(sum, c) {
+  if (!enemies.length) return { diff: '\u2014', cls: '' };
+  // Party budget = each PC's own 2024 budget at their own level, summed
+  // (a party of 3 is used when the roster has not loaded yet).
+  var levels = SCC_PLAYERS.length ? SCC_PLAYERS.map(function(p) { return p.level || 1; }) : [1, 1, 1];
+  var budget = [0, 0, 0];
+  levels.forEach(function(lv) {
+    var row = SCC_XP_BUDGET_2024[Math.max(1, Math.min(20, lv))];
+    budget[0] += row[0]; budget[1] += row[1]; budget[2] += row[2];
+  });
+  var totalXP = enemies.reduce(function(sum, c) {
     var cr = parseFloat(c.cr); var xp = SCC_CR_XP[cr] || 0; return sum + xp * (c.qty || 1);
   }, 0);
-  var adjXP = Math.round(rawXP * sccEncounterMultiplier(totalCount));
-  var partySize = SCC_PLAYERS.length || 3;
-  if      (adjXP < thresholds[0] * partySize) return { diff: 'Trivial',  cls: 'low' };
-  else if (adjXP < thresholds[1] * partySize) return { diff: 'Low',      cls: 'low' };
-  else if (adjXP < thresholds[2] * partySize) return { diff: 'Moderate', cls: 'moderate' };
-  else if (adjXP < thresholds[3] * partySize) return { diff: 'High',     cls: 'high' };
-  else                                          return { diff: 'Deadly',  cls: 'deadly' };
+  // Each budget is the most XP an encounter of that difficulty may spend;
+  // anything past the High budget reads as Deadly.
+  if      (totalXP <= budget[0]) return { diff: 'Low',      cls: 'low' };
+  else if (totalXP <= budget[1]) return { diff: 'Moderate', cls: 'moderate' };
+  else if (totalXP <= budget[2]) return { diff: 'High',     cls: 'high' };
+  else                           return { diff: 'Deadly',   cls: 'deadly' };
 }
 
 function sccUpdateDifficulty() {

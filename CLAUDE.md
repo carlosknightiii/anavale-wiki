@@ -2,6 +2,8 @@
 *Auto-loaded by Claude Code at session start. Last updated: Aug 25 2026 (Decision Log split by subsystem — see §13 for the new file map).*
 *As of Aug 25 2026, the Decision Log is split across per-subsystem files in `docs/` (Field Guide, Combat, Character Sheet, Spell System, General) instead of living entirely in this file — this file itself now holds only the universal sections (1–12) plus a short index (§13) pointing to each. If you're looking for a specific subsystem's history, go straight to §13, not the old single-log habit.*
 
+**Where to look for what:** `docs/source-map.md` says which source is authoritative for each kind of fact (Supabase `canon_decisions` first for any DM decision) and which docs are stale. Read it before trusting any doc in this repo or `anavale-dm-docs`.
+
 **Tool roles:**
 - **Claude Code** — all file edits, git operations, debugging
 - **Claude Chat** — planning, strategy, review
