@@ -81,7 +81,9 @@
   /* ── gate ─────────────────────────────────────────────────── */
   function isLocal(h) { return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'; }
   function boot() {
-    if (location.hostname !== LIVE_HOST) {
+    var embedded = new URLSearchParams(location.search).get('embed') === '1';
+    if (embedded) document.body.classList.add('is-embed');
+    if (location.hostname !== LIVE_HOST && !embedded) {
       var b = document.getElementById('sf-env-banner');
       b.textContent = '\u26A0 LOCAL DEV BUILD \u2014 NOT LIVE \u2014 ' + (location.host || 'local file');
       b.hidden = false;
