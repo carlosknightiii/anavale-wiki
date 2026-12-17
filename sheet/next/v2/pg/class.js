@@ -37,6 +37,26 @@
       var pv=function(n){return (((sh.class_choices||{}).weapon_masteries)||[])[n-1]||(n==1?'longbow':'shortsword')};var pick=function(n){return '<div class="c7-pick"><div class="row"><span class="ico"><sc-if value="{{img'+n+'}}" hint-placeholder-val="{{ true }}"><img src="{{img'+n+'}}" alt=""></sc-if><sc-if value="{{noImg'+n+'}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/></svg></sc-if></span><select class="c7-sel" onChange="{{on'+n+'}}" aria-label="Weapon mastery pick '+n+'" value="{{w'+n+'}}">'+allOpts.replace('value="'+pv(n)+'"','value="'+pv(n)+'" selected')+'</select></div><div class="c7-eff"><b>{{m'+n+'}}</b>: {{e'+n+'}}</div></div>'};
       choices='<div class="f6-col c7-c3"><span class="c7-h2">Your class choices</span><div class="f6-card" style="--c: #4ade80"><div class="f6-top"><img src="'+art+'" alt=""><div><b>Weapon Mastery</b><br><span class="f6-tag">YOUR 2 PICKS</span></div></div><p class="f6-txt">Pick 2 kinds of weapon. When you attack with one, you also get its mastery effect. After a Long Rest you can swap either pick.</p><div class="c7-picks">'+pick(1)+pick(2)+'</div><dl class="f6-facts"><dt>Other weapons</dt><dd>You still fight with any weapon you are proficient with and add your proficiency. You just get no mastery effect with it.</dd></dl><div class="f6-note">After a Long Rest, change either pick above. It saves right away, and your attacks use the new mastery from then on.</div></div></div>';
     }
+    // Druid Wild Shape forms and Warlock Book of Shadows picks (class_choices, set with the DM)
+    var cc0=sh.class_choices||{},extra='',spByName={};
+    (D.spells||[]).forEach(function(s){spByName[String(s.name).toLowerCase()]=s});
+    var chip=function(n,img){return '<span class="c7-chip">'+(img?'<img src="'+esc(img)+'" alt="">':'')+esc(n)+'</span>'};
+    var spChips=function(a){return a.map(function(n){var s=spByName[String(n).toLowerCase()];return chip(n,s&&s.image)}).join('')};
+    if(ch.class_id==='druid'){
+      var wf=Array.isArray(cc0.wild_shape_forms)?cc0.wild_shape_forms:[],wcr=lv>=8?'1':(lv>=4?'1/2':'1/4'),wkn=lv>=8?8:(lv>=4?6:4);
+      if(lv>=2||wf.length)extra+='<div class="f6-card" style="--c: #4ade80"><div class="f6-top"><img src="'+art+'" alt=""><div><b>Wild Shape forms</b><br><span class="f6-tag">'+wf.length+' OF '+wkn+' KNOWN</span></div></div><p class="f6-txt">The beasts you can turn into. You can swap one form after each Long Rest.</p><div class="c7-chips">'+(wf.length?wf.map(function(n){return chip(n)}).join(''):'<span class="f6-txt">Not chosen yet. Pick your forms with your DM.</span>')+'</div><dl class="f6-facts"><dt>Max CR</dt><dd>'+wcr+(lv<8?', no fly speed':'')+'</dd><dt>Lasts</dt><dd>'+Math.floor(lv/2)+' hour'+(Math.floor(lv/2)===1?'':'s')+' or until you end it</dd></dl></div>';
+    }
+    if(ch.class_id==='warlock'&&(Array.isArray(cc0.invocations)&&cc0.invocations.indexOf('Pact of the Tome')>=0||cc0.tome_cantrips||cc0.tome_rituals)){
+      var tc=Array.isArray(cc0.tome_cantrips)?cc0.tome_cantrips:[],tr=Array.isArray(cc0.tome_rituals)?cc0.tome_rituals:[];
+      extra+='<div class="f6-card" style="--c: #4ade80"><div class="f6-top"><img src="'+art+'" alt=""><div><b>Book of Shadows</b><br><span class="f6-tag">PACT OF THE TOME</span></div></div><p class="f6-txt">These spells live in your book. They are always prepared and count as warlock spells for you.</p>'
+       +'<span class="c7-sub">Cantrips</span><div class="c7-chips">'+(tc.length?spChips(tc):'<span class="f6-txt">Not chosen yet (pick 3 with your DM)</span>')+'</div>'
+       +'<span class="c7-sub">Rituals</span><div class="c7-chips">'+(tr.length?spChips(tr):'<span class="f6-txt">Not chosen yet (pick 2 level 1 rituals with your DM)</span>')+'</div>'
+       +'<dl class="f6-facts"><dt>Casting</dt><dd>Rituals only (10 extra minutes, no slot)</dd>'+(cc0.familiar_form?'<dt>Familiar</dt><dd>'+esc(cc0.familiar_form)+' (Pact of the Chain)</dd>':'')+'</dl></div>';
+    }
+    if(extra){
+      if(choices)choices=choices.replace(/<\/div>$/,extra+'</div>');
+      else choices='<div class="f6-col c7-c3"><span class="c7-h2">Your class choices</span>'+extra+'</div>';
+    }
     // path
     var byLv={};fs.forEach(function(f){(byLv[f.lv]=byLv[f.lv]||[]).push(f)});
     var path='';
