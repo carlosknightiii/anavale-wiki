@@ -608,10 +608,12 @@
     var defs = '<defs>' + ['main', 'branch', 'jump', 'optional', 'side', 'lit'].map(function (s) {
       return '<marker id="sf-arrow-' + s + '" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sf-arrowhead sf-arrowhead--' + s + '"/></marker>';
     }).join('') + '</defs>';
+    var inN = {}, inI = {}, jN = 0;
+    G.edges.forEach(function (e) { if (e.style !== 'side') inN[e.to] = (inN[e.to] || 0) + 1; });
     var paths = G.edges.map(function (e) {
       var a = G.byKey[e.from], b = G.byKey[e.to];
       if (!a || !b || a.x == null || b.x == null) return '';
-      var x1, y1, x2, y2, d;
+      var x1, y1, x2, y2, d, jc = -1;
       function poly(pts) { return 'M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join(' L'); }
       if (e.style === 'side') {
         var right = b.x > a.x + a.w / 2;
@@ -629,16 +631,19 @@
         var xr = Math.max(a.x + a.w, b.x + b.w) + 40;
         d = poly([[x1, y1], [xr, y1], [xr, y2], [x2, y2]]);
       } else {
-        x1 = a.x + a.w / 2; y1 = a.y + a.h; x2 = b.x + b.w / 2; y2 = b.y - 4;
+        x1 = a.x + a.w / 2; y1 = a.y + a.h; y2 = b.y - 4;
+        var ix = inI[e.to] = (inI[e.to] || 0) + 1, nIn = inN[e.to] || 1;
+        x2 = nIn > 1 ? b.x + Math.min(b.w - 20, 60 + (ix - 1) * Math.max(18, (b.w - 120) / Math.max(nIn - 1, 1))) : b.x + b.w / 2;
+        jc = e.style === 'jump' ? (jN++ % 5) : -1;
         if (e.style === 'jump' && y2 - y1 > 420) {
-          var side = x2 >= x1 ? 1 : -1, outer = (side > 0 ? Math.max(a.x + a.w, b.x + b.w) : Math.min(a.x, b.x)) + side * 50;
+          var side = x2 >= x1 ? 1 : -1, outer = (side > 0 ? Math.max(a.x + a.w, b.x + b.w) : Math.min(a.x, b.x)) + side * (50 + jc * 22);
           d = poly([[x1, y1], [x1, y1 + 30], [outer, y1 + 30], [outer, y2 - 30], [x2, y2 - 30], [x2, y2]]);
         } else {
-          var ym = Math.round(y1 + (y2 - y1) / 2);
+          var ym = Math.round(y1 + (y2 - y1) / 2) + (jc >= 0 ? (jc - 2) * 14 : 0);
           d = x1 === x2 ? poly([[x1, y1], [x2, y2]]) : poly([[x1, y1], [x1, ym], [x2, ym], [x2, y2]]);
         }
       }
-      return '<path class="sf-edge sf-edge--' + e.style + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '" d="' + d + '" marker-end="url(#sf-arrow-' + e.style + ')"/>';
+      return '<path class="sf-edge sf-edge--' + e.style + (jc >= 0 ? ' sf-jc' + jc : '') + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '" d="' + d + '" marker-end="url(#sf-arrow-' + e.style + ')"/>';
     }).join('');
     svg.innerHTML = defs + paths;
     applyHilite();
