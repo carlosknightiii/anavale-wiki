@@ -606,7 +606,7 @@
     svg.setAttribute('width', G.width); svg.setAttribute('height', G.height);
     svg.setAttribute('viewBox', '0 0 ' + G.width + ' ' + G.height);
     var defs = '<defs>' + ['main', 'branch', 'jump', 'optional', 'side'].map(function (s) {
-      return '<marker id="sf-arrow-' + s + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sf-arrowhead sf-arrowhead--' + s + '"/></marker>';
+      return '<marker id="sf-arrow-' + s + '" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sf-arrowhead sf-arrowhead--' + s + '"/></marker>';
     }).join('') + '</defs>';
     var paths = G.edges.map(function (e) {
       var a = G.byKey[e.from], b = G.byKey[e.to];
@@ -617,8 +617,13 @@
         var right = b.x > a.x + a.w / 2;
         x1 = right ? a.x + a.w : a.x; y1 = a.y + Math.min(a.h / 2, 60);
         x2 = right ? b.x : b.x + b.w; y2 = b.y + Math.min(b.h / 2, 40);
-        var mx = (x1 + x2) / 2;
-        d = poly([[x1, y1], [mx, y1], [mx, y2], [x2, y2]]);
+        var xv = right ? x2 - 36 : x2 + 36;
+        if (right ? x1 <= xv : x1 >= xv) {
+          d = poly([[x1, y1], [xv, y1], [xv, y2], [x2, y2]]);
+        } else {
+          var bx = a.x + a.w / 2;
+          d = poly([[bx, a.y + a.h], [bx, y2], [x2, y2]]);
+        }
       } else if (b.y <= a.y + 4) {
         x1 = a.x + a.w; y1 = a.y + 40; x2 = b.x + b.w; y2 = b.y + 40;
         var xr = Math.max(a.x + a.w, b.x + b.w) + 40;
