@@ -831,11 +831,6 @@
         return '<div class="sf-person">' + (avatar({ type: p.e.type, id: p.e.id }, 36) || '') + '<span>' + esc(p.e.name) + '</span></div>';
       }).join('') + '</div></div>';
     }
-    if (info.outline && info.outline.length && n.type !== 'start') {
-      h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">In the Field Guide</div><ul class="sf-list sf-outline">' + info.outline.map(function (o) {
-        return '<li><span class="sf-cat sf-cat--' + esc(o.cat) + '">' + esc(CAT_LABEL[o.cat] || o.cat) + '</span>' + esc(o.label) + '</li>';
-      }).join('') + '</ul></div>';
-    }
     h += '<a class="sf-btn sf-btn-gold sf-open-fg" href="dm.html" target="_blank" rel="opener">Open the Field Guide</a>';
     document.getElementById('sf-drawer-body').innerHTML = h;
     var dr = document.getElementById('sf-drawer'); dr.hidden = false;
