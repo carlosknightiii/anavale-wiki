@@ -11,7 +11,7 @@
     return (D.spells||[]).map(function(s){var ct=String(s.casting_time||'Action'),i=ct.indexOf(','),c1=i>=0?ct.slice(0,i):ct,c2=i>=0?ct.slice(i+1).trim():'';
       var low=c1.toLowerCase(),cc=low.indexOf('bonus')===0?'#60a5fa':low.indexOf('reaction')===0?'#c084fc':low.indexOf('action')===0?'#f0b429':'#dde1ec';
       var comp=Array.isArray(s.components)?s.components.join(', '):String(s.components||'');
-      return {id:s.id,name:s.name,level:s.level||0,school:s.school||'',cast:ct,range:String(s.range||''),comp:comp,dur:String(s.duration||''),desc:String(s.spell_desc||s.description||''),always:always.indexOf(s.id)>=0,img:'',sc:'#dde1ec',cast1:c1,cast2:c2,cc:cc,letter:String(s.name||'?').charAt(0).toUpperCase(),conc:!!s.concentration,ritual:!!s.ritual}});
+      return {id:s.id,name:s.name,level:s.level||0,school:s.school||'',cast:ct,range:String(s.range||''),comp:comp,dur:String(s.duration||''),desc:String(s.spell_desc||s.description||''),always:always.indexOf(s.id)>=0,img:s.image||'',sc:'#dde1ec',cast1:c1,cast2:c2,cc:cc,letter:String(s.name||'?').charAt(0).toUpperCase(),conc:!!s.concentration,ritual:!!s.ritual}});
   }
   window.R6page.spells=function(raw,M,D){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,sc=ch.ability_scores||{},pb=M.pb;

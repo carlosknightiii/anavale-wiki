@@ -76,7 +76,7 @@
       var isHm=s.id==='hunter-s-mark';
       var sub=heal?dice+(amod?dm(amod).replace(/ /g,''):'')+' HP':svm?'DC '+sdc+' '+svm[1].slice(0,3).toUpperCase():dice?dice+(dt?' '+dt.toLowerCase():''):String(s.range||'').toLowerCase().replace(/feet/,'ft');
       if(isHm)sub=DATA.fe?'+1d6, '+(DATA.fe.max-DATA.fe.spent)+' free':'+1d6';
-      entries.push({k:'s'+i,slot:slot,grp:'magic',kind:(slot==='a'?'ACTION':slot==='b'?'BONUS ACTION':'REACTION')+' · '+(lvl?'SPELL':'CANTRIP'),color:KC[slot],name:s.name,art:ART[s.id]||'',rows:rows,facts:facts,spell:1,lvl:lvl,sight:slot!=='a'||isHm||(slot==='r'),hm:isHm?1:0,sub:sub,
+      entries.push({k:'s'+i,slot:slot,grp:'magic',kind:(slot==='a'?'ACTION':slot==='b'?'BONUS ACTION':'REACTION')+' · '+(lvl?'SPELL':'CANTRIP'),color:KC[slot],name:s.name,art:ART[s.id]||'',img:ART[s.id]?'':(s.image||''),rows:rows,facts:facts,spell:1,lvl:lvl,sight:slot!=='a'||isHm||(slot==='r'),hm:isHm?1:0,sub:sub,
         tip:'<b>'+esc(s.name)+'</b> · '+(slot==='a'?'Action':slot==='b'?'Bonus action':'Reaction')+(lvl?' · Level '+lvl+' spell':' · Cantrip')+'<br>'+esc(d.length>220?d.slice(0,217)+'...':d)+(lvl&&!isHm?'<br><span style="color:#9aa5c2">Needs a spell slot.</span>':'')+(isHm&&DATA.fe?'<br><span style="color:#9aa5c2">'+DATA.fe.max+' free casts per long rest.</span>':''),cta:isHm?'Mark a target':''});
       if(isHm)DATA.hm='s'+i;
     });
