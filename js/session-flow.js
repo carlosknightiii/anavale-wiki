@@ -454,6 +454,15 @@
     return out.length ? '<div class="sf-badges">' + out.join('') + '</div>' : '';
   }
 
+  /* Short, scannable version of a recap: its sentences as brief bullets. */
+  function bullets(text, max, each) {
+    var parts = plain(text).split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map(function (x) { return x.trim(); }).filter(Boolean);
+    return parts.slice(0, max).map(function (x) { return clip(x.replace(/\.$/, ''), each); });
+  }
+  function recapOf(n) {
+    var here = n.here || {}, prev = n.prev;
+    return here.opening_recap_dm_notes || (prev && prev.session_summary) || '';
+  }
   function nodeHtml(n) {
     var k = effectiveKinds(n);
     var classes = ['sf-node', 'sf-node--' + n.type];
@@ -474,8 +483,7 @@
         '<div><div class="sf-eyebrow sf-eyebrow--ink">' + (prev ? 'End of Session ' + prev.session_number : 'Start of the campaign') + '</div>' +
         '<div class="sf-start-title">Where they left off</div></div>' +
         (loc ? '<div class="sf-start-loc">' + (loc.img ? '<img src="' + esc(loc.img) + '" alt="">' : '') + '<span>' + esc(loc.name) + '</span></div>' : '') + '</div>' +
-        '<p class="sf-start-text">' + esc(clip(plain(recap), 420)) + '</p>' +
-        (prev && prev.player_decisions ? '<div class="sf-start-sub">Last time they chose</div><p class="sf-start-text sf-start-text--sm">' + esc(clip(plain(prev.player_decisions), 300)) + '</p>' : '') +
+        '<ul class="sf-start-list">' + bullets(recap, 5, 80).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
         '</div>' +
         '<div class="sf-start-foot">' +
         (party ? '<div class="sf-start-party">' + party + '</div>' : '') +
@@ -778,10 +786,12 @@
     }
     if (n.type === 'start') {
       var prev = n.prev, here = n.here || {};
-      if (here.opening_recap_dm_notes) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">DM recap for this session</div><p>' + esc(plain(here.opening_recap_dm_notes)) + '</p></div>';
-      if (prev && prev.session_summary) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Session ' + prev.session_number + ' summary</div><p>' + esc(plain(prev.session_summary)) + '</p></div>';
-      if (prev && prev.player_decisions) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Decisions they made</div><p>' + esc(plain(prev.player_decisions)) + '</p></div>';
-      if (prev && prev.loose_threads) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Loose threads</div><p>' + esc(plain(prev.loose_threads)) + '</p></div>';
+      h += '<ul class="sf-start-list sf-start-list--drawer">' + bullets(recapOf(n), 6, 140).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
+      var more = [];
+      if (prev && prev.session_summary) more.push('<div class="sf-eyebrow">Session ' + prev.session_number + ' summary</div><p>' + esc(plain(prev.session_summary)) + '</p>');
+      if (prev && prev.player_decisions) more.push('<div class="sf-eyebrow">Decisions they made</div><p>' + esc(plain(prev.player_decisions)) + '</p>');
+      if (prev && prev.loose_threads) more.push('<div class="sf-eyebrow">Loose threads</div><p>' + esc(plain(prev.loose_threads)) + '</p>');
+      if (more.length) h += '<details class="sf-more-details"><summary>Full Session ' + (prev ? prev.session_number : '') + ' notes</summary>' + more.join('') + '</details>';
     }
     if (n.decision) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Logged decision</div><p>' + esc(n.decision.label || n.title) + '</p></div>';
     if (n.duration) h += '<p class="sf-muted">' + esc(n.duration) + '</p>';
@@ -791,7 +801,7 @@
     if (n.type === 'ending' && n.blocks && n.blocks[0]) h += '<div class="sf-drawer-sec"><p>' + esc(plain(n.blocks[0].html)) + '</p></div>';
     if (n.type === 'option' && n.blocks.length) {
       var dm = n.blocks.filter(function (b) { return b.category === 'dm_only' && b.html; }).map(function (b) { return plain(b.html); }).join(' ');
-      if (dm) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">What happens</div><p>' + esc(clip(dm, 700)) + '</p></div>';
+      if (dm) h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">What happens</div><p>' + esc(clip(dm, 280)) + '</p></div>';
     }
     if (info.quests && info.quests.length) {
       h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Questlines</div>' + info.quests.map(function (q) {
