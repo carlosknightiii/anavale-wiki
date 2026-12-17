@@ -776,8 +776,8 @@
     var h = '<div class="sf-eyebrow">' + esc({ start: 'Top of the session', section: n.detour ? 'Optional detour' : 'Scene', choice: 'The table decides', option: n.isEnding ? 'Possible ending' : 'Option', event: 'Only if this happens', ending: 'Ending' }[n.type] || '') + '</div>' +
       '<h2 class="sf-drawer-title">' + esc(n.title) + '</h2>';
     if (n.type !== 'start') {
-      h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Mark this moment</div><div class="sf-marks">' +
-        KIND_ORDER.map(function (kind) {
+      h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Prep marks</div><div class="sf-marks">' +
+        KIND_ORDER.filter(function (kind) { return kind === 'irrev'; }).map(function (kind) {
           var isAuto = !Object.prototype.hasOwnProperty.call(saved, kind);
           return '<label class="sf-mark sf-mark--' + KINDS[kind].cls + '"><input type="checkbox" data-kind="' + kind + '"' + (k[kind] ? ' checked' : '') + '>' +
             kindBadge(kind, true) + '<span>' + esc(KINDS[kind].label) + '</span><em>' + (isAuto ? 'auto' : 'you set') + '</em></label>';
