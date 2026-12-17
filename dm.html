@@ -1312,7 +1312,6 @@ if (dmIsLocalHost(location.hostname)) {
       </div>
       <nav class="dm-shell-sitenav">
         <a class="dm-shell-sitelink active" href="dm.html">DM Manager</a>
-        <a class="dm-shell-sitelink" href="session-flow.html" target="_blank" rel="opener">Session Flow</a>
         <a class="dm-shell-sitelink" href="index.html">Wiki</a>
       </nav>
     </div>
@@ -3316,6 +3315,7 @@ if (dmIsLocalHost(location.hostname)) {
                  (see the file-level comment above #form-session) as the
                  first tab -- hidden in audit mode via .scc-tab-btn--setup. -->
             <button class="scc-tab-btn scc-tab-btn--setup" data-scc="setup" onclick="sccSwitchPanel('setup')">Setup</button>
+            <button class="scc-tab-btn scc-tab-btn--flow" data-scc="flow" onclick="sccSwitchPanel('flow')">Flow Chart</button>
             <button class="scc-tab-btn active" data-scc="live" onclick="sccSwitchPanel('live')">Live Session</button>
             <button class="scc-tab-btn"        data-scc="combat"    onclick="sccSwitchPanel('combat')">Combat</button>
             <button class="scc-tab-btn"        data-scc="notes"     onclick="sccSwitchPanel('notes')">Notes</button>
@@ -3731,6 +3731,19 @@ if (dmIsLocalHost(location.hostname)) {
              drawer of section buttons, each opening a shared popup instead
              of expanding inline -- see the SIDEBAR block just below and its
              matching CSS comment for how/why. -->
+        <!-- ══ PANEL: FLOW CHART ══════════════ -->
+        <!-- Session prep flow chart (session-flow.html), embedded so it sits
+             right next to Setup and Live Session. Same origin, so the DM
+             seal (sessionStorage dm_auth) carries over with no second
+             password. The iframe loads only when this tab opens, for the
+             session being viewed. -->
+        <div class="scc-panel" id="scc-panel-flow">
+          <div class="scc-flow-bar">
+            <span class="scc-flow-hint">Birds-eye view of where this session can go. Drag to move, scroll or pinch to zoom, click a card for details.</span>
+            <a class="scc-gold-btn-sm" id="scc-flow-fullscreen" href="session-flow.html" target="_blank" rel="opener">Open full screen</a>
+          </div>
+          <iframe class="scc-flow-frame" id="scc-flow-frame" title="Session flow chart" loading="lazy"></iframe>
+        </div>
         <div class="scc-panel active" id="scc-panel-live">
           <div class="scc-panel-inner scc-live-strip-wrap">
             <!-- ── SIDEBAR: collapsed-by-default rail + drawer ───────────
@@ -5668,6 +5681,10 @@ button.qd-person:hover { border-color: var(--blue-100); }
   min-height: 0;
 }
 .scc-panel.active { display: block; }
+.scc-flow-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 0.5rem; }
+.scc-flow-hint { color: var(--text-muted); font-size: 0.8rem; }
+.scc-flow-frame { width: 100%; height: calc(100vh - 230px); min-height: 560px; border: 1px solid var(--border-gold); border-radius: 12px; background: var(--surface-0); display: block; }
+.scc-audit-mode .scc-tab-btn--flow { display: inline-block; }
 /* Was flush against the left edge with no margin -- on a wide monitor, the
    1100px cap left every SCC panel (NPCs/Locations/Quests/Combat/Notes/Live
    Session, all share this class) with a large dead black area on the right,
@@ -19267,6 +19284,16 @@ function sccSwitchPanel(name) {
     p.classList.toggle('active', p.id === 'scc-panel-' + name);
   });
   if (name === 'live') { sccRenderLivePanel(); }
+  if (name === 'flow') {
+    // Loads for whichever session is actually being viewed (live or audit),
+    // reloaded each time so it always reflects the current Field Guide.
+    var flowSession = sccResolveViewedSession();
+    var flowQs = flowSession ? '&session=' + encodeURIComponent(flowSession.session_number) : '';
+    var flowFrame = document.getElementById('scc-flow-frame');
+    var flowFull = document.getElementById('scc-flow-fullscreen');
+    if (flowFull) flowFull.href = 'session-flow.html' + (flowSession ? '?session=' + encodeURIComponent(flowSession.session_number) : '');
+    if (flowFrame) flowFrame.src = 'session-flow.html?embed=1' + flowQs;
+  }
   if (name === 'notes') {
     // A no-arg call here defaults to SCC_SESSION.session_number, which never
     // repoints away from the live session during audit view (the same fact
