@@ -5,8 +5,10 @@
 // ══════════════════════════════════════════════════════════════════
 
 // hpBase: level 1 is hit die max + CON mod; each later level adds the fixed
-// average (die/2 + 1) + CON mod; Tough adds 2 per level. Rolled HP isn't
-// supported: the table uses the fixed value.
+// average (die/2 + 1) + CON mod; Tough adds 2 per level. Players choose
+// average or roll on the sheet's Level Up page (sheet/next/v2/pg/level.js);
+// a roll's difference from the average is kept in hp_max_modifier and the
+// choice in class_choices.levelups, so this base stays the fixed value.
 function computeHpBase(character, classRow) {
   var scores = (typeof character.ability_scores === 'object' && character.ability_scores) ? character.ability_scores : {};
   var conMod = Math.floor(((parseInt(scores.con) || 10) - 10) / 2);
