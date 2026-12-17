@@ -59,8 +59,7 @@
   }
   function medal(M){
     var g=M.gg;if(!g)return '';
-    var GGI={bubbleseed:1,flamerage:1,steelfist:1};
-    var ic=g.key==='featherflow'?C.ffIcon:GGI[g.key]?'<img src="'+(window.R6ROOT||'')+'assets/icons/icon-'+g.key+'.svg" alt="" width="26" height="26" style="flex: none; filter: brightness(0) invert(1)">':'<span style="font-size:20px;font-weight:700;color:#fff">'+esc(g.name.charAt(0))+'</span>';
+    var ic=window.R6H.ggIcon(g,26,C.ffIcon);
     return '<span class="r5-medal r4-tipwrap" style="background: '+g.color+'">'+ic+'<span class="r4-tip r4-left"><b style="color: '+g.color2+'">'+esc(g.name)+'</b>, your Gigglegloom.<br>'+esc(g.element)+'<br>'+esc(g.desc)+'</span></span>';
   }
   function xpBlock(M){
