@@ -406,8 +406,8 @@
     var q = D.quests[qid]; if (!q) return '';
     var prog = D.progress[qid] || [], done = prog.filter(function (p) { return p.status === 'completed'; }).length;
     var total = Array.isArray(q.beats) ? q.beats.length : prog.length;
-    return '<span class="sf-qchip" title="' + esc(q.name) + '">' + (q.thumbnail ? '<img src="' + esc(absImg(q.thumbnail)) + '" alt="">' : '') +
-      '<span>' + esc(q.name) + (total ? ' <em>' + done + '/' + total + '</em>' : '') + '</span></span>';
+    return '<button type="button" class="sf-qchip" data-quest="' + esc(qid) + '" title="Open quest details: ' + esc(q.name) + '">' + (q.thumbnail ? '<img src="' + esc(absImg(q.thumbnail)) + '" alt="">' : '') +
+      '<span>' + esc(q.name) + (total ? ' <em>' + done + '/' + total + '</em>' : '') + '</span></button>';
   }
   function checkChip(c) {
     var k = SKILL_KEYS[(c.skill.split(/\s+or\s+/i)[0] || '').toLowerCase()];
@@ -612,24 +612,25 @@
       var a = G.byKey[e.from], b = G.byKey[e.to];
       if (!a || !b || a.x == null || b.x == null) return '';
       var x1, y1, x2, y2, d;
+      function poly(pts) { return 'M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join(' L'); }
       if (e.style === 'side') {
         var right = b.x > a.x + a.w / 2;
         x1 = right ? a.x + a.w : a.x; y1 = a.y + Math.min(a.h / 2, 60);
         x2 = right ? b.x : b.x + b.w; y2 = b.y + Math.min(b.h / 2, 40);
-        d = 'M' + x1 + ' ' + y1 + ' C' + (x1 + (right ? 60 : -60)) + ' ' + y1 + ' ' + (x2 + (right ? -60 : 60)) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+        var mx = (x1 + x2) / 2;
+        d = poly([[x1, y1], [mx, y1], [mx, y2], [x2, y2]]);
       } else if (b.y <= a.y + 4) {
-        x1 = a.x + a.w; y1 = a.y + 40; x2 = b.x; y2 = b.y + 40;
-        d = 'M' + x1 + ' ' + y1 + ' C' + (x1 + 90) + ' ' + y1 + ' ' + (x2 - 90) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+        x1 = a.x + a.w; y1 = a.y + 40; x2 = b.x + b.w; y2 = b.y + 40;
+        var xr = Math.max(a.x + a.w, b.x + b.w) + 40;
+        d = poly([[x1, y1], [xr, y1], [xr, y2], [x2, y2]]);
       } else {
         x1 = a.x + a.w / 2; y1 = a.y + a.h; x2 = b.x + b.w / 2; y2 = b.y - 4;
-        var my = (y2 - y1) * 0.5;
         if (e.style === 'jump' && y2 - y1 > 420) {
-          // jumps route down the outside so they do not cut through scenes
           var side = x2 >= x1 ? 1 : -1, outer = (side > 0 ? Math.max(a.x + a.w, b.x + b.w) : Math.min(a.x, b.x)) + side * 50;
-          d = 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + (y1 + 60) + ' ' + outer + ' ' + (y1 + 60) + ' ' + outer + ' ' + (y1 + 140) +
-            ' L' + outer + ' ' + (y2 - 140) + ' C' + outer + ' ' + (y2 - 60) + ' ' + x2 + ' ' + (y2 - 60) + ' ' + x2 + ' ' + y2;
+          d = poly([[x1, y1], [x1, y1 + 30], [outer, y1 + 30], [outer, y2 - 30], [x2, y2 - 30], [x2, y2]]);
         } else {
-          d = 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + (y1 + my) + ' ' + x2 + ' ' + (y2 - my) + ' ' + x2 + ' ' + y2;
+          var ym = Math.round(y1 + (y2 - y1) / 2);
+          d = x1 === x2 ? poly([[x1, y1], [x2, y2]]) : poly([[x1, y1], [x1, ym], [x2, ym], [x2, y2]]);
         }
       }
       return '<path class="sf-edge sf-edge--' + e.style + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '" d="' + d + '" marker-end="url(#sf-arrow-' + e.style + ')"/>';
@@ -805,7 +806,7 @@
     }
     if (info.quests && info.quests.length) {
       h += '<div class="sf-drawer-sec"><div class="sf-eyebrow">Questlines</div>' + info.quests.map(function (q) {
-        return '<a class="sf-drawer-quest" href="dm.html?tab=quests&quest=' + encodeURIComponent(q) + '" target="_blank" rel="opener">' + questChip(q) + '</a>';
+        return '<div class="sf-drawer-quest">' + questChip(q) + '</div>';
       }).join('') + '</div>';
     }
     var encs = (info.combat || []).filter(function (c) { return c.id; }).map(function (c) { return c.id; });
@@ -843,6 +844,20 @@
     });
     var note = document.getElementById('sf-note');
     if (note) note.addEventListener('change', function () { saveNote(n, note.value); });
+  }
+  function openQuest(qid) {
+    var q = D.quests[qid]; if (!q) return;
+    var m = document.getElementById('sf-quest');
+    document.getElementById('sf-quest-title').textContent = q.name;
+    var fr = document.getElementById('sf-quest-frame');
+    var url = 'dm.html?tab=quests&quest=' + encodeURIComponent(qid);
+    document.getElementById('sf-quest-full').href = url;
+    fr.src = url + '&solo=1';
+    m.hidden = false;
+  }
+  function closeQuest() {
+    var m = document.getElementById('sf-quest'); m.hidden = true;
+    document.getElementById('sf-quest-frame').src = 'about:blank';
   }
   function closeDrawer() {
     OPEN = null; document.getElementById('sf-drawer').hidden = true;
@@ -910,6 +925,13 @@
     renderLegend();
     bindPanZoom();
     document.getElementById('sf-drawer-close').onclick = closeDrawer;
+    document.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('[data-quest]');
+      if (c) { e.stopPropagation(); e.preventDefault(); openQuest(c.getAttribute('data-quest')); }
+    }, true);
+    document.getElementById('sf-quest-close').onclick = closeQuest;
+    document.getElementById('sf-quest').addEventListener('click', function (e) { if (e.target === this) closeQuest(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('sf-quest').hidden) closeQuest(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
     loadShared().then(function () {
       var sel = document.getElementById('sf-session');
