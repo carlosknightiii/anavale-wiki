@@ -1,3 +1,5 @@
+> **RENDERER REFERENCE (marked 2026-12-17).** Still the guide to how dm.html draws each block type, but line numbers and the jump-rail section are stale; verify against dm.html and js/fg-category-schema.json. Content-authoring rules live in Supabase `field_guide_content_rules` (query it before writing Field Guide content). Look things up in Supabase first: `select * from anavale_lookup(array['<keyword>'])` (or `node scripts/check-before-asking.mjs <keyword>` in anavale-wiki), then `canon_decisions`. See `anavale-wiki/docs/source-map.md`.
+
 # Field Guide Renderer — Structural Reference
 
 *What the Field Guide document renderer (`dm.html`, Live Session → Field Guide) actually understands, structurally, when it reads a `field_guide_sessions.blocks` array. Written for a content-author working directly in Supabase (or Claude Chat writing on their behalf), not a Code session — but every claim below is cited to a function name + line number in `dm.html` so a future Code session can re-verify or update it, rather than trusting this doc blindly as it ages.*

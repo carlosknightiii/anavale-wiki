@@ -1,3 +1,5 @@
+> **DESIGN HISTORY (marked 2026-12-17).** The nation/calendar data now lives in `nations.extra_data`, `world_concepts` and `campaign_clock`; its clock value and plain-text notes are stale. Look things up in Supabase first: `select * from anavale_lookup(array['<keyword>'])` (or `node scripts/check-before-asking.mjs <keyword>` in anavale-wiki), then `canon_decisions`. See `anavale-wiki/docs/source-map.md`.
+
 # ANV-43 design bundle: Time of Day, Calendar, Kingdoms
 
 DM-approved 2026-10-30. Requests row: fb7e21f8-36bb-41dd-838f-ce7e726e3a3d.

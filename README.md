@@ -1,3 +1,5 @@
+> **HISTORICAL, NOT A SOURCE (marked 2026-12-17).** Describes the old data/*.js wiki. The live wiki reads Supabase; only the Campaign Notes lines still hold. Look things up in Supabase first: `select * from anavale_lookup(array['<keyword>'])` (or `node scripts/check-before-asking.mjs <keyword>` in anavale-wiki), then `canon_decisions`. See `anavale-wiki/docs/source-map.md`.
+
 # Anavale Wiki
 
 Player-facing wiki for the **Anavale** D&D campaign (Pogglewog continent). Built as a single-page application with no build step — open `index.html` directly in a browser or serve via GitHub Pages.

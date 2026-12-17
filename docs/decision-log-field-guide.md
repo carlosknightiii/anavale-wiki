@@ -1,3 +1,5 @@
+> **HISTORY, NOT A SOURCE OF CURRENT FACTS (marked 2026-12-17).** Explains why the Field Guide renderer works as it does. Authoring rules from it now live in Supabase `field_guide_content_rules`. Look things up in Supabase first: `select * from anavale_lookup(array['<keyword>'])` (or `node scripts/check-before-asking.mjs <keyword>` in anavale-wiki), then `canon_decisions`. See `anavale-wiki/docs/source-map.md`.
+
 # Decision Log — Field Guide
 
 *Split out of `CLAUDE.md`'s single Decision Log on 2026-08-25 — see that file's "Decision Log — Split Across Files" index for the full convention. This file holds only entries classified as **Field Guide**; entries genuinely spanning multiple subsystems, or that don't fit one area, live in `decision-log-general.md` instead. Append-only, most recent entry at top — same convention as before the split, unchanged.*
