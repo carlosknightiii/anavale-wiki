@@ -68,19 +68,42 @@ async function sb(table, select, orCols, label) {
   }
 }
 
+// One call to the database lookup (Supabase function anavale_lookup, 2026-12-17,
+// requests c0e7b91e): decisions first, then Field Guide rules, every world
+// entity (whole row, so dm_notes and extra_data count), Field Guide sessions
+// and open requests. Claude Chat can run the same thing in SQL:
+//   select * from anavale_lookup(array['Inkwell']);
+async function lookup() {
+  const label = 'anavale_lookup (decisions, FG rules, entities, Field Guide, open requests)';
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/anavale_lookup`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ terms, max_per_source: 10 }),
+    });
+    if (!r.ok) { console.log(`\n## ${label}: HTTP ${r.status} (could not check, say so in the question)`); return; }
+    const rows = await r.json();
+    console.log(`\n## ${label} (${rows.length} rows)`);
+    rows.forEach(x => console.log(`  [${x.source}] ${x.title} (${x.status || ''}) ${x.ref}\n      ${String(x.snippet || '').slice(0, 220)}`));
+    hits += rows.length;
+    checked.push(label);
+  } catch (e) {
+    console.log(`\n## ${label}: unreachable (${e.message}); check it another way before asking`);
+  }
+}
+
 console.log(`# Check before asking: ${terms.map(t => `"${t}"`).join(', ')}`);
 
 // 1. Live code. Docs are excluded on purpose: they are history, not the current state.
 grepRepo(repoRoot, 'Live code (anavale-wiki, excluding docs/ and *.md)',
   ['*.html', '*.js', '*.mjs', '*.css', '*.json', ':!docs/', ':!data/']);
 
-// 2. Live data.
-await sb('canon_decisions', 'id,topic,kind,status,decision', ['topic', 'decision'], 'canon_decisions (DM decisions, incl. rejected and open)');
-await sb('requests', 'id,title,status', ['title', 'description', 'notes'], 'requests (already built, declined or already asked?)');
+// 2. Live data: the one lookup first, then the checks it does not cover
+//    (finished/declined requests, active_work, map positions).
+await lookup();
+await sb('requests', 'id,title,status', ['title', 'description', 'notes'], 'requests, all statuses (already built, declined or already asked?)');
 await sb('active_work', 'id,item,status', ['item', 'notes'], 'active_work');
 await sb('cities', 'id,name,map_coords,player_facing', ['name', 'id'], 'cities (map_coords = drawn on the map)');
-await sb('pois', 'id,name,player_facing', ['name', 'id'], 'pois');
-await sb('world_characters', 'id,name,player_facing', ['name', 'id'], 'world_characters');
 
 // 3. Map notes and lore files.
 grepRepo(dmDocs, 'anavale-dm-docs (map README is canon for positions; other files may be stale)', ['.']);

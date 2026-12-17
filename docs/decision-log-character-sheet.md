@@ -1,3 +1,5 @@
+> **HISTORY, NOT A SOURCE OF CURRENT FACTS (marked 2026-12-17).** Explains the classic sheet (now `sheet/classic.html`; the live sheet is `sheet/next/v2`). PC levels, gold, gear and open items here are frozen; standing rules from it now live in Supabase `canon_decisions`. Look things up in Supabase first: `select * from anavale_lookup(array['<keyword>'])` (or `node scripts/check-before-asking.mjs <keyword>` in anavale-wiki), then `canon_decisions`. See `anavale-wiki/docs/source-map.md`.
+
 # Decision Log — Character Sheet
 
 *Split out of `CLAUDE.md`'s single Decision Log on 2026-08-25 — see that file's "Decision Log — Split Across Files" index for the full convention. This file holds only entries classified as **Character Sheet**; entries genuinely spanning multiple subsystems, or that don't fit one area, live in `decision-log-general.md` instead. Append-only, most recent entry at top — same convention as before the split, unchanged.*

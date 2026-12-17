@@ -4,6 +4,8 @@ Written 2026-12-17 by the source audit (requests ad6a0ec5). Every stored file wa
 
 ## The rule of thumb
 
+0. **Start with one lookup.** `select * from anavale_lookup(array['<keyword>'])` in Supabase (or `node scripts/check-before-asking.mjs <keyword>`) searches decisions, Field Guide rules, every entity (incl. `dm_notes`, `extra_data`), Field Guide sessions and open requests, decisions first. Added 2026-12-17 (requests c0e7b91e).
+
 1. **Supabase is the current truth.** Files are either rules or history. When a file and the DB disagree about a fact, check `canon_decisions` first, then the entity row, then ask the DM.
 2. **The Inkarnate map is canon for positions.** Pixel positions and scale live in `anavale-dm-docs/maps/README.md` and `cities.map_coords`. The scale itself is still an open DM pick (canon_decisions 5921ff0f).
 3. **Search canon_decisions before writing any lore, story or session content.** Rows whose topic starts with "Open:" are unresolved: never guess past them.
@@ -25,7 +27,7 @@ Written 2026-12-17 by the source audit (requests ad6a0ec5). Every stored file wa
 | Standing build/process rules (git, debugging, tokens, companions, spell policy) | `anavale-wiki/CLAUDE.md` sections 1, 4 to 11 | CLAUDE.md sections 2, 3, 12 (frozen history) |
 | Claude Chat behavior rules | Project Instructions (`/mnt/project-files/instructions-full.md`; draft v56 in `canon-audit/`) | v55 copy in `knowledge/claude/` (identical to instructions-full) |
 | Why a feature works the way it does | `anavale-wiki/docs/decision-log-*.md` (see CLAUDE.md section 13) | Any data count or status in them |
-| Deep world texture not in the DB | `anavale-dm-docs/Anavale_World_Lore.md` (holy days, Duskward, other continents, politics, Mt. Sumsum) | Its positions, distances, languages, creature looks, Grusk symbol |
+| Deep world texture | Supabase: `world_concepts` `governments-and-relations` and `lands-and-seas` (hidden), religion and nation `extra_data.dm_only`, `organizations.duskward`, POI `dm_notes`; World_Lore.md is now history | Its positions, distances, languages, creature looks, Grusk symbol |
 | Caparia's six nations in long form | Supabase `nations` (incl. `extra_data`); `anavale-dm-docs/world/caparia-nations.md` for texture | caparia-nations.md Janiveth capital and Drak archive place |
 | Map positions, travel scale, distances | Inkarnate map, `anavale-dm-docs/maps/README.md`, `cities.map_coords`, canon 85ee81ef / 17ae1c04 / 5921ff0f | Any "N miles" in an entity summary until the scale is picked |
 | Spell types and which spells exist | `spells` table; `Anavale_Spell_Assignments.md` for the type rules and Quick Reference | Its claim to list only 2024 PHB spells |
@@ -55,7 +57,9 @@ Written 2026-12-17 by the source audit (requests ad6a0ec5). Every stored file wa
 - instructions-full/v55: "two fonts only", "42 tables", "cloud sandbox can't reach Supabase".
 - The 2024 PHB spell flags (see canon 14be7d02).
 
-## Rules that live in only one file (a thread reading elsewhere will miss them)
+## Rules that used to live in only one file
+
+Migrated 2026-12-17 (requests c0e7b91e): every rule below is now a `canon_decisions` row (area build / table-rules / process) or a `field_guide_content_rules` row, source "Migrated 2026-12-17". World_Lore.md's unique material (governments and relationships, lands and seas, holy days, the Duskward, Mt. Sumsum, the Brightwall) and the Caparia doc facts were copied into hidden or DM-only database fields the same day. The list is kept for reference.
 
 - CLAUDE.md only: companions are world entries; spells are DM-assigned only; skill proficiency replaces a past +1; local dev skips the DM password gate; Temp HP is a plain badge; starting gold formula.
 - field-guide-render-rules.md only: footer blocks last; a featured h2 named like a scenario group hides that group; unique label per scenario_cards/combat_outcomes; a null block kills the render; renaming a label orphans logged state; scenario_tabs and approach_tracker are retired; scenario_cards inside combat_outcomes is unclickable.
