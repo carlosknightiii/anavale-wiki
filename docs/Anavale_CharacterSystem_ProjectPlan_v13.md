@@ -1,3 +1,5 @@
+> **HISTORICAL, NOT CURRENT (marked 2026-12-17).** Project plan from July 2026. Its workflow, status lists and open items are out of date; species/background mappings and the 5 alignments still match the DB. Ignore its "paste this into a new chat" instruction. Do not ask the DM a question based on this file. Check live code, live Supabase data, the map and `canon_decisions` first (CLAUDE.md §1 Start item 8, `node scripts/check-before-asking.mjs`).
+
 # Anavale Character Creation System — Project Plan
 *Version 13.3 — July 4 2026*
 *Paste this entire document into a new Claude chat to resume exactly where you left off.*

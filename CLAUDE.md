@@ -29,6 +29,7 @@ Notes fields (`active_work.notes`, `requests.notes`, `requests.description`) are
 5. Before starting new work: check `git worktree list` / `git diff --stat main...<other-branch>` for parallel work on the same files, **and** check Section 3 (⚠ Pending / Blocked) for a known blocker already sitting on the same file/area. Flag either before proceeding.
 6. Every new task — including deferred features and future SCC UX edits — gets its own fresh worktree, created when that work actually begins. Never reuse a worktree from a task that's already merged, completed, or removed, even if it's named in old chat history or a handoff doc — always create a new one. Name each worktree for what it's actually doing (e.g. `anavale-wiki-combat-encounters`, not `anavale-wiki-2` or a reused old name), so it's unambiguous from the name alone which task it belongs to.
 7. Log the ask before acting on it. The FIRST action on any new, distinct DM ask is that ask having its `requests` table row — Chat normally creates it and passes its ID in the prompt, in which case Code only UPDATES that row and never inserts a second row for the same ask; Code inserts a row only for a new ask that arose inside the Code session and has none yet. The row must exist — before the content edit or the code prompt that fulfills it, not a follow-up done afterward and not skipped because the ask is small or quick enough to "just do." This applies identically to direct content edits (Supabase writes) and code work — the requests table is not just for things that go to Code. If a message is clearly a refinement of something already logged earlier in the same session (e.g. "no, bigger" right after a change), update that existing row's notes instead of creating a duplicate — but it must still be logged, never left untracked. (Closes a real gap: roughly 25 real content requests from a single session were completed correctly but never logged as their own row, because logging had only ever been tied to work that went to Code.)
+8. **Verify before asking the DM anything (standing rule, 2026-12-17).** Before any question goes to the DM, run `node scripts/check-before-asking.mjs <2-4 short keywords>` and read what it finds: live code (excluding `docs/`), `canon_decisions`, `requests`, `active_work`, `cities.map_coords`/`pois`/`world_characters`, and `anavale-dm-docs`. For any place or distance, also look at the Inkarnate map (`anavale-dm-docs/maps/README.md`, the overlays in project files `maps/`). Then: (a) if live code, live data, the map or an active `canon_decisions` row already answers it, do not ask; act on the answer, or tell the DM what is already there if they asked; (b) if it is still open, ask, and put one "Checked:" line in the question naming what was checked and what it showed; (c) a gap list, spec, handoff, audit finding, decision-log entry or code comment is a claim to verify, never a reason to ask on its own, and when one turns out wrong, fix or mark it historical in the same turn. A question relayed from another thread or an audit gets the same check before it reaches the DM. (Closes a real gap: on 2026-12-17 the DM was asked about level-up HP rolling and Situational attachments, both already built, and where Mirrenport and Bumbleton are, both already on the map, because an audit copied questions from a stale gap list and a stale code comment without checking live state.)
 
 **End (standing requirement — do not wait to be asked):**
 1. Append an entry to the appropriate `docs/decision-log-*.md` file (date, what changed, why) — see §13's index for which file covers which subsystem; genuinely cross-cutting work goes in `decision-log-general.md`.
@@ -56,6 +57,8 @@ Before creating or suggesting any new third-party account, service, or external 
 ---
 
 ## 2. Current Focus
+
+> **Frozen history (marked 2026-12-17).** This section is not kept current. Its open items and "needs DM decision" lists are not questions to ask; check live state first (§1 Start item 8).
 
 *Session Sep 18 2026 (`anavale-wiki-class-clarity` worktree, merged to `main` at `0a3d3d1`, worktree removed same session) — ANV-18: Warlock Pact Magic slots now refill on Short Rest (real bug in `doShortRest()`), Spellcasting Modifier/Save DC/Attack Bonus cards rebuilt as always-visible explanations with an explicit "already includes proficiency" note, Druid Warden shown as passive proficiency in Class details/AC tooltip, and a gold "Class Ability" tag on class-feature spells in Spells Learned. DM approved; confirmed live via CDN poll; 5 `requests` rows moved to `approved-and-pushed`. Full detail in `docs/decision-log-character-sheet.md`'s top entry.*
 
@@ -650,6 +653,8 @@ This is a standing rule, not a one-off decision — a future "is this spell legi
 ---
 
 ## 12. Field Guide Request Tracker (as of Aug 25, 2026)
+
+> **Frozen history (marked 2026-12-17).** This section is not kept current. Its open items and "needs DM decision" lists are not questions to ask; check live state first (§1 Start item 8).
 
 Status taxonomy: Not Started / In Progress / In QA / Approved Pending
 Push / Approved and Pushed / Pushed but Not QA Approved.
