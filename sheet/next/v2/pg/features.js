@@ -47,7 +47,7 @@
     bs+='</div>';
     h+='<div class="f6-cols f6-two">'+sc+bs+'</div>';
     var g=M.gg;
-    if(g){h+='<div class="f6-ff" style="background: '+g.color+'33; border-color: '+g.color+'">'+(g.key==='featherflow'?'<video src="'+H.U('featherflow')+'" autoplay muted loop playsinline aria-hidden="true"></video>':'')+'<div class="sh"></div><span class="ic" style="background: '+g.color+'">'+(g.key==='featherflow'?window.R6C.ffIcon36:'<span style="font-size:28px;font-weight:700;color:#fff">'+esc(g.name.charAt(0))+'</span>')+'</span>'
+    if(g){h+='<div class="f6-ff" style="background: '+g.color+'33; border-color: '+g.color+'">'+H.ggVideo(g)+'<div class="sh"></div><span class="ic" style="background: '+g.color+'">'+H.ggIcon(g,36,window.R6C.ffIcon36)+'</span>'
       +'<div class="f6-ffmain"><span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; color: #bcd9f5">YOUR GIGGLEGLOOM</span><span class="r4-h" style="font-size: 32px; color: #ffffff">'+esc(g.name)+'</span><span style="font-size: 15px; font-weight: 700; color: #bcd9f5">'+esc(g.element)+'</span><p>'+esc(g.desc)+'</p></div>'
       +'<div class="f6-ffside"><span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; color: #bcd9f5">AS A '+esc(cn.toUpperCase())+'</span><p>'+esc((window.R6CLASS||{})[ch.class_id]||'')+'</p>'+(ch.gigglegloom_relationship?'<p class="q">'+esc(ch.gigglegloom_relationship)+'</p>':'')+'</div></div>'}
     return H.body(raw,h,0);

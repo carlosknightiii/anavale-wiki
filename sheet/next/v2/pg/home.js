@@ -3,7 +3,7 @@
   window.R6page=window.R6page||{};
   function cap(s){return String(s||'').replace(/-/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()})}
   function row(l,v){return '<div style="display: flex; gap: 8px; font-size: 13px; line-height: 1.4"><span style="flex: none; width: 92px; color: '+MUT+'">'+l+'</span><span style="color: #e8e8f0">'+v+'</span></div>'}
-  function avatar(url,name,sz){return url?'<img src="'+esc(url)+'" alt="'+esc(name)+'">':'<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#1e2a4a;color:#fff;font-weight:700;font-size:'+Math.round(sz*.4)+'px">'+esc(String(name).charAt(0).toUpperCase())+'</span>'}
+  function avatar(url,name,sz){return url?'<img src="'+esc(url)+'" alt="'+esc(name)+'" style="width: 100%; height: 100%; object-fit: cover; display: block">':'<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#1e2a4a;color:#fff;font-weight:700;font-size:'+Math.round(sz*.4)+'px">'+esc(String(name).charAt(0).toUpperCase())+'</span>'}
   function die(n){return '<svg width="32" height="32" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3l17 15-17 23L5 18z" fill="#e8a33a" stroke="#7c3f0a" stroke-width="2"/><path d="M5 18l17 6 17-6M22 24v17" stroke="#7c3f0a" stroke-width="1.6" fill="none"/><text x="22" y="20" text-anchor="middle" font-family="Roboto" font-weight="700" font-size="10" fill="#3b1d04">'+n+'</text></svg>'}
   function featMax(f,lv){var m=f.max_at_level||{},best=0;Object.keys(m).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)best=m[k]});return best}
   window.R6page.home=function(raw,M,D){
@@ -62,7 +62,7 @@
     // gigglegloom
     var g=M.gg;
     if(g){var cl=null,GT=window.R6GG&&window.R6GG[g.key];
-      h+='<div class="h6-ff" style="background: '+g.color+'33; border-color: '+g.color+'">'+(g.key==='featherflow'?'<video src="'+U('featherflow')+'" autoplay muted loop playsinline aria-hidden="true"></video>':'')+'<div class="sh"></div><div class="ic" style="background: '+g.color+'">'+(g.key==='featherflow'?C.ffIcon36:'<span style="font-size:28px;font-weight:700;color:#fff">'+esc(g.name.charAt(0))+'</span>')+'</div>'
+      h+='<div class="h6-ff" style="background: '+g.color+'33; border-color: '+g.color+'">'+H.ggVideo(g)+'<div class="sh"></div><div class="ic" style="background: '+g.color+'">'+H.ggIcon(g,36,C.ffIcon36)+'</div>'
        +'<div style="display: flex; flex-direction: column; gap: 2px; color: #ffffff"><div class="r4-eyebrow" style="color: #ffffff">YOUR GIGGLEGLOOM</div><span class="r4-h" style="font-size: 22px; color: #ffffff">'+esc(g.name)+'</span><span style="font-size: 13px; font-weight: 700; color: #ffffff">'+esc(g.element)+'</span>'
        +'<div style="font-size: 14px; line-height: 1.5; color: #ffffff; margin-top: 4px; max-width: 820px">'+esc(g.desc)+'</div>'
        +(ch.gigglegloom_relationship?'<div style="font-size: 14px; line-height: 1.5; color: #dbe9fb; margin-top: 6px; max-width: 820px">'+esc(ch.gigglegloom_relationship)+'</div>':'')+'</div></div>';

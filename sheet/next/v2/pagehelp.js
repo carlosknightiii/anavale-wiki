@@ -5,6 +5,10 @@
     esc:function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},
     svg:function(p,s,sw){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none">'+p+'</svg>'},
     U:function(k){return '/_blob/'+C.U[k]},
+    /* Gigglegloom type art: Featherflow has bundled assets, the others use assets/icons + assets/videos */
+    GGT:{bubbleseed:1,flamerage:1,steelfist:1},
+    ggIcon:function(g,sz,ff){if(g.key==='featherflow')return ff;if(H.GGT[g.key])return '<img src="'+(window.R6ROOT||'')+'assets/icons/icon-'+g.key+'.svg" alt="" width="'+sz+'" height="'+sz+'" style="flex: none; filter: brightness(0) invert(1)">';return '<span style="font-size:'+Math.round(sz*1.1)+'px;font-weight:700;color:#fff">'+H.esc(g.name.charAt(0))+'</span>'},
+    ggVideo:function(g){var src=g.key==='featherflow'?H.U('featherflow'):H.GGT[g.key]?(window.R6BASE||'')+'assets/gg-'+g.key+'.mp4':'';return src?'<video src="'+src+'" autoplay muted loop playsinline aria-hidden="true"></video>':''},
     /* replace everything after the shell with `body`, closing `closers` wrapper divs */
     body:function(raw,body,closers){
       var a=raw.indexOf('<div class="r6-top '),t=raw.indexOf('r6-abtog',a),m=/<\/button><\/div>\s*<\/div><\/div>/g;m.lastIndex=t;var x=m.exec(raw);
