@@ -1015,7 +1015,7 @@ function renderHome(el) {
       desc:'Does exactly what it is told. Rewards discipline. Punishes sloppiness. Geometric in the way that only metal remembers how to be.',
       color:'#6a3aaa', video:'assets/videos/anim-steelfist.mp4', icon:'assets/icons/icon-steelfist.svg' },
     { id:'flamerage', name:'Flamerage', element:'Fire · Destruction · Fury',
-      desc:'Responds to emotion before intent. Spectacular. The only type that can temporarily overpower early-stage Fading.',
+      desc:'Responds to emotion before intent. Spectacular. The only type that can temporarily overpower Stage 1 of the Dimming.',
       color:'#aa3a1a', video:'assets/videos/anim-flamerage.mp4', icon:'assets/icons/icon-flamerage.svg' }
   ];
   var typeCardsHtml = typeCards.map(function(t, idx) {
@@ -1222,9 +1222,9 @@ function renderGigglegloom(el) {
   // Extra, player-facing detail per type (same wording players see in the character creator)
   var GG_MORE = {
     bubbleseed:  { mood: 'Warm and generous', suits: [['The Verdant', 'Druid'], ['The Faithful', 'Cleric'], ['The Warden', 'Paladin']], sense: 'Smells like rain on warm earth.' },
-    featherflow: { mood: 'Free and restless', suits: [['The Wanderer', 'Ranger'], ['The Nimble', 'Rogue'], ['The Reveler', 'Bard']], sense: 'Sounds like wind through tall grass.', fading: 'Can counteract early Fading.' },
+    featherflow: { mood: 'Free and restless', suits: [['The Wanderer', 'Ranger'], ['The Nimble', 'Rogue'], ['The Reveler', 'Bard']], sense: 'Sounds like wind through tall grass.', fading: 'May slow early (Stage 1) Dimming just by being nearby.' },
     steelfist:   { mood: 'Precise and obedient', suits: [['The Tested', 'Fighter'], ['The Still', 'Monk'], ['The Learned', 'Wizard']], sense: 'Smells faintly of old books and cold metal.' },
-    flamerage:   { mood: 'Loud and emotional', suits: [['The Sparked', 'Sorcerer'], ['The Bound', 'Warlock'], ['The Furious', 'Barbarian']], sense: 'Smells like something about to catch fire.', fading: 'The only type that can briefly overpower early Fading.' }
+    flamerage:   { mood: 'Loud and emotional', suits: [['The Sparked', 'Sorcerer'], ['The Bound', 'Warlock'], ['The Furious', 'Barbarian']], sense: 'Smells like something about to catch fire.', fading: 'The only type that can briefly overpower Stage 1 Dimming. It never works on Stage 2.' }
   };
 
   function ggIcon(t) {
@@ -1258,7 +1258,7 @@ function renderGigglegloom(el) {
                 return '<figure class="gg-suit"><img src="assets/images/classes/class-' + esc(x[1].toLowerCase()) + '.webp" alt="" loading="lazy">'
                   + '<figcaption><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></figcaption></figure>';
               }).join('') + '</div></div>' : '')
-        + (m.fading ? '<div class="gg-fading">Against the Fading: ' + esc(m.fading) + '</div>' : '')
+        + (m.fading ? '<div class="gg-fading">Against the Dimming: ' + esc(m.fading) + '</div>' : '')
         + '</article>';
     }).join('') + '</div>';
 
@@ -1335,13 +1335,13 @@ function renderColor(el) {
     { key: 'vivid',  label: 'Vivid',  phase: 'Healthy',
       see: 'Full, bright color.',
       feel: 'Joy comes easily. Laughter arrives on time.' },
-    { key: 'muted',  label: 'Muted',  phase: 'Early Fading',
+    { key: 'muted',  label: 'Muted',  phase: 'Early warning',
       see: 'Colors look a little dull.',
       feel: 'Most people live here without realizing anything is wrong.' },
-    { key: 'faded',  label: 'Faded',  phase: 'The Fading',
+    { key: 'faded',  label: 'Faded',  phase: 'Stage 1',
       see: 'Color is visibly washing out.',
       feel: 'Joy is harder to reach. Laughter arrives a moment late.' },
-    { key: 'dimmed', label: 'Dimmed', phase: 'The Dimming',
+    { key: 'dimmed', label: 'Dimmed', phase: 'Stage 2',
       see: 'Full greyscale.',
       feel: 'Joy is not felt, only remembered. The light has gone out behind people\'s eyes.' }
   ];
@@ -1350,7 +1350,7 @@ function renderColor(el) {
     return '<div class="clr-stage clr-stage--' + st.key + '">'
       + '<div class="clr-swatch" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>'
       + '<div class="clr-stage-body">'
-        + '<div class="clr-stage-num">Stage ' + (i + 1) + ' of 4 &middot; ' + esc(st.phase) + '</div>'
+        + '<div class="clr-stage-num">' + esc(st.phase) + '</div>'
         + '<div class="clr-stage-name">' + esc(st.label) + '</div>'
         + '<dl class="clr-stage-dl"><dt>You see</dt><dd>' + esc(st.see) + '</dd><dt>You feel</dt><dd>' + esc(st.feel) + '</dd></dl>'
       + '</div></div>';
@@ -1374,7 +1374,11 @@ function renderColor(el) {
       + '<span class="clr-sign-tag clr-sign-tag--' + TIERS[i][0] + '">' + TIERS[i][1] + '</span></li>';
   }).join('') + '</ol>';
 
-  var noThird = '<p>There is no fifth step. The Dimmed do not become something else. They simply remain, in a world they can no longer feel. Grey Fluffets still try to bring acorn gifts. The acorns are also grey.</p>'
+  var undo = '<p><strong>Muted and Faded (Stage 1)</strong> can recover. Color comes back once whatever is causing the grey is removed.</p>'
+    + '<p><strong>Dimmed (Stage 2)</strong> is very hard to undo. No spell and no item reverses it.</p>'
+    + '<p>Some magic helps for a while. ' + mzLink('gigglegloom', 'Flamerage') + ' can force color back into a Faded place, but only briefly, and never into a Dimmed one. Featherflow may slow early Dimming just by being nearby. Neither is a cure. Lasting recovery only comes when the cause is gone.</p>';
+
+  var noThird = '<p>There is no Stage 3. The Dimmed do not become something else. They simply remain, in a world they can no longer feel. Grey Fluffets still try to bring acorn gifts. The acorns are also grey.</p>'
     + '<p>This is the goal of those who cause the Dimming. Not conquest. Not cruelty for its own sake. Simply <em>quietude.</em></p>';
 
   renderMagazine(el, {
@@ -1389,6 +1393,7 @@ function renderColor(el) {
       ['The Four Stages', stageCards],
       ['Why Color Matters', whatIs],
       ['Signs of the Dimming', signs],
+      ['Can It Be Undone?', undo],
       ['After the Dimming', noThird]
     ],
     infobox: {
@@ -1396,9 +1401,9 @@ function renderColor(el) {
       sub: 'At a glance',
       rows: [
         ['Source', 'The ' + mzLink('gigglegloom', 'Gigglegloom')],
-        ['Stages', 'Vivid, Muted, Faded, Dimmed'],
-        ['The Fading', 'Muted and Faded. Gradual, easy to miss.'],
-        ['The Dimming', 'Dimmed. Full grey.'],
+        ['Stages', 'Vivid, Muted, Faded (Stage 1), Dimmed (Stage 2)'],
+        ['Stage 1', 'Faded. Real color loss, still reversible.'],
+        ['Stage 2', 'Dimmed. Full grey, very hard to undo.'],
         ['First sign', 'Colors look slightly dull'],
         ['Worst sign', 'A small black prism, newly carved']
       ]
@@ -1826,7 +1831,7 @@ function colorHealthLevel(raw) {
 var COLOR_HEALTH_TEXT = {
   vivid:  'Full, bright color. The land and its people are healthy.',
   muted:  'Color is a little dull. Most people would not notice anything is wrong.',
-  faded:  'The Fading has set in. Color and joy are visibly slipping away.',
+  faded:  'Stage 1 of the Dimming. Color and joy are visibly slipping away.',
   dimmed: 'Grey. Joy here is remembered, not felt.'
 };
 

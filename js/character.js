@@ -591,7 +591,7 @@ var GIGGLEGLOOM_TYPES = {
   featherflow: {
     name: 'Featherflow',
     element: 'Wind · Water · Freedom',
-    desc: 'Never goes straight. Values freedom above everything and will subtly resist anything that feels like a cage. Can counteract early Fading.',
+    desc: 'Never goes straight. Values freedom above everything and will subtly resist anything that feels like a cage. May slow early (Stage 1) Dimming just by being nearby.',
     classes: [
       { id: 'ranger', name: 'The Wanderer', flavor: 'You know how to read the color of a place before you arrive. The Wanderkeep would recruit you — they may already be watching.', sensory: 'Your magic sounds like wind through tall grass.' },
       { id: 'rogue', name: 'The Nimble', flavor: 'You move through the world lightly, taking only what you need and leaving fewer traces than most. The Gigglegloom moves with you, not ahead of you.', sensory: 'Your magic is almost silent — a shift in air pressure, nothing more.' },
@@ -611,7 +611,7 @@ var GIGGLEGLOOM_TYPES = {
   flamerage: {
     name: 'Flamerage',
     element: 'Fire · Destruction · Fury',
-    desc: 'Responds to emotion before intent. Spectacular in every sense. The only type that can temporarily overpower Stage 1 Fading.',
+    desc: 'Responds to emotion before intent. Spectacular in every sense. The only type that can temporarily overpower Stage 1 of the Dimming.',
     classes: [
       { id: 'sorcerer', name: 'The Sparked', flavor: 'The Gigglegloom chose you, not the other way around. It has been with you since before you understood what it was.', sensory: 'Your magic smells like something about to catch fire.' },
       { id: 'warlock', name: 'The Bound', flavor: 'You made an agreement with something old. The terms were worth it. Probably.', sensory: 'Your magic feels like a promise being kept under significant pressure.' },
