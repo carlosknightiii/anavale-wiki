@@ -2,7 +2,8 @@
   var H=window.R6H,esc=H.esc;window.R6page=window.R6page||{};
   var AC={Strength:['#ff5816','em_str'],Dexterity:['#f9ff4d','em_dex'],Constitution:['#5fff4d','em_con'],Intelligence:['#ff00f3','em_int'],Wisdom:['#00bfff','em_wis'],Charisma:['#f0b429','em_cha']};
   var KIND={skill:['#4ade80','SKILL'],feat:['#c084fc','FEAT'],power:['#c084fc','POWER'],item:['#c79a6b','GEAR'],quest:['#fb923c','QUEST'],friend:['#f472b6','COMPANION'],story:['#b9a88a','STORY ONLY'],lang:['#60a5fa','LANGUAGE']};
-  var SKI={Athletics:'legs','Animal Handling':'speakanimals',Survival:'explorer',Arcana:'prism'};
+  var SKI={Athletics:'legs',Acrobatics:'legs','Animal Handling':'speakanimals',Survival:'explorer',Arcana:'prism',Insight:'talk_masks',Deception:'talk_masks',Performance:'talk_masks',Persuasion:'talk_bubbles',Perception:'alert',Investigation:'alert',Stealth:'hide',Medicine:'cure',Nature:'goodberry',History:'quill'};
+  var FEATI={Alert:'alert',Interception:'intercept',Tough:'shield'};
   // option -> [chapter title, text (N name, X possessive, O object), "you" line, effect text from the character creator, image]
   var RAISED={
     'grandparent':['A Grandparent\'s Kitchen','N was raised by an elder who had seen more than most and said less than N wanted. Long evenings of old stories taught N where Anavale had been, and a quiet respect for what came before.','Who raised you: a grandparent or elder.','+1 Wisdom, +1 History proficiency'],
@@ -53,9 +54,11 @@
   var ABIL=['Strength','Dexterity','Constitution','Intelligence','Wisdom','Charisma'];
   function cap(s){return String(s||'').replace(/-/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()})}
   function trunc(t,n){t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1).replace(/\s+\S*$/,'')+'...':t}
+  function skiKey(t){t=String(t);if(SKI[t])return SKI[t];var k=Object.keys(SKI).filter(function(n){return t.indexOf(n)===0})[0];return k?SKI[k]:''}
   function chip(k,t,src,o){o=o||{};var c=o.c||KIND[k][0],lab=src?'FROM CHAPTER '+src:KIND[k][1],ic='';
     if(o.ab)ic='<img class="vi" src="'+H.U(AC[o.ab][1])+'" alt="">';
-    else if(SKI[t])ic='<img class="vi" src="'+H.U(SKI[t])+'" alt="">';
+    else if(o.html)ic=o.html;
+    else if(skiKey(t))ic='<img class="vi" src="'+H.U(skiKey(t))+'" alt="">';
     else if(o.img)ic='<img class="vi" src="'+o.img+'" alt="">';
     else ic='<span class="vi" style="display: inline-flex; align-items: center; justify-content: center; background: #2b3555; color: '+c+'; font-weight: 700">'+esc(String(t).charAt(0))+'</span>';
     var v=o.v?'<span class="v">'+esc(o.v)+'</span>':'';
@@ -71,7 +74,23 @@
     else if((m=p.match(/^Personal quest:\s*(.+?)\.?$/)))out.push({k:'quest',t:m[1],src:src});
     else out.push({k:'story',t:p,src:src})});
     return out}
-  function chipHtml(e){if(e.k==='ab')return chip('skill',e.t,e.src,{ab:e.ab,v:e.v,c:AC[e.ab][0]});return chip(e.k,e.t,e.src,{v:e.v})}
+  // art for every chip kind, so no badge falls back to a letter tile when real art exists
+  var CHIPART=null;
+  function chipArt(e){var A=CHIPART||{},t=String(e.t||'');
+    if(e.k==='power'&&e.gg&&A.g)return {html:'<span class="vi" style="display: inline-flex; align-items: center; justify-content: center; background: '+A.g.color+'">'+H.ggIcon(A.g,26,window.R6C.ffIcon)+'</span>'};
+    if(e.k==='power'&&/^Walking speed/.test(t))return {img:H.U('legs')};
+    if(e.k==='power'&&/^Shapechanger/.test(t))return {img:H.U('shapechange')};
+    if(e.k==='power'&&/Instincts/.test(t))return {img:H.U('talk_masks')};
+    if(e.k==='power'&&A.clsn&&t.indexOf(A.clsn+':')===0)return {img:A.clsImg};
+    if(e.k==='feat'){var f=e.feat||t.replace(/ feat$/,'').split(/[ (:]/)[0];if(FEATI[f])return {img:H.U(FEATI[f])}}
+    if(e.k==='lang')return {img:H.U('language')};
+    if(e.k==='item'&&/gold pieces$/.test(t))return {img:R6BASE+'assets/coins.webp'};
+    if(e.k==='item')return {img:H.U('backpack')};
+    if(e.k==='friend'&&A.att)return {img:A.att};
+    if(e.k==='quest')return {img:H.U('quill')};
+    if(e.k==='story'&&e.cimg)return {img:e.cimg};
+    return {}}
+  function chipHtml(e){if(e.k==='ab')return chip('skill',e.t,e.src,{ab:e.ab,v:e.v,c:AC[e.ab][0]});var a=chipArt(e);return chip(e.k,e.t,e.src,{v:e.v,img:a.img,html:a.html})}
   window.R6page.story=function(raw,M,D){
     var ch=D.ch,sp=D.species||{},bg=D.bg||{},g=M.gg,out=raw;
     var N=String(ch.name).split(' ')[0],pr=String(ch.pronouns||'').toLowerCase(),X=/^he/.test(pr)?'his':/^she/.test(pr)?'her':'their',O=/^he/.test(pr)?'him':/^she/.test(pr)?'her':'them';
@@ -81,6 +100,8 @@
     var spimg=R6ROOT+'assets/images/species/sp-'+esc(ch.species)+'-'+sx+'.png',rg=String(region).toLowerCase().replace(/[^a-z]/g,'');
     var regimg=R6ROOT+'assets/images/regions/img-'+rg+'-landscape.webp',P=R6ROOT+'assets/images/past/';
     var chapters=[],gains=[];
+    var att0=(D.atts||[]).filter(function(a){return a.image_url})[0];
+    CHIPART={g:g,clsn:clsn,clsImg:R6ROOT+'assets/images/classes/class-'+esc(ch.class_id)+'.webp',att:att0?att0.image_url:''};
     function ch_(n,lbl,main,inset,title,text,you,chips){chapters.push({n:n,lbl:lbl,main:main,inset:inset,title:title,text:text,you:you,chips:chips})}
     // 1 birth
     var firstSent=String(sp.description||'').split(/(?<=[.!?])\s/)[0]||'';
@@ -126,7 +147,7 @@
     chapters.forEach(function(c,i){var side=i%2?'r':'l';
       h+='<div class="s7-ch '+side+'"><div class="s7-node"><i>'+c.n+'</i><span>'+c.lbl+'</span></div><div class="s7-pic" onPointerMove="{{par}}" onPointerLeave="{{parOff}}"><div class="fr"><img class="main" src="'+c.main+'" alt="'+esc(c.title)+'"></div>'+(c.inset?'<img class="inset" src="'+c.inset+'" alt="">':'')+'</div>'
        +'<div class="s7-page"><div class="chn">CHAPTER '+c.n+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.text)+'</p>'+(c.you?'<div class="you">'+esc(c.you)+'</div>':'')
-       +(c.chips.length?'<div class="s7-gave"><span class="lb">THIS GAVE YOU</span><div class="s7-chips">'+c.chips.map(function(e){return chipHtml(Object.assign({},e,{src:''}))}).join('')+'</div></div>':'')+'</div></div>'});
+       +(c.chips.length?'<div class="s7-gave"><span class="lb">THIS GAVE YOU</span><div class="s7-chips">'+c.chips.map(function(e){return chipHtml(Object.assign({},e,{src:'',cimg:c.main}))}).join('')+'</div></div>':'')+'</div></div>'});
     h+='<div class="s7-end"><span>To be continued...</span></div></div>';
     return H.body(raw,h,0);
   };

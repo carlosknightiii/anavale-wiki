@@ -7,6 +7,8 @@
     if(lm){lv=+lm[1];nm=nm.replace(/\s+at level \d+$/i,'')}else{var l2=String(t).match(/at level (\d+)/i);if(l2)lv=+l2[1]}
     return {nm:nm,ds:ds,lv:lv};
   }
+  // Level path text: full description, capitalized. Very long ones end at a whole sentence, never mid-phrase.
+  function shortDs(d){d=String(d||'').trim();if(d.length>200){var c=d.slice(0,200),i=c.lastIndexOf('. ');if(i>40)d=d.slice(0,i+1)}return d.charAt(0).toUpperCase()+d.slice(1)}
   function featMax(f,lv){var m=f.max_at_level||{},best=0;Object.keys(m).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)best=m[k]});return best}
   window.R6page.class=function(raw,M,D){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,cn=cap(ch.class_id),art=R6ROOT+'assets/images/classes/class-'+esc(ch.class_id)+'.webp';
@@ -51,7 +53,7 @@
       extra+='<div class="f6-card" style="--c: #4ade80"><div class="f6-top"><img src="'+art+'" alt=""><div><b>Book of Shadows</b><br><span class="f6-tag">PACT OF THE TOME</span></div></div><p class="f6-txt">These spells live in your book. They are always prepared and count as warlock spells for you.</p>'
        +'<span class="c7-sub">Cantrips</span><div class="c7-chips">'+(tc.length?spChips(tc):'<span class="f6-txt">Not chosen yet (pick 3 with your DM)</span>')+'</div>'
        +'<span class="c7-sub">Rituals</span><div class="c7-chips">'+(tr.length?spChips(tr):'<span class="f6-txt">Not chosen yet (pick 2 level 1 rituals with your DM)</span>')+'</div>'
-       +'<dl class="f6-facts"><dt>Casting</dt><dd>Rituals only (10 extra minutes, no slot)</dd>'+(cc0.familiar_form?'<dt>Familiar</dt><dd>'+esc(cc0.familiar_form)+' (Pact of the Chain)</dd>':'')+'</dl></div>';
+       +'<dl class="f6-facts"><dt>Casting</dt><dd>Rituals only (10 extra minutes, no slot)</dd>'+(cc0.familiar_form?'<dt>Familiar</dt><dd>'+(cc0.familiar_name?esc(cc0.familiar_name)+', a ':'')+esc(cc0.familiar_form)+' (Pact of the Chain)</dd>':'')+'</dl></div>';
     }
     if(extra){
       if(choices)choices=choices.replace(/<\/div>$/,extra+'</div>');
@@ -63,7 +65,7 @@
     for(var l=1;l<=20;l++){
       var st=l<lv?'have':(l===lv?'have cur':'later'),lab=l<lv?'REACHED':(l===lv?'CURRENT LEVEL':(l===lv+1&&ready?'READY NOW':'LEVEL '+l));
       if(l===lv+1&&ready)st='next';
-      var li=(byLv[l]||[]).map(function(f){return '<li><span class="fi">&#10024;</span><span>'+esc(f.nm)+(f.ds?'<small>'+esc(f.ds.length>90?f.ds.slice(0,88)+'…':f.ds)+'</small>':'')+'</span></li>'}).join('')||'<li><span class="fi">&middot;</span><span><small>Nothing listed for this level yet</small></span></li>';
+      var li=(byLv[l]||[]).map(function(f){return '<li><span class="fi">&#10024;</span><span>'+esc(f.nm)+(f.ds?'<small>'+esc(shortDs(f.ds))+'</small>':'')+'</span></li>'}).join('')||'<li><span class="fi">&middot;</span><span><small>Nothing listed for this level yet</small></span></li>';
       path+='<div class="c7-lvl '+st+'"><span class="n"><i>'+l+'</i>'+lab+'</span><ul>'+li+'</ul></div>';
     }
     var body='<div class="f6-title" style="display: flex; align-items: baseline; gap: 14px; padding: 0 6px"><span class="r4-h" style="font-size: 30px">Class</span><span style="font-size: 15px; color: #9aa5c2">Everything about being a '+esc(cn)+', now and as you level up</span></div>'
