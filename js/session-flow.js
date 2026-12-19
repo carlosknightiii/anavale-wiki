@@ -118,13 +118,13 @@
     return Promise.all([
       api('field_guide_sessions?select=session_number&order=session_number'),
       api('session_notes?select=session_number,session_date,session_status,session_summary,player_decisions,loose_threads,opening_recap_read_aloud,opening_recap_dm_notes,opening_location_ref,quest_ids_active&order=session_number'),
-      api('quests?select=id,name,status,stakes,scope,thumbnail,personal_pc,short_description,beats'),
+      api('quests?select=id,name,status,stakes,scope,thumbnail,personal_pc,short_description,beats,level_up_trigger,suggested_level'),
       api('quest_progress?select=quest_id,beat_order,status,completed_in_session'),
       api('world_characters?select=id,name,image,category'),
       api('creatures?select=id,name,image,tier'),
-      api('cities?select=id,name,image'),
-      api('pois?select=id,name,image'),
-      api('nations?select=id,name,image'),
+      api('cities?select=id,name,image,continent,region,nation,map_coords'),
+      api('pois?select=id,name,image,continent,region,nation,summary'),
+      api('nations?select=id,name,image,region'),
       api('items?select=id,name,image'),
       api('organizations?select=id,name,image'),
       api('player_characters?select=id,name'),
@@ -716,6 +716,286 @@
       if (!n.el) return;
       n.el.classList.toggle('is-match', !!HILITE && effectiveKinds(n)[HILITE]);
     });
+    var ovEl = document.getElementById('sf-overview');
+    if (ovEl) {
+      ovEl.classList.toggle('is-hilite', !!HILITE);
+      ovEl.querySelectorAll('.sf-ov-stop').forEach(function (e2) { e2.classList.toggle('is-match', !!HILITE && e2.classList.contains('is-' + KINDS[HILITE].cls)); });
+    }
+  }
+
+  /* ── overview: a readable route list for far-out planning ───
+     Same graph as the chart, laid out as big cards top to bottom with
+     where each stop is, how far the party travels, every route out,
+     and where each questline starts and ends. */
+  var MODE = 'overview';
+  var QC_COUNT = 6;
+  function cap(s) { return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : ''; }
+
+  function nationContinent(nid) {
+    var out = null;
+    ['city', 'poi'].forEach(function (t) {
+      Object.keys(D.ent[t] || {}).forEach(function (id) { var e = D.ent[t][id]; if (!out && e.nation === nid && e.continent) out = e.continent; });
+    });
+    return out;
+  }
+  /* a landmark has no coordinates of its own: borrow the town it belongs to */
+  function anchorCity(p) {
+    var hay = ((p.name || '') + ' ' + (p.summary || '')).toLowerCase(), best = null;
+    Object.keys(D.ent.city || {}).forEach(function (id) {
+      var c = D.ent.city[id];
+      if (!c.map_coords || c.map_coords.x_pct == null) return;
+      if (p.nation && c.nation && p.nation !== c.nation) return;
+      var tok = id.split('-')[0];
+      if (p.id.indexOf(id) >= 0 || (tok.length >= 5 && p.id.indexOf(tok) >= 0) || (c.name && hay.indexOf(c.name.toLowerCase()) >= 0)) { if (!best) best = c; }
+    });
+    return best;
+  }
+  function placeRefOf(n) {
+    var lead = [];
+    if (n.h2 && n.h2.featured) lead = lead.concat(n.h2.featured);
+    var ra = (n.blocks || []).find(function (b) { return b.category === 'read_aloud'; });
+    if (ra) { var ri = scanInfo([ra]); lead = lead.concat(ri.featured, ri.links); }
+    if (n.firstScene && n.opening) lead.push(n.opening);
+    lead = lead.concat((n.info && n.info.featured) || [], (n.info && n.info.links) || []);
+    for (var i = 0; i < lead.length; i++) {
+      var f = lead[i];
+      if (['poi', 'city', 'nation'].indexOf(f.type) < 0) continue;
+      var e = D.ent[f.type] && D.ent[f.type][f.id];
+      if (e) return { type: f.type, id: f.id, e: e };
+    }
+    return null;
+  }
+  function locOf(ref) {
+    if (!ref) return null;
+    var e = ref.e, nid = ref.type === 'nation' ? ref.id : e.nation;
+    var nat = nid && D.ent.nation[nid];
+    var cont = ref.type === 'nation' ? nationContinent(nid) : e.continent;
+    var xy = ref.type === 'city' ? e.map_coords : null, anchor = null;
+    if (ref.type === 'poi') { anchor = anchorCity(e); if (anchor) xy = anchor.map_coords; }
+    return {
+      key: ref.type + ':' + ref.id, id: ref.id, type: ref.type, name: e.name, img: absImg(e.image),
+      continent: cont ? cap(cont) : '', nation: nat ? nat.name : (nid ? cap(nid) : ''),
+      xy: xy, anchor: anchor ? anchor.name : null, anchorId: anchor ? anchor.id : null
+    };
+  }
+  function trip(a, b) {
+    if (!a || !b) return { unknown: true, text: 'Distance unknown' };
+    if (a.key === b.key) return { same: true, text: 'Same place' };
+    if (a.anchorId && a.anchorId === b.anchorId) return { same: true, text: 'Same town, a short walk' };
+    if (!a.xy || !b.xy || a.xy.x_pct == null || b.xy.x_pct == null) return { unknown: true, text: 'Distance unknown (not on the map yet)' };
+    var dx = (a.xy.x_pct - b.xy.x_pct) / 100 * 4096, dy = (a.xy.y_pct - b.xy.y_pct) / 100 * 4096;
+    var mi = Math.round(Math.sqrt(dx * dx + dy * dy) * 0.4826 / 5) * 5;
+    if (mi < 5) return { same: true, text: 'Under 5 mi, same area' };
+    var days = mi / 24;
+    return { mi: mi, text: '~' + mi + ' mi', sub: days < 1 ? 'under a day on foot' : 'about ' + (Math.round(days * 2) / 2) + ' days on foot' };
+  }
+  function qcClass(qid, order) { return 'sf-qc' + (order.indexOf(qid) % QC_COUNT); }
+
+  function stopData() {
+    var secs = G.nodes.filter(function (n) { return n.type === 'section'; })
+      .sort(function (a, b) { return (a.lane === b.lane ? 0 : a.lane === 'main' ? -1 : 1) || a.row - b.row; });
+    var stops = secs.map(function (s, i) {
+      return { n: s, i: i, num: i + 1, kids: [], quests: [], kinds: {}, ref: placeRefOf(s) };
+    });
+    var byKey = {}; stops.forEach(function (st) { byKey[st.n.key] = st; });
+    // attach the choice, options and events that belong to each scene
+    stops.forEach(function (st) {
+      var next = stops.filter(function (x) { return x.n.lane === st.n.lane && x.n.row > st.n.row; })[0];
+      var hi = next ? next.n.row : 1e9;
+      var cur = null;
+      G.nodes.filter(function (n) { return n.lane === st.n.lane && n.row > st.n.row && n.row < hi && n.type !== 'section' && n.type !== 'ending'; })
+        .sort(function (a, b) { return a.row - b.row; }).forEach(function (n) {
+          if (n.type === 'choice') { cur = { choice: n, opts: [] }; st.kids.push(cur); }
+          else if (n.type === 'option') { if (!cur) { cur = { choice: null, opts: [] }; st.kids.push(cur); } cur.opts.push(n); }
+          else if (n.type === 'event') st.kids.push({ event: n });
+        });
+    });
+    stops.forEach(function (st) {
+      var k = effectiveKinds(st.n);
+      var add = function (n) { var kk = effectiveKinds(n); ['quest', 'combat', 'irrev', 'ending'].forEach(function (x) { if (kk[x]) st.kinds[x] = true; }); (n.info && n.info.quests || []).forEach(function (q) { if (st.quests.indexOf(q) < 0) st.quests.push(q); }); };
+      ['quest', 'combat', 'irrev', 'ending'].forEach(function (x) { if (k[x]) st.kinds[x] = true; });
+      (st.n.info.quests || []).forEach(function (q) { if (st.quests.indexOf(q) < 0) st.quests.push(q); });
+      st.kids.forEach(function (g) { if (g.event) add(g.event); else g.opts.forEach(add); });
+      if (!st.kinds.quest && !st.kinds.combat && !st.kinds.irrev) st.kinds.flavor = true;
+      st.loc = locOf(st.ref);
+    });
+    // a scene that names no place of its own stays where the scene before it was
+    var carry = {};
+    stops.forEach(function (st) {
+      var lane = st.n.lane;
+      if (st.loc) carry[lane] = st.loc;
+      else if (carry[lane] && !(lane === 'main' && !G.edges.some(function (e) { return e.to === st.n.key && e.style !== 'jump' && e.style !== 'side'; }))) {
+        st.loc = Object.assign({}, carry[lane], { inherited: true });
+      }
+    });
+    return { stops: stops, byKey: byKey };
+  }
+
+  function locLine(l) {
+    if (!l) return '<div class="sf-ov-crumb is-unset">Location not set in the Field Guide</div>';
+    var parts = [l.continent, l.nation].filter(Boolean);
+    return '<div class="sf-ov-crumb">' + parts.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('<i>&rsaquo;</i>') + '</div>';
+  }
+  function placeBlock(l) {
+    if (!l) return '';
+    var kind = { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[l.type] || '';
+    return '<div class="sf-ov-place">' + (l.img ? '<img src="' + esc(l.img) + '" alt="" loading="lazy">' : '') +
+      '<div><div class="sf-ov-place-kind">' + esc(kind) + '</div><div class="sf-ov-place-name">' + esc(l.name) + '</div>' +
+      (l.anchor ? '<div class="sf-ov-place-near">near ' + esc(l.anchor) + '</div>' : l.inherited ? '<div class="sf-ov-place-near">same place as the scene before</div>' : '') + '</div></div>';
+  }
+  function travelHtml(a, b) {
+    var t = trip(a, b), cls = t.mi ? 'is-far' : t.same ? 'is-same' : 'is-unknown';
+    var main = t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub) + '</span>' : '<span>' + esc(t.text) + '</span>';
+    var names = a && b && a.key !== b.key ? '<em>' + esc(a.name) + ' &rarr; ' + esc(b.name) + '</em>' : '';
+    return '<div class="sf-ov-travel ' + cls + '"><div class="sf-ov-travel-line"></div><div class="sf-ov-travel-label">' + main + names + '</div><div class="sf-ov-travel-line"></div></div>';
+  }
+  var LVL_SVG = '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>';
+
+  function renderOverview() {
+    var el = document.getElementById('sf-overview');
+    var d = stopData(), stops = d.stops, main = stops.filter(function (s) { return s.n.lane === 'main'; });
+    var here = D.notes[CUR] || {}, prev = D.notes[CUR - 1];
+    // questline order for colours + spans (main route only)
+    var order = [], span = {};
+    main.forEach(function (st, mi) {
+      st.quests.forEach(function (q) {
+        if (order.indexOf(q) < 0) order.push(q);
+        if (!span[q]) span[q] = { first: mi, last: mi }; else span[q].last = mi;
+      });
+    });
+    stops.filter(function (s) { return s.n.lane !== 'main'; }).forEach(function (st) { st.quests.forEach(function (q) { if (order.indexOf(q) < 0) order.push(q); }); });
+    var active = here.quest_ids_active || [];
+    var levelUps = order.filter(function (q) { return D.quests[q] && D.quests[q].level_up_trigger; });
+    var combats = stops.filter(function (s) { return s.kinds.combat; }).length;
+    var irrevs = stops.filter(function (s) { return s.kinds.irrev; }).length;
+    var endings = []; G.nodes.forEach(function (n) { if (n.isEnding && n.type === 'option') endings.push(n); });
+
+    var h = '<div class="sf-ov-wrap" id="sf-ov-wrap"><div class="sf-ov-tracks" id="sf-ov-tracks"></div><div class="sf-ov-col">';
+
+    // summary strip
+    h += '<div class="sf-ov-sum">' +
+      '<div><b>' + main.length + '</b><span>scenes on the main route</span></div>' +
+      '<div class="is-combat"><b>' + combats + '</b><span>with combat</span></div>' +
+      '<div class="is-irrev"><b>' + irrevs + '</b><span>no turning back</span></div>' +
+      '<div class="is-ending"><b>' + endings.length + '</b><span>possible endings</span></div>' +
+      '<div class="is-lvl"><b>' + levelUps.length + '</b><span>' + (levelUps.length ? 'level up moment' + (levelUps.length > 1 ? 's' : '') : 'level ups set') + '</span></div></div>';
+
+    // questlines tonight
+    if (order.length) {
+      h += '<div class="sf-ov-qhead">Questlines in this session</div><div class="sf-ov-qlist">' + order.map(function (q) {
+        var qq = D.quests[q], sp = span[q];
+        var from = sp ? main[sp.first].num : null, to = sp ? main[sp.last].num : null;
+        return '<button type="button" class="sf-ov-qcard ' + qcClass(q, order) + '" data-quest="' + esc(q) + '">' +
+          (qq.thumbnail ? '<img src="' + esc(absImg(qq.thumbnail)) + '" alt="">' : '<span class="sf-ov-qph"></span>') +
+          '<span class="sf-ov-qtext"><b>' + esc(qq.name) + '</b><em>' + (active.indexOf(q) >= 0 ? 'Already in play' : 'Starts tonight') +
+          (sp ? ' &middot; scenes ' + from + (to !== from ? ' to ' + to : '') : ' &middot; side route') + '</em></span></button>';
+      }).join('') + '</div>';
+    }
+
+    // where they left off
+    var party = Object.keys(D.ent.pc || {}).map(function (id) { return avatar({ type: 'pc', id: id }, 44); }).join('');
+    var recap = bullets(recapOf({ here: here, prev: prev }), 4, 110);
+    h += '<section class="sf-ov-start" data-open="__start"><div class="sf-ov-start-top"><div class="sf-eyebrow">Top of the session</div><h2>Where they left off</h2><div class="sf-ov-party">' + party + '</div></div>' +
+      (recap.length ? '<ul>' + recap.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+
+    var lastMain = null, sawAlt = false, detourHead = false;
+    stops.forEach(function (st, si) {
+      var isDet = st.n.lane !== 'main';
+      var altStop = !isDet && !G.edges.some(function (e) { return e.to === st.n.key && e.style !== 'jump' && e.style !== 'side'; });
+      if (isDet && !detourHead) { detourHead = true; h += '<div class="sf-ov-divider is-detour">Optional detours<span>Only if the table goes off the route</span></div>'; lastMain = null; }
+      else if (!isDet && altStop && !sawAlt && si > 0) { sawAlt = true; h += '<div class="sf-ov-divider is-alt">The party picks one of these<span>Each is a different way the session can end</span></div>'; lastMain = null; }
+      else if (!isDet && !altStop && lastMain) { h += travelHtml(lastMain.loc, st.loc); }
+      else if (!isDet && !altStop && !lastMain && si === 0) { h += '<div class="sf-ov-arrow"></div>'; }
+      if (!isDet && !altStop) lastMain = st;
+      h += stopHtml(st, d, order, span, main, active);
+    });
+
+    if (endings.length) {
+      h += '<div class="sf-ov-divider is-end">Possible endings<span>Where the night can stop</span></div><div class="sf-ov-endlist">' + endings.map(function (n) {
+        var st = stops.filter(function (s) { return s.kids.some(function (g) { return g.opts && g.opts.indexOf(n) >= 0; }); })[0];
+        return '<button type="button" class="sf-ov-end" data-open="' + esc(n.key) + '">' + kindBadge('ending', true) + '<span>' + esc(n.title) + '</span>' + (st ? '<em>from scene ' + st.num + '</em>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    h += '</div></div>';
+    el.innerHTML = h;
+    layoutTracks(stops, main, span, order);
+    applyHilite();
+  }
+
+  function stopHtml(st, d, order, span, main, active) {
+    var n = st.n, isDet = n.lane !== 'main', mi = main.indexOf(st);
+    var cls = ['sf-ov-stop'];
+    ['quest', 'combat', 'irrev', 'ending', 'flavor'].forEach(function (k) { if (st.kinds[k]) cls.push('is-' + KINDS[k].cls); });
+    if (isDet) cls.push('is-detour');
+    var h = '<section class="' + cls.join(' ') + '" id="ov-' + esc(slug(n.key)) + '" data-key="' + esc(n.key) + '" data-open="' + esc(n.key) + '">';
+    h += '<div class="sf-ov-num">' + st.num + '</div><div class="sf-ov-body">';
+    h += locLine(st.loc) + '<div class="sf-ov-headrow">' + placeBlock(st.loc) + '<div class="sf-ov-headtext"><h3 class="sf-ov-title">' + esc(n.title) + '</h3><div class="sf-ov-kinds">' +
+      KIND_ORDER.filter(function (k) { return st.kinds[k]; }).map(function (k) { return kindBadge(k); }).join('') + '</div></div></div>';
+    // quest banners, big thumbnail and name
+    st.quests.forEach(function (q) {
+      var qq = D.quests[q], sp = span[q], tag = '', cap2 = '';
+      if (sp && mi >= 0) {
+        var first = sp.first === mi, last = sp.last === mi;
+        tag = first && last ? 'Quest beat tonight' : first ? (active.indexOf(q) >= 0 ? 'Quest continues' : 'Quest starts here') : last ? 'Quest wraps up for tonight' : 'Quest continues';
+      } else tag = 'Quest appears here';
+      var lvl = qq.level_up_trigger && (!sp || mi < 0 || sp.last === mi) ? '<div class="sf-ov-lvl" title="' + esc(qq.level_up_trigger) + '">' + svgIcon(LVL_SVG, 'sf-ico') + '<span><b>Level up</b> ' + esc(clip(qq.level_up_trigger, 120)) + '</span></div>' : '';
+      h += '<div class="sf-ov-qban ' + qcClass(q, order) + '"><button type="button" class="sf-ov-qbtn" data-quest="' + esc(q) + '">' +
+        (qq.thumbnail ? '<img src="' + esc(absImg(qq.thumbnail)) + '" alt="">' : '<span class="sf-ov-qph"></span>') +
+        '<span class="sf-ov-qtext"><em>' + esc(tag) + '</em><b>' + esc(qq.name) + '</b></span></button>' + lvl + '</div>';
+    });
+    // fights and triggered events
+    st.kids.forEach(function (g) {
+      if (g.event) {
+        var ek = effectiveKinds(g.event), cmb = ek.combat;
+        h += '<div class="sf-ov-event' + (cmb ? ' is-combat' : '') + '" data-open="' + esc(g.event.key) + '">' + kindBadge(cmb ? 'combat' : 'flavor', true) +
+          '<span>' + esc(cmb ? 'Fight: ' : 'If it happens: ') + esc(g.event.title) + '</span></div>';
+      }
+    });
+    // every route out
+    st.kids.forEach(function (g) {
+      if (!g.opts || !g.opts.length) return;
+      h += '<div class="sf-ov-routes"><div class="sf-ov-routes-h">' + esc(g.choice ? g.choice.title : 'Routes') + '</div><div class="sf-ov-opts">';
+      g.opts.forEach(function (o) {
+        var ok = effectiveKinds(o), tgt = o.jumpTo && d.byKey[o.jumpTo], dest = '', dist = '';
+        if (tgt) {
+          dest = 'Goes to scene ' + tgt.num + ': ' + tgt.title;
+          var t = trip(st.loc, tgt.loc); if (t.mi) dist = '<span class="sf-ov-optdist">' + esc(t.text) + ', ' + esc(t.sub) + '</span>';
+        } else if (o.isEnding || ok.ending) dest = 'Ends the session';
+        else dest = '';
+        var primary = ['combat', 'irrev', 'ending', 'quest'].filter(function (k) { return ok[k]; })[0] || 'flavor';
+        h += '<button type="button" class="sf-ov-opt is-' + KINDS[primary].cls + '" data-open="' + esc(o.key) + '"><span class="sf-ov-opt-top">' +
+          ['quest', 'combat', 'irrev', 'ending'].filter(function (k) { return ok[k]; }).map(function (k) { return kindBadge(k, true); }).join('') +
+          '<b>' + esc(o.title) + '</b></span>' + (dest ? '<span class="sf-ov-opt-dest">' + esc(dest) + '</span>' : '') + dist + '</button>';
+      });
+      h += '</div></div>';
+    });
+    h += '</div></section>';
+    return h;
+  }
+
+  /* vertical bars in the left gutter, one per questline */
+  function layoutTracks(stops, main, span, order) {
+    var host = document.getElementById('sf-ov-tracks'), wrap = document.getElementById('sf-ov-wrap');
+    if (!host) return;
+    var qs = order.filter(function (q) { return span[q]; });
+    wrap.style.setProperty('--sf-ov-gutter', (qs.length * 26 + 14) + 'px');
+    var h = '';
+    qs.forEach(function (q, qi) {
+      var a = document.getElementById('ov-' + slug(main[span[q].first].n.key)), b = document.getElementById('ov-' + slug(main[span[q].last].n.key));
+      if (!a || !b) return;
+      var top = a.offsetTop + 14, bot = b.offsetTop + b.offsetHeight - 14;
+      h += '<div class="sf-ov-track ' + qcClass(q, order) + '" style="left:' + (qi * 26 + 6) + 'px;top:' + top + 'px;height:' + Math.max(8, bot - top) + 'px" title="' + esc(D.quests[q].name) + '"><i class="s"></i><i class="e"></i></div>';
+    });
+    host.innerHTML = h;
+  }
+
+  function setMode(m) {
+    MODE = m;
+    document.body.classList.toggle('sf-mode-overview', m === 'overview');
+    document.querySelectorAll('.sf-mode-btn').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-mode') === m); });
+    if (m === 'overview' && G) renderOverview();
+    if (m === 'chart' && G) { applyView(); }
+    try { var u = new URL(location.href); u.searchParams.set('view', m); history.replaceState(null, '', u); } catch (e) {}
   }
 
   /* ── pan & zoom ──────────────────────────────────────────── */
@@ -957,6 +1237,7 @@
     if (OPEN === n.key) fresh.classList.add('is-open');
     var h = fresh.offsetHeight;
     if (Math.abs(h - n.h) > 2) layout(); else applyHilite();
+    if (MODE === 'overview') renderOverview();
   }
 
   /* ── load a session ──────────────────────────────────────── */
@@ -976,6 +1257,7 @@
       document.title = 'Session ' + num + ' Flow (DM) - Anavale';
       layout();
       toTop();
+      renderOverview();
       document.getElementById('sf-loading').hidden = true;
     }).catch(function (e) {
       document.getElementById('sf-loading').textContent = 'Could not load Session ' + num + ': ' + e.message;
@@ -987,6 +1269,13 @@
     renderLegend();
     bindPanZoom();
     document.getElementById('sf-drawer-close').onclick = closeDrawer;
+    var want0 = new URLSearchParams(location.search).get('view');
+    setMode(want0 === 'chart' ? 'chart' : 'overview');
+    document.querySelectorAll('.sf-mode-btn').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); }); });
+    document.getElementById('sf-overview').addEventListener('click', function (e) {
+      if (e.target.closest('[data-quest]')) return;
+      var o = e.target.closest('[data-open]'); if (o) openDrawer(o.getAttribute('data-open'));
+    });
     document.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('[data-quest]');
       if (c) { e.stopPropagation(); e.preventDefault(); openQuest(c.getAttribute('data-quest')); }
