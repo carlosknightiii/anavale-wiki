@@ -241,6 +241,21 @@
       prev: prev, here: here, sessionTitle: parsed.title
     });
 
+    // Scenes that only a forward jump leads into. When every scene from here to
+    // the end of its lane is like that, they are alternatives that each end the
+    // session, so they take no tails from the scene before them.
+    var jumpTargets = {};
+    secs.forEach(function (s, si) {
+      s.blocks.forEach(function (b) {
+        if (b.category !== 'scenario_cards' && b.category !== 'combat_outcomes') return;
+        (b.category === 'scenario_cards' ? (b.cards || []) : (b.outcomes || [])).forEach(function (c) {
+          scanInfo(c.blocks || []).jumps.forEach(function (j) {
+            var t = anchorToSection[j];
+            if (t && t !== s.key && secIndex[t] > si && secs[secIndex[t]].detour === s.detour) jumpTargets[t] = true;
+          });
+        });
+      });
+    });
     var rows = 1;
     function lane(list, laneName, firstRow, entry) {
       var row = firstRow, tails = entry ? [entry] : [];
@@ -254,7 +269,13 @@
         });
         if (info.quests.length) sec.kinds.quest = true;
         if (info.combat.length) sec.kinds.combat = true;
-        tails.forEach(function (t) { link(t, sec, tailStyle); });
+        var exclusive = si > 0 && list.slice(si).every(function (x) { return jumpTargets[x.key]; });
+        if (exclusive) {
+          // alternatives: the previous scene's loose ends are session endings
+          tails.forEach(function (t) { if (t.type === 'option') { t.kinds.ending = true; t.isEnding = true; } });
+        } else {
+          tails.forEach(function (t) { link(t, sec, tailStyle); });
+        }
         tails = [sec];
         s.blocks.forEach(function (b, bi) {
           if (isTriggerBox(b) || (b.combat_encounter_id && b.category !== 'scenario_cards' && b.category !== 'combat_outcomes')) {
@@ -535,6 +556,12 @@
   var GAP_X = 26, GAP_Y = 70, LANE_GAP = 140;
 
   function layout() {
+    var inSrc = {}, seen = {};
+    G.edges.forEach(function (e) {
+      if (e.style === 'side') return;
+      var k = e.to + '|' + e.from; if (seen[k]) return; seen[k] = 1;
+      inSrc[e.to] = (inSrc[e.to] || 0) + 1;
+    });
     var nodesEl = document.getElementById('sf-nodes');
     nodesEl.innerHTML = G.nodes.map(nodeHtml).join('');
     var els = {};
@@ -573,6 +600,10 @@
       var y = 40;
       Object.keys(rows).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
         var list = rows[r], center = list.filter(function (n) { return !n.side; });
+        // leave room above a scene that many separate options merge into
+        var merge = 0;
+        center.forEach(function (n) { merge = Math.max(merge, inSrc[n.key] || 0); });
+        if (merge > 1) y += (merge - 1) * 14;
         var w = rowWidth(list), x = cx - w / 2, maxH = 0;
         center.forEach(function (n) { n.x = x; n.y = y; x += n.w + GAP_X; maxH = Math.max(maxH, n.h); });
         list.forEach(function (n) {
@@ -660,7 +691,7 @@
           var yj = y2 - 30 - (o.srcInN > 1 ? o.srcIn * 14 : 0);
           d = poly([[x1, y1], [x1, y1 + 30], [outer, y1 + 30], [outer, yj], [x2, yj], [x2, y2]]);
         } else {
-          var ym = Math.round(Math.max(y1 + 10 + (o.srcInN > 1 ? o.srcIn * 12 : 0), y2 - 30 - (o.srcInN > 1 ? o.srcIn * 14 : 0) + (jc >= 0 ? (jc - 2) * 5 : 0)));
+          var ym = Math.round(Math.max(y1 + 8, y2 - 26 - (o.srcInN > 1 ? o.srcIn * 14 : 0) + (jc >= 0 ? (jc - 2) * 5 : 0)));
           d = x1 === x2 ? poly([[x1, y1], [x2, y2]]) : poly([[x1, y1], [x1, ym], [x2, ym], [x2, y2]]);
         }
       }
