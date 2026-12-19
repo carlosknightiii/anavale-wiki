@@ -610,20 +610,40 @@
     }).join('') + '</defs>';
     var inN = {}, inI = {}, jN = 0;
     G.edges.forEach(function (e) { if (e.style !== 'side') inN[e.to] = (inN[e.to] || 0) + 1; });
-    var paths = G.edges.map(function (e) {
+    // Spread edges so no two different routes share a line. Edges fanning out of
+    // one choice (branch) deliberately share one bus line.
+    var rk = {};
+    function rank(group, id, item) { var g = rk[group] = rk[group] || []; if (g.indexOf(item) < 0) g.push(item); return { i: g.indexOf(item) }; }
+    var info = G.edges.map(function (e) {
+      var o = {};
+      if (e.style === 'side') {
+        o.sOut = rank('so:' + e.from, e, e).i; o.sIn = rank('si:' + e.to, e, e).i;
+      } else {
+        if (e.style !== 'branch') o.nOut = rank('no:' + e.from, e, e).i;
+        o.srcIn = rank('sn:' + e.to, e, e.from).i;
+      }
+      return o;
+    });
+    G.edges.forEach(function (e, i) {
+      var o = info[i];
+      if (e.style === 'side') { o.sOutN = rk['so:' + e.from].length; o.sInN = rk['si:' + e.to].length; }
+      else { o.nOutN = (rk['no:' + e.from] || []).length; o.srcInN = rk['sn:' + e.to].length; }
+    });
+    var paths = G.edges.map(function (e, ei) {
+      var o = info[ei];
       var a = G.byKey[e.from], b = G.byKey[e.to];
       if (!a || !b || a.x == null || b.x == null) return '';
       var x1, y1, x2, y2, d, jc = -1;
       function poly(pts) { return 'M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join(' L'); }
       if (e.style === 'side') {
         var right = b.x > a.x + a.w / 2;
-        x1 = right ? a.x + a.w : a.x; y1 = a.y + Math.min(a.h / 2, 60);
-        x2 = right ? b.x : b.x + b.w; y2 = b.y + Math.min(b.h / 2, 40);
-        var xv = right ? x2 - 36 : x2 + 36;
+        x1 = right ? a.x + a.w : a.x; y1 = a.y + Math.min(a.h / 2, 60) + (o.sOut - (o.sOutN - 1) / 2) * 16;
+        x2 = right ? b.x : b.x + b.w; y2 = b.y + Math.min(b.h / 2, 40) + (o.sIn - (o.sInN - 1) / 2) * 16;
+        var xv = right ? x2 - 36 - o.sIn * 10 : x2 + 36 + o.sIn * 10;
         if (right ? x1 <= xv : x1 >= xv) {
           d = poly([[x1, y1], [xv, y1], [xv, y2], [x2, y2]]);
         } else {
-          var bx = a.x + a.w / 2;
+          var bx = right ? a.x + a.w - 24 - o.sOut * 14 : a.x + 24 + o.sOut * 14;
           d = poly([[bx, a.y + a.h], [bx, y2], [x2, y2]]);
         }
       } else if (b.y <= a.y + 4) {
@@ -631,15 +651,16 @@
         var xr = Math.max(a.x + a.w, b.x + b.w) + 40;
         d = poly([[x1, y1], [xr, y1], [xr, y2], [x2, y2]]);
       } else {
-        x1 = a.x + a.w / 2; y1 = a.y + a.h; y2 = b.y - 4;
+        x1 = a.x + a.w / 2 + (o.nOutN > 1 ? (o.nOut - (o.nOutN - 1) / 2) * 22 : 0); y1 = a.y + a.h; y2 = b.y - 4;
         var ix = inI[e.to] = (inI[e.to] || 0) + 1, nIn = inN[e.to] || 1;
         x2 = nIn > 1 ? b.x + Math.min(b.w - 20, 60 + (ix - 1) * Math.max(18, (b.w - 120) / Math.max(nIn - 1, 1))) : b.x + b.w / 2;
         jc = e.style === 'jump' ? (jN++ % 5) : -1;
         if (e.style === 'jump' && y2 - y1 > 420) {
           var side = x2 >= x1 ? 1 : -1, outer = (side > 0 ? Math.max(a.x + a.w, b.x + b.w) : Math.min(a.x, b.x)) + side * (50 + jc * 22);
-          d = poly([[x1, y1], [x1, y1 + 30], [outer, y1 + 30], [outer, y2 - 30], [x2, y2 - 30], [x2, y2]]);
+          var yj = y2 - 30 - (o.srcInN > 1 ? o.srcIn * 14 : 0);
+          d = poly([[x1, y1], [x1, y1 + 30], [outer, y1 + 30], [outer, yj], [x2, yj], [x2, y2]]);
         } else {
-          var ym = Math.round(y1 + (y2 - y1) / 2) + (jc >= 0 ? (jc - 2) * 14 : 0);
+          var ym = Math.round(Math.max(y1 + 10 + (o.srcInN > 1 ? o.srcIn * 12 : 0), y2 - 30 - (o.srcInN > 1 ? o.srcIn * 14 : 0) + (jc >= 0 ? (jc - 2) * 5 : 0)));
           d = x1 === x2 ? poly([[x1, y1], [x2, y2]]) : poly([[x1, y1], [x1, ym], [x2, ym], [x2, y2]]);
         }
       }
