@@ -90,7 +90,7 @@
     if(d.sheetEmbed==='needview')sendView();
     if(d.sheetEmbed==='height'){window.R6ifh=d.h;if(host)host.schedule()}
     else if(d.sheetEmbed==='changed'){window.R6refresh()}});
-  function route(){var k=(location.hash||'#home').slice(1);if(!PAGES[k])k='home';if(k!==cur||!host)mount(k).catch(function(e){console.error(e);fail('Something went wrong','Please reload the page.')})}
+  function route(){var k=(location.hash||'#home').slice(1);if(k==='journal')k='notes';if(!PAGES[k])k='home';if(k!==cur||!host)mount(k).catch(function(e){console.error(e);fail('Something went wrong','Please reload the page.')})}
   window.addEventListener('hashchange',route);
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&root.contains(a)){e.preventDefault();var h=a.getAttribute('href');if(h==='#'+cur){window.scrollTo(0,0)}else location.hash=h}});
   if(!TOKEN){fail('No character link','Open this page with your personal link, ending in ?token=...');return}
