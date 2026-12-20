@@ -27,7 +27,10 @@
      +'<dt>Tools</dt><dd>'+esc(cls.tools||'None')+'</dd><dt>Class skills</dt><dd>'+esc(skills)+'</dd>'
      +(ab?'<dt>Spellcasting</dt><dd>'+ABN[ab]+'. Save DC '+(8+pb+amod)+', spell attack '+(pb+amod>=0?'+':'')+(pb+amod)+'. <a href="#spells" style="color: #f0b429; font-weight: 700">Open Spells</a></dd>':'');
     var LU=Array.isArray(cls.limited_use_features)?cls.limited_use_features:[],lus=sh.limited_use_spent||{};
+    // Fighting Style: show the style the character actually picked (saved as a feat in player_characters.feats)
+    var fsPick=(Array.isArray(ch.feats)?ch.feats:[]).filter(function(x){return H.FS[x]})[0];
     var cards=fs.filter(function(f){return f.lv<=lv}).map(function(f){
+      if(/^Fighting Style$/i.test(f.nm))f={nm:fsPick?'Fighting Style: '+fsPick:f.nm,ds:fsPick?H.FS[fsPick][1]:'Not picked yet. Choose one with your DM.',lv:f.lv};
       var lu=LU.filter(function(x){return f.nm.toLowerCase().indexOf(String(x.name).toLowerCase().split(' (')[0])>=0||String(x.name).toLowerCase().indexOf(f.nm.toLowerCase())>=0})[0],pips='';
       if(lu){var mx=featMax(lu,lv),u=Math.min(mx,parseInt(lus[lu.name])||0);if(mx){pips='<div class="f6-pips">'+Array.from({length:mx}).map(function(_,i){return '<i class="'+(i>=mx-u?'':'')+'" style="'+(i<mx-u?'background: #4ade80':'')+'"></i>'}).join('')+'<span>'+(mx-u)+' of '+mx+' left, back after a rest</span></div>'}}
       return '<div class="f6-card" style="--c: #4ade80"><div class="f6-top"><img src="'+art+'" alt=""><div><b>'+esc(f.nm)+'</b></div></div><p class="f6-txt">'+esc(f.ds)+'</p>'+pips+'</div>'}).join('');
