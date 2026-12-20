@@ -2398,6 +2398,10 @@ function renderOrg(id, el) {
   base.lede = (org.id === 'the-formery' ? '<div class="formery-stamp nx-formery-stamp">FORM 1-A: RECEIVED… EVENTUALLY</div>' : '') + mzText(org.summary);
   base.sections = [
     ['Purpose', mzText(org.purpose) + mzPullsHtml(org, 0)],
+    // Leadership and Structure are player-facing columns (DM 2026-12-20,
+    // Conclave leadership). DM-only material stays in extra_data / dm_notes.
+    ['Leadership', mzText(org.leadership)],
+    ['Structure', mzText(org.structure)],
     ['Public Perception', mzText(org.public_perception)],
     ['The Gigglegloom', mzText(org.gigglegloom_relationship)],
     ['Notable Facts', org.notable_facts && org.notable_facts.length ? '<ul class="nx-customs">' + org.notable_facts.map(function(f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '']
