@@ -840,14 +840,8 @@
     var cls = ['sf-fc'];
     ['quest', 'combat', 'irrev', 'ending', 'flavor'].forEach(function (x) { if (k[x]) cls.push('is-' + KINDS[x].cls); });
     if (n.lane !== 'main') cls.push('is-detour');
-    var l = st.loc, h = '<div class="' + cls.join(' ') + '" data-key="' + esc(n.key) + '">';
-    h += '<div class="sf-fc-head"><span class="sf-fc-num">' + st.num + '</span>';
-    h += l ? '<div class="sf-fc-crumb">' + [l.continent, l.nation].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>&rsaquo;</i>') + '</div>' : '<div class="sf-fc-crumb is-unset">No location set</div>';
-    h += '</div>';
-    if (l) {
-      var kind = { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[l.type] || '';
-      h += '<div class="sf-fc-place">' + (l.img ? '<img src="' + esc(l.img) + '" alt="">' : '') + '<div><em>' + esc(kind) + (l.anchor ? ' near ' + esc(l.anchor) : '') + '</em><b>' + esc(l.name) + '</b></div></div>';
-    }
+    var h = '<div class="' + cls.join(' ') + '" data-key="' + esc(n.key) + '">';
+    h += '<div class="sf-fc-head"><span class="sf-fc-num" title="Scene ' + st.num + ' of the session, in the order the table can reach them">Scene ' + st.num + '</span></div>';
     h += '<div class="sf-fc-title">' + esc(n.title) + '</div>';
     var badges = KIND_ORDER.filter(function (x) { return k[x]; }).map(function (x) { return kindBadge(x); }).join('');
     if (badges) h += '<div class="sf-fc-kinds">' + badges + '</div>';
@@ -883,7 +877,7 @@
     return best;
   }
 
-  var CARD_W = 540, GUT = 250, ROW_GAP = 170, LANE = 28, STRIP = 120;
+  var CARD_W = 560, GUT = 380, ROW_GAP = 150, LANE = 20, STRIP = 80, HDR = 340;
 
   function renderFar() {
     var layer = document.getElementById('sf-far');
@@ -901,7 +895,7 @@
     var start = { n: G.byKey.__start, loc: null, isStart: true };
     FAR = { stops: stops, main: main, span: span, order: order, start: start, byKey: d.byKey, edges: [] };
     var active = (D.notes[CUR] || {}).quest_ids_active || [];
-    var h = '<svg class="sf-far-edges" id="sf-far-edges"></svg>' + farStart();
+    var h = '<div id="sf-far-panels"></div><svg class="sf-far-edges" id="sf-far-edges"></svg>' + farStart();
     stops.forEach(function (st) { h += farCard(st, order, active); });
     h += '<div id="sf-far-labels"></div>';
     layer.innerHTML = h;
@@ -927,7 +921,7 @@
     var jn = 0; FAR.edges.forEach(function (ed) { if (ed.style === 'jump') ed.jc = jn++ % 5; ed.trip = ed.a.isStart ? null : trip(ed.a.loc, ed.b.loc); });
     var lab = '';
     FAR.edges.forEach(function (ed, i) {
-      var t = ed.trip; if (!t) return;
+      var t = ed.trip; if (!t || t.same) return;
       var cls = t.mi ? 'is-far' : t.same ? 'is-same' : 'is-unknown';
       lab += '<div class="sf-fl ' + cls + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub) + '</span>' : '<span>' + esc(t.same ? t.text : 'Distance unknown') + '</span>') + '</div>';
     });
@@ -959,39 +953,74 @@
     var vp = document.getElementById('sf-viewport').getBoundingClientRect();
     var vw = Math.max(600, vp.width) - 60, vh = Math.max(400, vp.height) - 60;
     var mainList = [FAR.start].concat(FAR.main), dets = FAR.cards.filter(function (c) { return !c.isStart && c.n.lane !== 'main'; });
-    var nStrip = FAR.edges.filter(function (ed) { return !(ed.a.n.lane === ed.b.n.lane && false); }).length;
-    var topm = 60 + Math.min(6, Math.max(2, Math.round(nStrip / 3))) * STRIP;
-    var best = null;
-    for (var rows = 2; rows <= Math.max(2, mainList.length); rows++) {
-      var colsM = Math.ceil(mainList.length / rows), colsD = dets.length ? Math.ceil(dets.length / rows) : 0, cols = colsM + colsD;
-      var rowH = [];
-      mainList.forEach(function (st, i) { var r = i % rows; rowH[r] = Math.max(rowH[r] || 0, st[key]); });
-      dets.forEach(function (st, i) { var r = i % rows; rowH[r] = Math.max(rowH[r] || 0, st[key]); });
-      var H = topm + rowH.reduce(function (a, x) { return a + x + ROW_GAP; }, 0) + 40;
-      var W = GUT + cols * (CARD_W + GUT);
-      var sc = Math.min(vw / W, vh / H);
-      if (!best || sc > best.sc * 1.04) best = { rows: rows, sc: sc, W: W, H: H, rowH: rowH.slice(), colsM: colsM };
+    var topm = 60 + 4 * STRIP;
+    // a block is one stay in one place: a header, then its scenes
+    function blocksOf(list, detour) {
+      var out = [], cur = null, lastKey = null;
+      list.forEach(function (st) {
+        var k = st.loc ? st.loc.key : lastKey;
+        if (!cur || (k !== lastKey && lastKey !== null && !st.isStart)) { cur = { cards: [], detour: detour, loc: null }; out.push(cur); }
+        cur.cards.push(st); if (k) lastKey = k; if (!cur.loc && st.loc) cur.loc = st.loc;
+      });
+      out.forEach(function (bl) { bl.h = HDR + bl.cards.reduce(function (a, st) { return a + st[key] + ROW_GAP; }, 0) + 20; });
+      return out;
     }
-    var rows = best.rows, ry = [], y = topm;
-    best.rowH.forEach(function (rh, r) { ry[r] = y + rh / 2; y += rh + ROW_GAP; });
-    function put(list, colOffset) {
-      list.forEach(function (st, i) {
-        st['col' + mode] = colOffset + Math.floor(i / rows); st['row' + mode] = i % rows;
-        st['cx' + mode] = GUT + st['col' + mode] * (CARD_W + GUT) + CARD_W / 2; st['cy' + mode] = ry[i % rows];
+    var bm = blocksOf(mainList, false), bd = blocksOf(dets, true), maxB = Math.max.apply(null, bm.concat(bd).map(function (x) { return x.h; })), tot = bm.concat(bd).reduce(function (a, x) { return a + x.h + 30; }, 0);
+    var best = null;
+    function pack(blocks, hmax, cols) {
+      var cur = null, used = 0;
+      blocks.forEach(function (bl) {
+        if (!cur || used + bl.h > hmax) { cur = { blocks: [], h: 0 }; cols.push(cur); used = 0; }
+        cur.blocks.push(bl); used += bl.h + 30; cur.h = used;
       });
     }
-    put(mainList, 0); put(dets, best.colsM);
-    FAR.dim = FAR.dim || {}; FAR.dim[mode] = { W: best.W, H: best.H, s: best.sc, topm: topm };
+    for (var hm = maxB; hm <= tot; hm += Math.max(120, maxB / 6)) {
+      var cols = []; pack(bm, hm, cols); var nm = cols.length; pack(bd, hm, cols);
+      if (nm < cols.length && !bd.length) continue;
+      var H = topm + Math.max.apply(null, cols.map(function (c) { return c.h; })) + 40, W = GUT + cols.length * (CARD_W + GUT), sc = Math.min(vw / W, vh / H);
+      if (!best || sc > best.sc * 1.03) best = { sc: sc, W: W, H: H, cols: cols };
+    }
+    best.cols.forEach(function (col, ci) {
+      var y = topm, ord = 0;
+      col.blocks.forEach(function (bl) {
+        bl.x = GUT + ci * (CARD_W + GUT) - 30; bl.y = y; bl.col = ci;
+        y += HDR;
+        bl.cards.forEach(function (st) {
+          st['col' + mode] = ci; st['ord' + mode] = ord++; st['blk' + mode] = bl;
+          st['cx' + mode] = GUT + ci * (CARD_W + GUT) + CARD_W / 2; st['cy' + mode] = y + st[key] / 2;
+          y += st[key] + ROW_GAP;
+        });
+        bl.bottom = y - ROW_GAP + 30; y += 30 + 20;
+      });
+    });
+    FAR.dim = FAR.dim || {};
+    FAR.dim[mode] = { W: best.W, H: best.H, s: best.sc, topm: topm, cols: best.cols };
+  }
+  /* a panel behind every stay names the place the party is in */
+  function panelsFor(mode) {
+    var d = FAR.dim[mode], h = '';
+    d.cols.forEach(function (col) {
+      col.blocks.forEach(function (bl) {
+        var loc = bl.loc, kind = loc ? { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[loc.type] || '' : '';
+        h += '<div class="sf-fg' + (bl.detour ? ' is-detour' : '') + '" style="left:' + bl.x + 'px;top:' + bl.y + 'px;width:' + (CARD_W + 60) + 'px;height:' + (bl.bottom - bl.y) + 'px">';
+        if (loc) {
+          h += '<div class="sf-fg-head">' + (loc.img ? '<img src="' + esc(loc.img) + '" alt="">' : '') + '<div class="sf-fg-text"><div class="sf-fg-crumb">' + [loc.continent, loc.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' <i>&rsaquo;</i> ') + '</div><div class="sf-fg-name">' + esc(loc.name) + '</div><div class="sf-fg-kind">' + esc(kind) + (loc.anchor ? ' near ' + esc(loc.anchor) : '') + (bl.detour ? ' &middot; optional detour' : '') + '</div></div></div>';
+        } else h += '<div class="sf-fg-head"><div class="sf-fg-text"><div class="sf-fg-name">' + (bl.cards[0].isStart ? 'Start of the session' : 'Place not set') + '</div></div></div>';
+        h += '</div>';
+      });
+    });
+    return h;
   }
   function setFarMode(mode) {
     var d = FAR.dim[mode], layer = document.getElementById('sf-far');
     FAR.mode = mode; FAR.W = d.W; FAR.H = d.H;
     FAR.cards.forEach(function (st) {
-      st.col = st['col' + mode]; st.row = st['row' + mode]; st.cx = st['cx' + mode]; st.cy = st['cy' + mode];
+      st.col = st['col' + mode]; st.ord = st['ord' + mode]; st.blk = st['blk' + mode]; st.cx = st['cx' + mode]; st.cy = st['cy' + mode];
       st.hFull0 = st.hFull; st.fh = mode === 2 ? st.hComp : st.hFull;
       st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
     });
     layer.classList.toggle('is-compact', mode === 2);
+    document.getElementById('sf-far-panels').innerHTML = panelsFor(mode);
     var stg = document.getElementById('sf-stage');
     stg.style.width = Math.max(G.width, FAR.W) + 'px'; stg.style.height = Math.max(G.height, FAR.H) + 'px';
     layer.style.width = FAR.W + 'px'; layer.style.height = FAR.H + 'px';
@@ -1004,15 +1033,15 @@
     var exitN = {}, entN = {}, k = 0;
     FAR.edges.forEach(function (ed) {
       var a = ed.a, b = ed.b, hw = CARD_W / 2, pts;
-      if (a.col === b.col && b.row === a.row + 1) {
+      if (a.blk === b.blk && b.ord === a.ord + 1) {
         pts = [[a.cx, a.cy + a.fh / 2], [b.cx, b.cy - b.fh / 2]]; ed.kind = 'down';
       } else {
-        var lane = k++ % 9, ex = (exitN[a.n.key] = (exitN[a.n.key] || 0) + 1) - 1, en = (entN[b.n.key] = (entN[b.n.key] || 0) + 1) - 1;
-        var ya = a.cy - a.fh / 2 + 50 + ex * 34, yb = b.cy - b.fh / 2 + 50 + en * 34;
-        var xg = a.cx + hw + 36 + lane * LANE;
-        if (a.col === b.col && b.row > a.row) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx + hw, yb]]; ed.kind = 'side'; }
+        var lane = k++ % 5, ex = (exitN[a.n.key] = (exitN[a.n.key] || 0) + 1) - 1, en = (entN[b.n.key] = (entN[b.n.key] || 0) + 1) - 1;
+        var ya = a.cy - a.fh / 2 + 70 + ex * 30, yb = b.cy - b.fh / 2 + 70 + en * 30;
+        var xg = a.cx + hw + 44 + lane * LANE;
+        if (a.col === b.col && b.ord > a.ord) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx + hw, yb]]; ed.kind = 'side'; }
         else {
-          var yTop = 50 + (lane % 6) * STRIP, xl = b.cx - hw - 36 - lane * LANE;
+          var yTop = 40 + (lane % 5) * STRIP, xl = b.cx - hw - 44 - lane * LANE;
           pts = [[a.cx + hw, ya], [xg, ya], [xg, yTop], [xl, yTop], [xl, yb], [b.cx - hw, yb]]; ed.kind = 'strip';
         }
       }
@@ -1026,7 +1055,7 @@
     FAR.cards.forEach(function (st) { st.el.style.transform = 'translate(-50%,-50%)'; });
     var svg = document.getElementById('sf-far-edges'), d = '';
     svg.setAttribute('width', FAR.W); svg.setAttribute('height', FAR.H);
-    var ar = 22 * Math.min(zinv, 4);
+    var ar = 13 * Math.min(zinv, 3);
     FAR.edges.forEach(function (ed) {
       var pts = ed.pts.map(function (q) { return q.slice(); });
       var last = pts[pts.length - 1], prev = pts[pts.length - 2];
@@ -1043,12 +1072,12 @@
     svg.innerHTML = d;
         FAR.edges.forEach(function (ed, i) {
       var el = document.querySelector('#sf-far-labels .sf-fl[data-e="' + i + '"]'); if (!el) return;
-      var lf = Math.min(zinv, ed.kind === 'strip' ? (FAR.mode === 2 ? 1.9 : 1.5) : 1.1);
+      var lf = Math.min(zinv, 1.3);
       var pts = ed.pts, cx, cy, tr;
-      if (ed.kind === 'down') { cx = pts[0][0] + 18 * lf; cy = (ed.a.cy + ed.a.fh / 2 + ed.b.cy - ed.b.fh / 2) / 2; tr = 'translate(0,-50%)'; }
-      else if (ed.kind === 'side') { cx = pts[1][0] + 14 * lf; cy = (pts[1][1] + pts[2][1]) / 2; tr = 'translate(0,-50%)'; }
-      else { var tt = 0.2 + 0.6 * ((i * 0.618) % 1); cx = pts[2][0] + (pts[3][0] - pts[2][0]) * tt; cy = pts[2][1]; tr = 'translate(-50%,-50%)'; }
-      el.classList.toggle('is-col', ed.kind !== 'strip');
+      if (ed.kind === 'down') { cx = pts[0][0] + 22 * lf; cy = (ed.a.cy + ed.a.fh / 2 + ed.b.cy - ed.b.fh / 2) / 2; tr = 'translate(0,-50%)'; }
+      else if (ed.kind === 'side') { cx = pts[1][0] + 16 * lf; cy = (pts[1][1] + pts[2][1]) / 2; tr = 'translate(0,-50%)'; }
+      else { var q = pts[pts.length - 2]; cx = ed.b.cx - CARD_W / 2 - GUT / 2; cy = Math.max(pts[3][1] + 90, q[1] - 120); tr = 'translate(-50%,-50%)'; }
+      el.classList.add('is-col');
       el.style.left = cx + 'px'; el.style.top = cy + 'px'; el.style.transform = tr + ' scale(' + lf.toFixed(3) + ')';
     });
   }
