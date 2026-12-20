@@ -31,11 +31,22 @@
   function persist(prev,next){
     var o={};
     if(prev.cur!==next.cur)o.hp_current=next.cur;
+    if(prev.cur===0&&next.cur>0&&((parseInt(D.sh.death_save_successes)||0)||(parseInt(D.sh.death_save_failures)||0))){o.death_save_successes=0;o.death_save_failures=0}
     if(prev.temp!==next.temp)o.hp_temp=next.temp;
     if(prev.insp!==next.insp)o.has_inspiration=next.insp;
     if(JSON.stringify(prev.conds)!==JSON.stringify(next.conds))o.conditions=condNames(next.conds||[]);
     if(window.R6persist&&window.R6persist[cur])window.R6persist[cur](D,prev,next);
     if(Object.keys(o).length){R6M.patchSheet(D,o);if('hp_current' in o)M.hp=next.cur;if('hp_temp' in o)M.temp=next.temp}
+  }
+  // Death saves (character_sheet.death_save_successes / _failures), same columns DM Tools uses.
+  function deathVals(l,v){
+    var down=(l.state&&l.state.cur)===0,sv=parseInt(D.sh.death_save_successes)||0,fv=parseInt(D.sh.death_save_failures)||0;
+    v.dsDown=down;v.dsStatus=fv>=3?'Dead, talk to your DM':(sv>=3?'Stable':'0 HP');
+    [1,2,3].forEach(function(i){
+      v['dss'+i]=i<=sv?'on':'';v['dsf'+i]=i<=fv?'on':'';
+      v['dsTs'+i]=function(){var n=sv===i?i-1:i;R6M.patchSheet(D,{death_save_successes:n});l.forceUpdate()};
+      v['dsTf'+i]=function(){var n=fv===i?i-1:i;R6M.patchSheet(D,{death_save_failures:n});l.forceUpdate()};
+    });
   }
   function buildDoc(key){
     return getPage(PAGES[key]).then(function(raw){
@@ -55,7 +66,7 @@
       document.getElementById('dc-css').textContent=pd.css;
       if(host)host.destroy();
       window.scrollTo(0,0);unlock();
-      host=new DC.Host(root,pd,{},{beforeMount:function(l){l.HPMAX=M.hpMax;var rv=l.renderVals.bind(l);l.renderVals=function(){var v=rv();v.ifh=(window.R6ifh||900)+'px';v.M=M;return v}},onState:persist});
+      host=new DC.Host(root,pd,{},{beforeMount:function(l){l.HPMAX=M.hpMax;var rv=l.renderVals.bind(l);l.renderVals=function(){var v=rv();v.ifh=(window.R6ifh||900)+'px';v.M=M;deathVals(l,v);return v}},onState:persist});
       window.R6host=host;
     });
   }
