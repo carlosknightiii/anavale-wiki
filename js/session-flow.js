@@ -844,13 +844,34 @@
     if (FAR.pc[pk] == null) FAR.pc[pk] = Object.keys(FAR.pc).length % 6;
     cls.push('sf-pc' + FAR.pc[pk]);
     var h = '<div class="' + cls.join(' ') + '" data-key="' + esc(n.key) + '">';
-    if (k.quest) h += '<div class="sf-fc-ribbon">Quest scene' + (st.quests.length ? ': ' + esc(st.quests.map(function (q) { return D.quests[q].name; }).join(' and ')) : '') + '</div>';
+    var qs = k.quest ? st.quests : [], big = qs.length > 0;
+    if (big) {
+      var q0 = D.quests[qs[0]];
+      cls.push('has-qhead');
+      h = h.replace('class="sf-fc ', 'class="sf-fc has-qhead ');
+      h += '<button type="button" class="sf-fc-badge" data-quest="' + esc(qs[0]) + '" title="Open quest details">' + (q0.thumbnail ? '<img src="' + esc(absImg(q0.thumbnail)) + '" alt="">' : '<span class="ph"></span>') + '</button>' +
+        '<div class="sf-fc-qhead"><div class="sf-fc-qkind">Quest</div><div class="sf-fc-qname">' + esc(qs.map(function (q) { return D.quests[q].name; }).join(' and ')) + '</div></div>';
+    } else if (k.quest) h += '<div class="sf-fc-ribbon">Quest scene</div>';
     if (l) {
       var kd = { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[l.type] || '';
-      h += '<div class="sf-fc-place">' + (l.img ? '<img src="' + esc(l.img) + '" alt="">' : '<span class="sf-fc-noimg">' + esc(l.name.charAt(0)) + '</span>') + '<div><b>' + esc(l.name) + '</b><span>' + [l.continent, l.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' &rsaquo; ') + '</span><em>' + esc(kd) + (l.anchor ? ' near ' + esc(l.anchor) : '') + '</em></div></div>';
+      h += '<div class="sf-fc-place' + (big ? ' sf-fc-place--big' : '') + '">' + (l.img ? '<img src="' + esc(l.img) + '" alt="">' : '<span class="sf-fc-noimg">' + esc(l.name.charAt(0)) + '</span>') + '<div><b>' + esc(l.name) + '</b><span>' + [l.continent, l.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' &rsaquo; ') + '</span><em>' + esc(kd) + (l.anchor ? ' near ' + esc(l.anchor) : '') + '</em></div></div>';
     }
+    st.quests.forEach(function (q) {
+      var qq = D.quests[q], sp = FAR.span[q], mi = FAR.main.indexOf(st);
+      var beats = (qq.beats || []).slice().sort(function (x, y) { return x.order - y.order; });
+      var prog = D.progress[q] || [], isDone = function (o) { return prog.some(function (p) { return p.beat_order === o && p.status === 'completed'; }); };
+      var cur = beats.filter(function (b) { return !isDone(b.order); })[0] || beats[beats.length - 1];
+      if (beats.length) {
+        h += '<div class="sf-fc-beats">' + beats.map(function (b) {
+          var cls2 = isDone(b.order) ? 'is-done' : (cur && b.order === cur.order ? 'is-cur' : 'is-lock');
+          return '<span class="' + cls2 + '">' + (cls2 === 'is-done' ? '&#10003; ' : '') + 'Beat ' + esc(b.order) + '</span>';
+        }).join('') + '</div>';
+        if (cur) h += '<div class="sf-fc-beat">' + (st.quests.length > 1 ? '<em>' + esc(qq.name) + '</em>' : '') + esc(cur.title) + '</div>';
+      }
+      if (qq.level_up_trigger && sp && mi >= 0 && sp.last === mi) h += '<div class="sf-fc-lvl">' + svgIcon(LVL_SVG, 'sf-ico') + '<span><b>Level up</b> ' + esc(clip(qq.level_up_trigger, 90)) + '</span></div>';
+    });
     var tags = [];
-    if (k.quest) tags.push('<span class="sf-tag sf-tag--quest">Quest</span>');
+    if (k.quest && !big) tags.push('<span class="sf-tag sf-tag--quest">Quest</span>');
     if (k.combat) tags.push('<span class="sf-tag sf-tag--combat">Combat</span>');
     if (k.irrev) tags.push('<span class="sf-tag sf-tag--irrev">No turning back</span>');
     if (k.ending) tags.push('<span class="sf-tag sf-tag--ending">Possible ending</span>');
@@ -869,15 +890,6 @@
       return out.length ? '<div class="sf-fc-cast">' + out.join('') + '</div>' : '';
     })();
     h += castHtml;
-    st.quests.forEach(function (q) {
-      var qq = D.quests[q], sp = FAR.span[q], mi = FAR.main.indexOf(st), tag;
-      if (sp && mi >= 0) {
-        var first = sp.first === mi, last = sp.last === mi;
-        tag = first && last ? 'Quest beat tonight' : first ? (active.indexOf(q) >= 0 ? 'Quest continues' : 'Quest starts here') : last ? 'Quest wraps up tonight' : 'Quest continues';
-      } else tag = 'Quest appears here';
-      h += '<button type="button" class="sf-fc-q ' + qcClass(q, order) + '" data-quest="' + esc(q) + '">' + (qq.thumbnail ? '<img src="' + esc(absImg(qq.thumbnail)) + '" alt="">' : '<span class="ph"></span>') + '<span><em>' + esc(tag) + '</em><b>' + esc(qq.name) + '</b></span></button>';
-      if (qq.level_up_trigger && sp && mi >= 0 && sp.last === mi) h += '<div class="sf-fc-lvl">' + svgIcon(LVL_SVG, 'sf-ico') + '<span><b>Level up</b> ' + esc(clip(qq.level_up_trigger, 90)) + '</span></div>';
-    });
     var fights = [];
     st.kids.forEach(function (g) { if (g.event && effectiveKinds(g.event).combat) fights.push(g.event.title); });
     if (st.kinds.combat && !fights.length) fights.push('Combat');
