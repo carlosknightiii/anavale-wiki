@@ -50,6 +50,8 @@
   if(!window.R6rnWired){window.R6rnWired=1;
     var st=document.createElement('style');st.id='r6-rn-css';
     st.textContent='.h6-comps .h-comp .r6-rn-btn,.h-comp .r6-rn-btn{position:absolute;left:50px;top:50px;z-index:2;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #121829;background:#f0b429;color:#0a0a0f;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5)}'
+      +'.h-comp .r6-rn-nm{border:0;font-family:inherit;line-height:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.h-comp .r6-rn-nm svg{width:13px;height:13px;flex:none}.h-comp .r6-rn-nm:hover{background:#4ade80}.h-comp .r6-rn-nm:focus-visible{outline:2px solid #e8e8f0;outline-offset:2px}'
+      +'.r6-rn-hint{display:flex;align-items:center;gap:6px;margin-top:-4px;font-size:13px;color:#9aa5c2}.r6-rn-hint svg{flex:none;color:#f0b429}'
       +'.h-comp .r6-rn-btn:hover{background:#ffc93d}.h-comp .r6-rn-btn:focus-visible{outline:2px solid #e8e8f0;outline-offset:2px}'
       +'.r6-rn-ov{position:fixed;inset:0;z-index:99000;background:rgba(5,7,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Roboto,system-ui,sans-serif}'
       +'.r6-rn-box{width:min(380px,100%);box-sizing:border-box;background:#121829;border:2px solid #2c3757;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e8f0;box-shadow:0 20px 50px rgba(0,0,0,.6)}'
@@ -101,12 +103,12 @@
     h+='<div class="h6-status">'+cond+rest+party+'</div>';
     // hero + companions
     var comps=atts.map(function(a){var nm=a.nickname||a.name;
-      return '<div class="h-comp r4-tipwrap"><div class="ph">'+avatar(a.image_url,nm,96)+'</div><button type="button" class="r6-rn-btn" data-r6-rename="'+esc(a.id)+'" aria-label="Rename '+esc(nm)+'">'+PEN+'</button><span class="nm">'+esc(nm)+'</span>'+(a.nickname?'<span class="sub">'+esc(a.name)+'</span>':'')
+      return '<div class="h-comp r4-tipwrap"><div class="ph">'+avatar(a.image_url,nm,96)+'</div><button type="button" class="r6-rn-btn" data-r6-rename="'+esc(a.id)+'" aria-label="Rename '+esc(nm)+'">'+PEN+'</button><button type="button" class="nm r6-rn-nm" data-r6-rename="'+esc(a.id)+'" aria-label="Rename '+esc(nm)+'">'+esc(nm)+PEN+'</button>'+(a.nickname?'<span class="sub">'+esc(a.name)+'</span>':'')
        +'<span class="r4-tip r4-left"><span style="display: flex; gap: 12px; align-items: center; margin-bottom: 10px"><span style="width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none;display:block">'+avatar(a.image_url,nm,56)+'</span><span><b style="font-size: 17px">'+esc(nm)+'</b>'+(a.nickname?'<br><span style="color: '+MUT+'">'+esc(a.name)+'</span>':'')+'</span><span style="margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #14532d; color: #86efac; font-size: 11px; font-weight: 700">'+(a.mode==='permanent'||!a.mode?'PERMANENT':esc(String(a.mode).toUpperCase()))+'</span></span>'
        +H.compRows(D,a).map(function(x){return row(x[0],esc(x[1]))}).join('')+'</span></div>'}).join('');
     var photo=esc(M.photo);
     var hero='<div class="h6-hero"><div class="pic"><img src="'+photo+'" alt="'+esc(M.name)+'"></div></div>';
-    var compcard='<div class="h-card h6-compcard"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR COMPANIONS</span>'+(comps?'<div class="h6-comps">'+comps+'</div>':'<div style="font-size:14px;color:'+MUT+'">No companions travelling with you yet.</div>')+'</div>';
+    var compcard='<div class="h-card h6-compcard"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR COMPANIONS</span>'+(comps?'<div class="r6-rn-hint">'+PEN+'Tap a companion\'s name to give them a new name.</div><div class="h6-comps">'+comps+'</div>':'<div style="font-size:14px;color:'+MUT+'">No companions travelling with you yet.</div>')+'</div>';
     // quests
     var qs=(D.quests||[]).map(function(q){return '<div class="h6-q">'+(q.thumbnail?'<img src="'+esc(H.img(q.thumbnail))+'" alt="">':'')+'<div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">'+esc(q.name)+'</b><span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+esc(q.short_description||'')+'</span></div></div>'}).join('');
     var quests='<div class="h-card" style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: baseline; gap: 10px"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR QUESTS</span></div>'+(qs||'<div style="font-size:14px;color:'+MUT+'">Your DM will share your quests here as you uncover them.</div>')+'</div>';
