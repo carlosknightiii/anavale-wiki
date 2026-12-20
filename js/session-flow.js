@@ -841,10 +841,26 @@
     ['quest', 'combat', 'irrev', 'ending', 'flavor'].forEach(function (x) { if (k[x]) cls.push('is-' + KINDS[x].cls); });
     if (n.lane !== 'main') cls.push('is-detour');
     var h = '<div class="' + cls.join(' ') + '" data-key="' + esc(n.key) + '">';
-    h += '<div class="sf-fc-head"><span class="sf-fc-num" title="Scene ' + st.num + ' of the session, in the order the table can reach them">Scene ' + st.num + '</span></div>';
+    var tags = [];
+    if (k.quest) tags.push('<span class="sf-tag sf-tag--quest">Quest</span>');
+    if (k.combat) tags.push('<span class="sf-tag sf-tag--combat">Combat</span>');
+    if (k.irrev) tags.push('<span class="sf-tag sf-tag--irrev">No turning back</span>');
+    if (k.ending) tags.push('<span class="sf-tag sf-tag--ending">Possible ending</span>');
+    if (!k.quest && !k.combat && !k.irrev) tags.push('<span class="sf-tag sf-tag--flavor">Story only</span>');
+    h += '<div class="sf-fc-head"><span class="sf-fc-num" title="A scene is one section of the Field Guide that the table can run, in the order it can be reached">Scene ' + st.num + '</span>' + tags.join('') + '</div>';
     h += '<div class="sf-fc-title">' + esc(n.title) + '</div>';
-    var badges = KIND_ORDER.filter(function (x) { return k[x]; }).map(function (x) { return kindBadge(x); }).join('');
-    if (badges) h += '<div class="sf-fc-kinds">' + badges + '</div>';
+    var castHtml = (function () {
+      var seen = {}, out = [];
+      ((n.info && n.info.featured) || []).concat((n.info && n.info.links) || []).forEach(function (f) {
+        var t = f.type === 'npc' ? 'character' : f.type;
+        if (out.length >= 4 || ['character', 'creature'].indexOf(t) < 0) return;
+        var key = t + ':' + f.id; if (seen[key]) return; seen[key] = 1;
+        var e = entity(t, f.id); if (!e) return;
+        out.push('<span class="sf-fc-npc">' + avatar({ type: t, id: f.id }, 110) + '<em>' + esc(e.name.split(' ')[0]) + '</em></span>');
+      });
+      return out.length ? '<div class="sf-fc-cast">' + out.join('') + '</div>' : '';
+    })();
+    h += castHtml;
     st.quests.forEach(function (q) {
       var qq = D.quests[q], sp = FAR.span[q], mi = FAR.main.indexOf(st), tag;
       if (sp && mi >= 0) {
@@ -856,7 +872,7 @@
     });
     var fights = [];
     st.kids.forEach(function (g) { if (g.event && effectiveKinds(g.event).combat) fights.push(g.event.title); });
-    if (st.kinds.combat && !fights.length) fights.push('Combat possible here');
+    if (st.kinds.combat && !fights.length) fights.push('Combat');
     fights.forEach(function (t) { h += '<div class="sf-fc-fight">' + kindBadge('combat', true) + '<span>' + esc(t) + '</span></div>'; });
     var routes = 0, ends = 0;
     st.kids.forEach(function (g) { if (g.opts) g.opts.forEach(function (o) { routes++; if (o.isEnding) ends++; }); });
@@ -877,7 +893,7 @@
     return best;
   }
 
-  var CARD_W = 560, GUT = 380, ROW_GAP = 150, LANE = 20, STRIP = 80, HDR = 340;
+  var CARD_W = 560, GUT = 330, ROW_GAP = 110, LANE = 20, STRIP = 34, HDR = 440;
 
   function renderFar() {
     var layer = document.getElementById('sf-far');
@@ -923,7 +939,7 @@
     FAR.edges.forEach(function (ed, i) {
       var t = ed.trip; if (!t || t.same) return;
       var cls = t.mi ? 'is-far' : t.same ? 'is-same' : 'is-unknown';
-      lab += '<div class="sf-fl ' + cls + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub) + '</span>' : '<span>' + esc(t.same ? t.text : 'Distance unknown') + '</span>') + '</div>';
+      lab += '<div class="sf-fl ' + cls + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub.replace('about ', '').replace(' on foot', '').replace('under a day', 'Under a day')) + '</span>' : '<span>' + esc(t.same ? t.text : 'Distance unknown') + '</span>') + '</div>';
     });
     document.getElementById('sf-far-labels').innerHTML = lab;
     arrangeFar(1); arrangeFar(2);
@@ -953,7 +969,7 @@
     var vp = document.getElementById('sf-viewport').getBoundingClientRect();
     var vw = Math.max(600, vp.width) - 60, vh = Math.max(400, vp.height) - 60;
     var mainList = [FAR.start].concat(FAR.main), dets = FAR.cards.filter(function (c) { return !c.isStart && c.n.lane !== 'main'; });
-    var topm = 60 + 4 * STRIP;
+    var topm = 70 + 4 * STRIP;
     // a block is one stay in one place: a header, then its scenes
     function blocksOf(list, detour) {
       var out = [], cur = null, lastKey = null;
@@ -999,13 +1015,16 @@
   /* a panel behind every stay names the place the party is in */
   function panelsFor(mode) {
     var d = FAR.dim[mode], h = '';
+    FAR.pc = FAR.pc || {};
     d.cols.forEach(function (col) {
       col.blocks.forEach(function (bl) {
         var loc = bl.loc, kind = loc ? { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[loc.type] || '' : '';
-        h += '<div class="sf-fg' + (bl.detour ? ' is-detour' : '') + '" style="left:' + bl.x + 'px;top:' + bl.y + 'px;width:' + (CARD_W + 60) + 'px;height:' + (bl.bottom - bl.y) + 'px">';
+        var pk = loc ? loc.anchorId || loc.key : 'none';
+        if (FAR.pc[pk] == null) FAR.pc[pk] = Object.keys(FAR.pc).length % 6;
+        h += '<div class="sf-fg sf-pc' + FAR.pc[pk] + (bl.detour ? ' is-detour' : '') + '" style="left:' + bl.x + 'px;top:' + bl.y + 'px;width:' + (CARD_W + 60) + 'px;height:' + (bl.bottom - bl.y) + 'px">';
         if (loc) {
-          h += '<div class="sf-fg-head">' + (loc.img ? '<img src="' + esc(loc.img) + '" alt="">' : '') + '<div class="sf-fg-text"><div class="sf-fg-crumb">' + [loc.continent, loc.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' <i>&rsaquo;</i> ') + '</div><div class="sf-fg-name">' + esc(loc.name) + '</div><div class="sf-fg-kind">' + esc(kind) + (loc.anchor ? ' near ' + esc(loc.anchor) : '') + (bl.detour ? ' &middot; optional detour' : '') + '</div></div></div>';
-        } else h += '<div class="sf-fg-head"><div class="sf-fg-text"><div class="sf-fg-name">' + (bl.cards[0].isStart ? 'Start of the session' : 'Place not set') + '</div></div></div>';
+          h += '<div class="sf-fg-head">' + (loc.img ? '<img src="' + esc(loc.img) + '" alt="">' : '') + '<div class="sf-fg-name">' + esc(loc.name) + '</div><div class="sf-fg-crumb">' + [loc.continent, loc.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' <i>&rsaquo;</i> ') + '</div><div class="sf-fg-kind">' + esc(kind) + (loc.anchor ? ' near ' + esc(loc.anchor) : '') + (bl.detour ? ' (optional detour)' : '') + '</div></div>';
+        } else h += '<div class="sf-fg-head"><div class="sf-fg-name">' + (bl.cards[0].isStart ? 'Start of the session' : 'Place not set') + '</div></div>';
         h += '</div>';
       });
     });
@@ -1037,11 +1056,12 @@
         pts = [[a.cx, a.cy + a.fh / 2], [b.cx, b.cy - b.fh / 2]]; ed.kind = 'down';
       } else {
         var lane = k++ % 5, ex = (exitN[a.n.key] = (exitN[a.n.key] || 0) + 1) - 1, en = (entN[b.n.key] = (entN[b.n.key] || 0) + 1) - 1;
-        var ya = a.cy - a.fh / 2 + 70 + ex * 30, yb = b.cy - b.fh / 2 + 70 + en * 30;
-        var xg = a.cx + hw + 44 + lane * LANE;
+        var ya = a.cy - a.fh / 2 + 70 + ex * 56, yb = b.cy - b.fh / 2 + 70 + en * 56;
+        var xg = a.cx + hw + 50 + lane * LANE;
         if (a.col === b.col && b.ord > a.ord) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx + hw, yb]]; ed.kind = 'side'; }
+        else if (b.col === a.col + 1) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx - hw, yb]]; ed.kind = 'next'; }
         else {
-          var yTop = 40 + (lane % 5) * STRIP, xl = b.cx - hw - 44 - lane * LANE;
+          var yTop = 40 + (lane % 5) * STRIP, xl = b.cx - hw - 50 - lane * LANE;
           pts = [[a.cx + hw, ya], [xg, ya], [xg, yTop], [xl, yTop], [xl, yb], [b.cx - hw, yb]]; ed.kind = 'strip';
         }
       }
@@ -1055,7 +1075,7 @@
     FAR.cards.forEach(function (st) { st.el.style.transform = 'translate(-50%,-50%)'; });
     var svg = document.getElementById('sf-far-edges'), d = '';
     svg.setAttribute('width', FAR.W); svg.setAttribute('height', FAR.H);
-    var ar = 13 * Math.min(zinv, 3);
+    var ar = 11 * Math.min(zinv, 3);
     FAR.edges.forEach(function (ed) {
       var pts = ed.pts.map(function (q) { return q.slice(); });
       var last = pts[pts.length - 1], prev = pts[pts.length - 2];
@@ -1075,6 +1095,7 @@
       var lf = Math.min(zinv, 1.3);
       var pts = ed.pts, cx, cy, tr;
       if (ed.kind === 'down') { cx = pts[0][0] + 22 * lf; cy = (ed.a.cy + ed.a.fh / 2 + ed.b.cy - ed.b.fh / 2) / 2; tr = 'translate(0,-50%)'; }
+      else if (ed.kind === 'next') { cx = ed.b.cx - CARD_W / 2 - GUT / 2 + 20; cy = pts[2][1] - 60 * lf; tr = 'translate(-50%,-50%)'; }
       else if (ed.kind === 'side') { cx = pts[1][0] + 16 * lf; cy = (pts[1][1] + pts[2][1]) / 2; tr = 'translate(0,-50%)'; }
       else { var q = pts[pts.length - 2]; cx = ed.b.cx - CARD_W / 2 - GUT / 2; cy = Math.max(pts[3][1] + 90, q[1] - 120); tr = 'translate(-50%,-50%)'; }
       el.classList.add('is-col');
