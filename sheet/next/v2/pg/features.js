@@ -43,7 +43,7 @@
     if(bg&&bg.starting_gold!=null)bs+='<div class="f6-cat"><span class="lb">Gear</span><div class="f6-ben"><span class="f6-b">'+esc(bg.starting_gold)+' gp to start</span></div></div>';
     bs+='</div>';
     var feats=Array.isArray(ch.feats)?ch.feats.slice():[];
-    feats.forEach(function(f){var t=FEAT[f];bs+=card(bc,f,'FEAT'+(t?' · '+t[0]:''),t?t[1]:'A feat you picked up. Ask your DM how it works.')});
+    feats.forEach(function(f){var fs=H.FS[f],t=FEAT[f]||fs;bs+=card(bc,f,(fs?'FIGHTING STYLE':'FEAT')+(t?' · '+t[0]:''),t?t[1]:'A feat you picked up. Ask your DM how it works.')});
     bs+='</div>';
     h+='<div class="f6-cols f6-two">'+sc+bs+'</div>';
     var g=M.gg;
