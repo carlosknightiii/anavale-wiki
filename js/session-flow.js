@@ -1013,7 +1013,7 @@
       var rw = l.length * w + Math.max(0, l.length - 1) * gx;
       rowW[i] = rw;
       pos[i] = { y: y, h: rh };
-      var lab = 60 * Math.min(F, 2.2) * Math.min(3, maxIn[i + 1] || 0);
+      var lab = 85 * (Math.min(F, 2.2) + 0.4) * Math.min(3, maxIn[i + 1] || 0);
       gapH[i] = 90 * Math.min(F, 2) + 22 * Math.min(F, 3) * (gapCount[i] || 0) + lab;
       y += rh + gapH[i];
     });
@@ -1103,7 +1103,7 @@
       var el = document.querySelector('#sf-far-labels .sf-fl[data-e="' + i + '"]'); if (!el) return;
       if (!ed.pts) { el.style.display = 'none'; return; }
       el.style.display = '';
-      el.style.left = ed.x2 + 'px'; el.style.top = (ed.y2 - 30 * Math.min(F, 2.2) - (ed.ii % 3) * 70 * Math.min(F, 2.2)) + 'px';
+      el.style.left = ed.x2 + 'px'; el.style.top = (ed.y2 - 45 * Math.min(F, 2.2) - (ed.ii % 3) * 85 * (Math.min(F, 2.2) + 0.4)) + 'px';
       el.style.transform = 'translate(-50%,-100%) scale(' + lf.toFixed(3) + ')';
     });
   }
