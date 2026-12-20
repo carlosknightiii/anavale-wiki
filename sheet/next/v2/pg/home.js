@@ -6,7 +6,62 @@
   function avatar(url,name,sz){return url?'<img src="'+esc(url)+'" alt="'+esc(name)+'" style="width: 100%; height: 100%; object-fit: cover; display: block">':'<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#1e2a4a;color:#fff;font-weight:700;font-size:'+Math.round(sz*.4)+'px">'+esc(String(name).charAt(0).toUpperCase())+'</span>'}
   function die(n){return '<svg width="32" height="32" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3l17 15-17 23L5 18z" fill="#e8a33a" stroke="#7c3f0a" stroke-width="2"/><path d="M5 18l17 6 17-6M22 24v17" stroke="#7c3f0a" stroke-width="1.6" fill="none"/><text x="22" y="20" text-anchor="middle" font-family="Roboto" font-weight="700" font-size="10" fill="#3b1d04">'+n+'</text></svg>'}
   function featMax(f,lv){var m=f.max_at_level||{},best=0;Object.keys(m).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)best=m[k]});return best}
+  // ---- rename a companion (players pick their own names) ----
+  var PEN='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  var lastD=null,RN_MAX=40;
+  function rnClose(){var o=document.getElementById('r6-rn');if(o)o.remove();document.removeEventListener('keydown',rnKey,true)}
+  function rnKey(e){if(e.key==='Escape'){e.preventDefault();rnClose()}else if(e.key==='Enter'&&e.target&&e.target.id==='r6-rn-in'){e.preventDefault();rnSave()}}
+  function rnOpen(id){
+    var a=lastD&&(lastD.atts||[]).filter(function(x){return x.id===id})[0];if(!a)return;
+    rnClose();var nm=a.nickname||a.name||'';
+    var o=document.createElement('div');o.id='r6-rn';o.className='r6-rn-ov';o.setAttribute('data-id',id);
+    o.innerHTML='<div class="r6-rn-box" role="dialog" aria-modal="true" aria-labelledby="r6-rn-h"><b id="r6-rn-h" class="r6-rn-h">Rename '+esc(nm)+'</b>'
+      +'<label class="r6-rn-l" for="r6-rn-in">New name</label><input id="r6-rn-in" class="r6-rn-in" type="text" maxlength="'+RN_MAX+'" autocomplete="off" value="'+esc(nm)+'">'
+      +(a.name&&a.name!==nm?'<div class="r6-rn-note">They are still your '+esc(a.name)+'. Only the name changes.</div>':'')
+      +'<div class="r6-rn-err" id="r6-rn-err" role="alert"></div>'
+      +'<div class="r6-rn-row"><button type="button" class="r4-btn gold" id="r6-rn-go">Save name</button><button type="button" class="r4-btn dark" id="r6-rn-x">Cancel</button></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('mousedown',function(e){if(e.target===o)rnClose()});
+    o.querySelector('#r6-rn-go').addEventListener('click',rnSave);
+    o.querySelector('#r6-rn-x').addEventListener('click',rnClose);
+    document.addEventListener('keydown',rnKey,true);
+    var inp=o.querySelector('#r6-rn-in');inp.focus();inp.select();
+  }
+  function rnSave(){
+    var o=document.getElementById('r6-rn');if(!o||o.getAttribute('data-busy'))return;
+    var id=o.getAttribute('data-id'),a=(lastD.atts||[]).filter(function(x){return x.id===id})[0];if(!a)return rnClose();
+    var nn=String(o.querySelector('#r6-rn-in').value||'').replace(/\s+/g,' ').trim(),err=o.querySelector('#r6-rn-err'),go=o.querySelector('#r6-rn-go');
+    if(!nn){err.textContent='Please type a name.';return}
+    var old=a.nickname||a.name||'';if(nn===old)return rnClose();
+    o.setAttribute('data-busy','1');go.textContent='Saving...';go.disabled=true;err.textContent='';
+    var sb=window.R6M.client(),now=new Date().toISOString(),who=(lastD.ch&&lastD.ch.name)||'The player';
+    sb.from('character_attachments').update({nickname:nn,updated_at:now}).eq('id',id).then(function(r){
+      if(r.error)throw r.error;a.nickname=nn;
+      // companions are world entries: keep their world_characters row named the same (DM Tools, wiki)
+      if(a.attachment_type!=='character'||!a.entity_id)return;
+      return sb.from('world_characters').select('dm_notes').eq('id',a.entity_id).maybeSingle().then(function(w){
+        if(w.error)throw w.error;if(!w.data)return;
+        var line='Renamed by '+who+' on their sheet ('+now.slice(0,10)+'): '+old+' -> '+nn+'.';
+        return sb.from('world_characters').update({name:nn,dm_notes:(w.data.dm_notes?w.data.dm_notes+'\n\n':'')+line}).eq('id',a.entity_id).then(function(x){if(x.error)throw x.error});
+      });
+    }).then(function(){rnClose();return window.R6refresh&&window.R6refresh()}).catch(function(e){console.error(e);
+      if(!document.getElementById('r6-rn'))return;o.removeAttribute('data-busy');go.textContent='Save name';go.disabled=false;err.textContent='Could not save the name. Check your connection and try again.'});
+  }
+  if(!window.R6rnWired){window.R6rnWired=1;
+    var st=document.createElement('style');st.id='r6-rn-css';
+    st.textContent='.h6-comps .h-comp .r6-rn-btn,.h-comp .r6-rn-btn{position:absolute;left:50px;top:50px;z-index:2;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #121829;background:#f0b429;color:#0a0a0f;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5)}'
+      +'.h-comp .r6-rn-btn:hover{background:#ffc93d}.h-comp .r6-rn-btn:focus-visible{outline:2px solid #e8e8f0;outline-offset:2px}'
+      +'.r6-rn-ov{position:fixed;inset:0;z-index:99000;background:rgba(5,7,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Roboto,system-ui,sans-serif}'
+      +'.r6-rn-box{width:min(380px,100%);box-sizing:border-box;background:#121829;border:2px solid #2c3757;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e8f0;box-shadow:0 20px 50px rgba(0,0,0,.6)}'
+      +'.r6-rn-h{font-size:19px}.r6-rn-l{font-size:13px;color:#9aa5c2}'
+      +'.r6-rn-in{height:44px;box-sizing:border-box;border-radius:12px;border:2px solid #2c3757;background:#0a0a0f;color:#e8e8f0;font-size:17px;padding:0 12px;font-family:inherit}.r6-rn-in:focus{outline:none;border-color:#f0b429}'
+      +'.r6-rn-note{font-size:13px;color:#9aa5c2;line-height:1.4}.r6-rn-err{font-size:13px;color:#f87171;min-height:0}.r6-rn-err:empty{display:none}'
+      +'.r6-rn-row{display:flex;gap:8px;margin-top:4px}.r6-rn-row .r4-btn{height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}.r6-rn-row .gold{flex:1;background:#f0b429;color:#0a0a0f}.r6-rn-row .gold:hover{background:#ffc93d}.r6-rn-row .gold:disabled{opacity:.7;cursor:default}.r6-rn-row .dark{background:#2c3757;color:#e8e8f0}.r6-rn-row .dark:hover{background:#3a4870}';
+    document.head.appendChild(st);
+    document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-r6-rename]');if(!b)return;e.preventDefault();e.stopPropagation();rnOpen(b.getAttribute('data-r6-rename'))});
+  }
   window.R6page.home=function(raw,M,D){
+    lastD=D;
     var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,L=D.loc,h='';
     var pin='<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z" fill="#fff7e0" stroke="#0b3b36" stroke-width="1.4"/><circle cx="12" cy="10" r="3.1" fill="#f87171" stroke="#7f1d1d" stroke-width="1"/><circle cx="11" cy="9" r="1" fill="#fecaca"/></svg>';
     if(L){
@@ -46,7 +101,7 @@
     h+='<div class="h6-status">'+cond+rest+party+'</div>';
     // hero + companions
     var comps=atts.map(function(a){var nm=a.nickname||a.name;
-      return '<div class="h-comp r4-tipwrap"><div class="ph">'+avatar(a.image_url,nm,96)+'</div><span class="nm">'+esc(nm)+'</span>'+(a.nickname?'<span class="sub">'+esc(a.name)+'</span>':'')
+      return '<div class="h-comp r4-tipwrap"><div class="ph">'+avatar(a.image_url,nm,96)+'</div><button type="button" class="r6-rn-btn" data-r6-rename="'+esc(a.id)+'" aria-label="Rename '+esc(nm)+'">'+PEN+'</button><span class="nm">'+esc(nm)+'</span>'+(a.nickname?'<span class="sub">'+esc(a.name)+'</span>':'')
        +'<span class="r4-tip r4-left"><span style="display: flex; gap: 12px; align-items: center; margin-bottom: 10px"><span style="width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none;display:block">'+avatar(a.image_url,nm,56)+'</span><span><b style="font-size: 17px">'+esc(nm)+'</b>'+(a.nickname?'<br><span style="color: '+MUT+'">'+esc(a.name)+'</span>':'')+'</span><span style="margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #14532d; color: #86efac; font-size: 11px; font-weight: 700">'+(a.mode==='permanent'||!a.mode?'PERMANENT':esc(String(a.mode).toUpperCase()))+'</span></span>'
        +H.compRows(D,a).map(function(x){return row(x[0],esc(x[1]))}).join('')+'</span></div>'}).join('');
     var photo=esc(M.photo);
