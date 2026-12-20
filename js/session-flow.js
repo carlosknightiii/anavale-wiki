@@ -716,18 +716,18 @@
       if (!n.el) return;
       n.el.classList.toggle('is-match', !!HILITE && effectiveKinds(n)[HILITE]);
     });
-    var ovEl = document.getElementById('sf-overview');
-    if (ovEl) {
-      ovEl.classList.toggle('is-hilite', !!HILITE);
-      ovEl.querySelectorAll('.sf-ov-stop').forEach(function (e2) { e2.classList.toggle('is-match', !!HILITE && e2.classList.contains('is-' + KINDS[HILITE].cls)); });
+    var farEl = document.getElementById('sf-far');
+    if (farEl) {
+      farEl.classList.toggle('is-hilite', !!HILITE);
+      farEl.querySelectorAll('.sf-fc').forEach(function (e2) { e2.classList.toggle('is-match', !!HILITE && e2.classList.contains('is-' + KINDS[HILITE].cls)); });
     }
   }
 
-  /* ── overview: a readable route list for far-out planning ───
-     Same graph as the chart, laid out as big cards top to bottom with
-     where each stop is, how far the party travels, every route out,
-     and where each questline starts and ends. */
-  var MODE = 'overview';
+  /* ── far zoom: the chart turns into big readable scene cards ───
+     Same canvas and positions. Zoomed out, the detail cards fade and each
+     scene becomes one card with its place (continent, kingdom, town or
+     landmark), quest banners, fights, level-ups and its routes, with the
+     travel distance written on every line between scenes. */
   var QC_COUNT = 6;
   function cap(s) { return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : ''; }
 
@@ -831,31 +831,65 @@
     return { stops: stops, byKey: byKey };
   }
 
-  function locLine(l) {
-    if (!l) return '<div class="sf-ov-crumb is-unset">Location not set in the Field Guide</div>';
-    var parts = [l.continent, l.nation].filter(Boolean);
-    return '<div class="sf-ov-crumb">' + parts.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('<i>&rsaquo;</i>') + '</div>';
-  }
-  function placeBlock(l) {
-    if (!l) return '';
-    var kind = { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[l.type] || '';
-    return '<div class="sf-ov-place">' + (l.img ? '<img src="' + esc(l.img) + '" alt="" loading="lazy">' : '') +
-      '<div><div class="sf-ov-place-kind">' + esc(kind) + '</div><div class="sf-ov-place-name">' + esc(l.name) + '</div>' +
-      (l.anchor ? '<div class="sf-ov-place-near">near ' + esc(l.anchor) + '</div>' : l.inherited ? '<div class="sf-ov-place-near">same place as the scene before</div>' : '') + '</div></div>';
-  }
-  function travelHtml(a, b) {
-    var t = trip(a, b), cls = t.mi ? 'is-far' : t.same ? 'is-same' : 'is-unknown';
-    var main = t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub) + '</span>' : '<span>' + esc(t.text) + '</span>';
-    var names = a && b && a.key !== b.key ? '<em>' + esc(a.name) + ' &rarr; ' + esc(b.name) + '</em>' : '';
-    return '<div class="sf-ov-travel ' + cls + '"><div class="sf-ov-travel-line"></div><div class="sf-ov-travel-label">' + main + names + '</div><div class="sf-ov-travel-line"></div></div>';
-  }
-  var LVL_SVG = '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>';
 
-  function renderOverview() {
-    var el = document.getElementById('sf-overview');
-    var d = stopData(), stops = d.stops, main = stops.filter(function (s) { return s.n.lane === 'main'; });
+  var LVL_SVG = '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>';
+  var FAR_AT = 0.7, FAR_COMPACT = 0.3, FAR = null, INFAR = false;
+
+  function farCard(st, order, active, endsByStop) {
+    var n = st.n, k = st.kinds;
+    var cls = ['sf-fc'];
+    ['quest', 'combat', 'irrev', 'ending', 'flavor'].forEach(function (x) { if (k[x]) cls.push('is-' + KINDS[x].cls); });
+    if (n.lane !== 'main') cls.push('is-detour');
+    var l = st.loc, h = '<div class="' + cls.join(' ') + '" data-key="' + esc(n.key) + '">';
+    h += '<div class="sf-fc-head"><span class="sf-fc-num">' + st.num + '</span>';
+    h += l ? '<div class="sf-fc-crumb">' + [l.continent, l.nation].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>&rsaquo;</i>') + '</div>' : '<div class="sf-fc-crumb is-unset">No location set</div>';
+    h += '</div>';
+    if (l) {
+      var kind = { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[l.type] || '';
+      h += '<div class="sf-fc-place">' + (l.img ? '<img src="' + esc(l.img) + '" alt="">' : '') + '<div><em>' + esc(kind) + (l.anchor ? ' near ' + esc(l.anchor) : '') + '</em><b>' + esc(l.name) + '</b></div></div>';
+    }
+    h += '<div class="sf-fc-title">' + esc(n.title) + '</div>';
+    var badges = KIND_ORDER.filter(function (x) { return k[x]; }).map(function (x) { return kindBadge(x); }).join('');
+    if (badges) h += '<div class="sf-fc-kinds">' + badges + '</div>';
+    st.quests.forEach(function (q) {
+      var qq = D.quests[q], sp = FAR.span[q], mi = FAR.main.indexOf(st), tag;
+      if (sp && mi >= 0) {
+        var first = sp.first === mi, last = sp.last === mi;
+        tag = first && last ? 'Quest beat tonight' : first ? (active.indexOf(q) >= 0 ? 'Quest continues' : 'Quest starts here') : last ? 'Quest wraps up tonight' : 'Quest continues';
+      } else tag = 'Quest appears here';
+      h += '<button type="button" class="sf-fc-q ' + qcClass(q, order) + '" data-quest="' + esc(q) + '">' + (qq.thumbnail ? '<img src="' + esc(absImg(qq.thumbnail)) + '" alt="">' : '<span class="ph"></span>') + '<span><em>' + esc(tag) + '</em><b>' + esc(qq.name) + '</b></span></button>';
+      if (qq.level_up_trigger && sp && mi >= 0 && sp.last === mi) h += '<div class="sf-fc-lvl">' + svgIcon(LVL_SVG, 'sf-ico') + '<span><b>Level up</b> ' + esc(clip(qq.level_up_trigger, 90)) + '</span></div>';
+    });
+    var fights = [];
+    st.kids.forEach(function (g) { if (g.event && effectiveKinds(g.event).combat) fights.push(g.event.title); });
+    if (st.kinds.combat && !fights.length) fights.push('Combat possible here');
+    fights.forEach(function (t) { h += '<div class="sf-fc-fight">' + kindBadge('combat', true) + '<span>' + esc(t) + '</span></div>'; });
+    var routes = 0, ends = 0;
+    st.kids.forEach(function (g) { if (g.opts) g.opts.forEach(function (o) { routes++; if (o.isEnding) ends++; }); });
+    if (routes) h += '<div class="sf-fc-routes">' + routes + ' route' + (routes > 1 ? 's' : '') + (ends ? ', ' + ends + ' end the night' : '') + '</div>';
+    return h + '</div>';
+  }
+  function farStart() {
     var here = D.notes[CUR] || {}, prev = D.notes[CUR - 1];
-    // questline order for colours + spans (main route only)
+    var party = Object.keys(D.ent.pc || {}).map(function (id) { return avatar({ type: 'pc', id: id }, 44); }).join('');
+    var rec = bullets(recapOf({ here: here, prev: prev }), 3, 90);
+    return '<div class="sf-fc sf-fc--start" data-key="__start"><div class="sf-fc-title">Where they left off</div><div class="sf-fc-party">' + party + '</div>' +
+      (rec.length ? '<ul>' + rec.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+  function stopOf(n, stops) {
+    if (n.type === 'start') return stops.start;
+    var best = null;
+    stops.list.forEach(function (st) { if (st.n.lane === n.lane && st.n.row <= n.row && (!best || st.n.row > best.n.row)) best = st; });
+    return best;
+  }
+
+  var CARD_W = 540, GUT = 250, ROW_GAP = 170, LANE = 28, STRIP = 120;
+
+  function renderFar() {
+    var layer = document.getElementById('sf-far');
+    var d = stopData(), stops = d.stops;
+    var main = stops.filter(function (s) { return s.n.lane === 'main'; });
+    var dets = stops.filter(function (s) { return s.n.lane !== 'main'; });
     var order = [], span = {};
     main.forEach(function (st, mi) {
       st.quests.forEach(function (q) {
@@ -863,162 +897,216 @@
         if (!span[q]) span[q] = { first: mi, last: mi }; else span[q].last = mi;
       });
     });
-    stops.filter(function (s) { return s.n.lane !== 'main'; }).forEach(function (st) { st.quests.forEach(function (q) { if (order.indexOf(q) < 0) order.push(q); }); });
-    var active = here.quest_ids_active || [];
-    var levelUps = order.filter(function (q) { return D.quests[q] && D.quests[q].level_up_trigger; });
-    var combats = stops.filter(function (s) { return s.kinds.combat; }).length;
-    var irrevs = stops.filter(function (s) { return s.kinds.irrev; }).length;
-    var endings = []; G.nodes.forEach(function (n) { if (n.isEnding && n.type === 'option') endings.push(n); });
-
-    var h = '<div class="sf-ov-wrap" id="sf-ov-wrap"><div class="sf-ov-tracks" id="sf-ov-tracks"></div><div class="sf-ov-col">';
-
-    // summary strip
-    h += '<div class="sf-ov-sum">' +
-      '<div><b>' + main.length + '</b><span>scenes on the main route</span></div>' +
-      '<div class="is-combat"><b>' + combats + '</b><span>with combat</span></div>' +
-      '<div class="is-irrev"><b>' + irrevs + '</b><span>no turning back</span></div>' +
-      '<div class="is-ending"><b>' + endings.length + '</b><span>possible endings</span></div>' +
-      '<div class="is-lvl"><b>' + levelUps.length + '</b><span>' + (levelUps.length ? 'level up moment' + (levelUps.length > 1 ? 's' : '') : 'level ups set') + '</span></div></div>';
-
-    // questlines tonight
-    if (order.length) {
-      h += '<div class="sf-ov-qhead">Questlines in this session</div><div class="sf-ov-qlist">' + order.map(function (q) {
-        var qq = D.quests[q], sp = span[q];
-        var from = sp ? main[sp.first].num : null, to = sp ? main[sp.last].num : null;
-        return '<button type="button" class="sf-ov-qcard ' + qcClass(q, order) + '" data-quest="' + esc(q) + '">' +
-          (qq.thumbnail ? '<img src="' + esc(absImg(qq.thumbnail)) + '" alt="">' : '<span class="sf-ov-qph"></span>') +
-          '<span class="sf-ov-qtext"><b>' + esc(qq.name) + '</b><em>' + (active.indexOf(q) >= 0 ? 'Already in play' : 'Starts tonight') +
-          (sp ? ' &middot; scenes ' + from + (to !== from ? ' to ' + to : '') : ' &middot; side route') + '</em></span></button>';
-      }).join('') + '</div>';
-    }
-
-    // where they left off
-    var party = Object.keys(D.ent.pc || {}).map(function (id) { return avatar({ type: 'pc', id: id }, 44); }).join('');
-    var recap = bullets(recapOf({ here: here, prev: prev }), 4, 110);
-    h += '<section class="sf-ov-start" data-open="__start"><div class="sf-ov-start-top"><div class="sf-eyebrow">Top of the session</div><h2>Where they left off</h2><div class="sf-ov-party">' + party + '</div></div>' +
-      (recap.length ? '<ul>' + recap.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
-
-    var lastMain = null, sawAlt = false, detourHead = false;
-    stops.forEach(function (st, si) {
-      var isDet = st.n.lane !== 'main';
-      var altStop = !isDet && !G.edges.some(function (e) { return e.to === st.n.key && e.style !== 'jump' && e.style !== 'side'; });
-      if (isDet && !detourHead) { detourHead = true; h += '<div class="sf-ov-divider is-detour">Optional detours<span>Only if the table goes off the route</span></div>'; lastMain = null; }
-      else if (!isDet && altStop && !sawAlt && si > 0) { sawAlt = true; h += '<div class="sf-ov-divider is-alt">The party picks one of these<span>Each is a different way the session can end</span></div>'; lastMain = null; }
-      else if (!isDet && !altStop && lastMain) { h += travelHtml(lastMain.loc, st.loc); }
-      else if (!isDet && !altStop && !lastMain && si === 0) { h += '<div class="sf-ov-arrow"></div>'; }
-      if (!isDet && !altStop) lastMain = st;
-      h += stopHtml(st, d, order, span, main, active);
+    stops.forEach(function (st) { st.quests.forEach(function (q) { if (order.indexOf(q) < 0) order.push(q); }); });
+    var start = { n: G.byKey.__start, loc: null, isStart: true };
+    FAR = { stops: stops, main: main, span: span, order: order, start: start, byKey: d.byKey, edges: [] };
+    var active = (D.notes[CUR] || {}).quest_ids_active || [];
+    var h = '<svg class="sf-far-edges" id="sf-far-edges"></svg>' + farStart();
+    stops.forEach(function (st) { h += farCard(st, order, active); });
+    h += '<div id="sf-far-labels"></div>';
+    layer.innerHTML = h;
+    var cardEls = layer.querySelectorAll('.sf-fc');
+    var all = [start].concat(main, dets);
+    FAR.cards = all;
+    layer.classList.remove('is-compact');
+    all.forEach(function (st, i) { st.el = cardEls[i]; st.el.style.width = CARD_W + 'px'; st.w = CARD_W; });
+    all.forEach(function (st) { st.hFull = st.el.offsetHeight; });
+    layer.classList.add('is-compact');
+    all.forEach(function (st) { st.hComp = st.el.offsetHeight; });
+    layer.classList.remove('is-compact');
+    // scene-to-scene links, from the same graph the chart draws
+    var ls = { list: stops, start: start }, seen = {};
+    G.edges.forEach(function (e) {
+      var a = stopOf(G.byKey[e.from], ls), b = stopOf(G.byKey[e.to], ls);
+      if (!a || !b || a === b || e.style === 'side') return;
+      var key = a.n.key + '>' + b.n.key;
+      if (seen[key]) { if (e.style === 'jump') seen[key].style = 'jump'; return; }
+      seen[key] = { a: a, b: b, style: e.style === 'jump' ? 'jump' : e.style === 'optional' ? 'optional' : 'main' };
+      FAR.edges.push(seen[key]);
     });
-
-    if (endings.length) {
-      h += '<div class="sf-ov-divider is-end">Possible endings<span>Where the night can stop</span></div><div class="sf-ov-endlist">' + endings.map(function (n) {
-        var st = stops.filter(function (s) { return s.kids.some(function (g) { return g.opts && g.opts.indexOf(n) >= 0; }); })[0];
-        return '<button type="button" class="sf-ov-end" data-open="' + esc(n.key) + '">' + kindBadge('ending', true) + '<span>' + esc(n.title) + '</span>' + (st ? '<em>from scene ' + st.num + '</em>' : '') + '</button>';
-      }).join('') + '</div>';
-    }
-    h += '</div></div>';
-    el.innerHTML = h;
-    layoutTracks(stops, main, span, order);
-    applyHilite();
+    var jn = 0; FAR.edges.forEach(function (ed) { if (ed.style === 'jump') ed.jc = jn++ % 5; ed.trip = ed.a.isStart ? null : trip(ed.a.loc, ed.b.loc); });
+    var lab = '';
+    FAR.edges.forEach(function (ed, i) {
+      var t = ed.trip; if (!t) return;
+      var cls = t.mi ? 'is-far' : t.same ? 'is-same' : 'is-unknown';
+      lab += '<div class="sf-fl ' + cls + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub) + '</span>' : '<span>' + esc(t.same ? t.text : 'Distance unknown') + '</span>') + '</div>';
+    });
+    document.getElementById('sf-far-labels').innerHTML = lab;
+    arrangeFar(1); arrangeFar(2);
+    var m = VIEW.s >= FAR_AT ? 1 : VIEW.s >= FAR_COMPACT ? 1 : 2;
+    setFarMode(m); INFAR = VIEW.s < FAR_AT;
+    applyFar(); applyHilite();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasureFar);
+    setTimeout(remeasureFar, 1200);
   }
 
-  function stopHtml(st, d, order, span, main, active) {
-    var n = st.n, isDet = n.lane !== 'main', mi = main.indexOf(st);
-    var cls = ['sf-ov-stop'];
-    ['quest', 'combat', 'irrev', 'ending', 'flavor'].forEach(function (k) { if (st.kinds[k]) cls.push('is-' + KINDS[k].cls); });
-    if (isDet) cls.push('is-detour');
-    var h = '<section class="' + cls.join(' ') + '" id="ov-' + esc(slug(n.key)) + '" data-key="' + esc(n.key) + '" data-open="' + esc(n.key) + '">';
-    h += '<div class="sf-ov-num">' + st.num + '</div><div class="sf-ov-body">';
-    h += locLine(st.loc) + '<div class="sf-ov-headrow">' + placeBlock(st.loc) + '<div class="sf-ov-headtext"><h3 class="sf-ov-title">' + esc(n.title) + '</h3><div class="sf-ov-kinds">' +
-      KIND_ORDER.filter(function (k) { return st.kinds[k]; }).map(function (k) { return kindBadge(k); }).join('') + '</div></div></div>';
-    // quest banners, big thumbnail and name
-    st.quests.forEach(function (q) {
-      var qq = D.quests[q], sp = span[q], tag = '', cap2 = '';
-      if (sp && mi >= 0) {
-        var first = sp.first === mi, last = sp.last === mi;
-        tag = first && last ? 'Quest beat tonight' : first ? (active.indexOf(q) >= 0 ? 'Quest continues' : 'Quest starts here') : last ? 'Quest wraps up for tonight' : 'Quest continues';
-      } else tag = 'Quest appears here';
-      var lvl = qq.level_up_trigger && (!sp || mi < 0 || sp.last === mi) ? '<div class="sf-ov-lvl" title="' + esc(qq.level_up_trigger) + '">' + svgIcon(LVL_SVG, 'sf-ico') + '<span><b>Level up</b> ' + esc(clip(qq.level_up_trigger, 120)) + '</span></div>' : '';
-      h += '<div class="sf-ov-qban ' + qcClass(q, order) + '"><button type="button" class="sf-ov-qbtn" data-quest="' + esc(q) + '">' +
-        (qq.thumbnail ? '<img src="' + esc(absImg(qq.thumbnail)) + '" alt="">' : '<span class="sf-ov-qph"></span>') +
-        '<span class="sf-ov-qtext"><em>' + esc(tag) + '</em><b>' + esc(qq.name) + '</b></span></button>' + lvl + '</div>';
-    });
-    // fights and triggered events
-    st.kids.forEach(function (g) {
-      if (g.event) {
-        var ek = effectiveKinds(g.event), cmb = ek.combat;
-        h += '<div class="sf-ov-event' + (cmb ? ' is-combat' : '') + '" data-open="' + esc(g.event.key) + '">' + kindBadge(cmb ? 'combat' : 'flavor', true) +
-          '<span>' + esc(cmb ? 'Fight: ' : 'If it happens: ') + esc(g.event.title) + '</span></div>';
-      }
-    });
-    // every route out
-    st.kids.forEach(function (g) {
-      if (!g.opts || !g.opts.length) return;
-      h += '<div class="sf-ov-routes"><div class="sf-ov-routes-h">' + esc(g.choice ? g.choice.title : 'Routes') + '</div><div class="sf-ov-opts">';
-      g.opts.forEach(function (o) {
-        var ok = effectiveKinds(o), tgt = o.jumpTo && d.byKey[o.jumpTo], dest = '', dist = '';
-        if (tgt) {
-          dest = 'Goes to scene ' + tgt.num + ': ' + tgt.title;
-          var t = trip(st.loc, tgt.loc); if (t.mi) dist = '<span class="sf-ov-optdist">' + esc(t.text) + ', ' + esc(t.sub) + '</span>';
-        } else if (o.isEnding || ok.ending) dest = 'Ends the session';
-        else dest = '';
-        var primary = ['combat', 'irrev', 'ending', 'quest'].filter(function (k) { return ok[k]; })[0] || 'flavor';
-        h += '<button type="button" class="sf-ov-opt is-' + KINDS[primary].cls + '" data-open="' + esc(o.key) + '"><span class="sf-ov-opt-top">' +
-          ['quest', 'combat', 'irrev', 'ending'].filter(function (k) { return ok[k]; }).map(function (k) { return kindBadge(k, true); }).join('') +
-          '<b>' + esc(o.title) + '</b></span>' + (dest ? '<span class="sf-ov-opt-dest">' + esc(dest) + '</span>' : '') + dist + '</button>';
+  /* Lay the scenes out as a wide grid that fits the window: read down a
+     column, then on to the next. Pick the row count that gives the biggest
+     zoom. Done once for the full cards (mode 1) and once for the compact
+     cards used when zoomed way out (mode 2). */
+  function remeasureFar() {
+    if (!FAR || !FAR.cards) return;
+    var layer = document.getElementById('sf-far'), was = layer.classList.contains('is-compact');
+    layer.classList.remove('is-compact');
+    FAR.cards.forEach(function (st) { st.hFull = st.el.offsetHeight; });
+    layer.classList.add('is-compact');
+    FAR.cards.forEach(function (st) { st.hComp = st.el.offsetHeight; });
+    layer.classList.toggle('is-compact', was);
+    arrangeFar(1); arrangeFar(2); setFarMode(FAR.mode); applyFar();
+  }
+  function arrangeFar(mode) {
+    var key = mode === 2 ? 'hComp' : 'hFull';
+    var vp = document.getElementById('sf-viewport').getBoundingClientRect();
+    var vw = Math.max(600, vp.width) - 60, vh = Math.max(400, vp.height) - 60;
+    var mainList = [FAR.start].concat(FAR.main), dets = FAR.cards.filter(function (c) { return !c.isStart && c.n.lane !== 'main'; });
+    var nStrip = FAR.edges.filter(function (ed) { return !(ed.a.n.lane === ed.b.n.lane && false); }).length;
+    var topm = 60 + Math.min(6, Math.max(2, Math.round(nStrip / 3))) * STRIP;
+    var best = null;
+    for (var rows = 2; rows <= Math.max(2, mainList.length); rows++) {
+      var colsM = Math.ceil(mainList.length / rows), colsD = dets.length ? Math.ceil(dets.length / rows) : 0, cols = colsM + colsD;
+      var rowH = [];
+      mainList.forEach(function (st, i) { var r = i % rows; rowH[r] = Math.max(rowH[r] || 0, st[key]); });
+      dets.forEach(function (st, i) { var r = i % rows; rowH[r] = Math.max(rowH[r] || 0, st[key]); });
+      var H = topm + rowH.reduce(function (a, x) { return a + x + ROW_GAP; }, 0) + 40;
+      var W = GUT + cols * (CARD_W + GUT);
+      var sc = Math.min(vw / W, vh / H);
+      if (!best || sc > best.sc * 1.04) best = { rows: rows, sc: sc, W: W, H: H, rowH: rowH.slice(), colsM: colsM };
+    }
+    var rows = best.rows, ry = [], y = topm;
+    best.rowH.forEach(function (rh, r) { ry[r] = y + rh / 2; y += rh + ROW_GAP; });
+    function put(list, colOffset) {
+      list.forEach(function (st, i) {
+        st['col' + mode] = colOffset + Math.floor(i / rows); st['row' + mode] = i % rows;
+        st['cx' + mode] = GUT + st['col' + mode] * (CARD_W + GUT) + CARD_W / 2; st['cy' + mode] = ry[i % rows];
       });
-      h += '</div></div>';
+    }
+    put(mainList, 0); put(dets, best.colsM);
+    FAR.dim = FAR.dim || {}; FAR.dim[mode] = { W: best.W, H: best.H, s: best.sc, topm: topm };
+  }
+  function setFarMode(mode) {
+    var d = FAR.dim[mode], layer = document.getElementById('sf-far');
+    FAR.mode = mode; FAR.W = d.W; FAR.H = d.H;
+    FAR.cards.forEach(function (st) {
+      st.col = st['col' + mode]; st.row = st['row' + mode]; st.cx = st['cx' + mode]; st.cy = st['cy' + mode];
+      st.hFull0 = st.hFull; st.fh = mode === 2 ? st.hComp : st.hFull;
+      st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
     });
-    h += '</div></section>';
-    return h;
+    layer.classList.toggle('is-compact', mode === 2);
+    var stg = document.getElementById('sf-stage');
+    stg.style.width = Math.max(G.width, FAR.W) + 'px'; stg.style.height = Math.max(G.height, FAR.H) + 'px';
+    layer.style.width = FAR.W + 'px'; layer.style.height = FAR.H + 'px';
+    routeFar();
   }
 
-  /* vertical bars in the left gutter, one per questline */
-  function layoutTracks(stops, main, span, order) {
-    var host = document.getElementById('sf-ov-tracks'), wrap = document.getElementById('sf-ov-wrap');
-    if (!host) return;
-    var qs = order.filter(function (q) { return span[q]; });
-    wrap.style.setProperty('--sf-ov-gutter', (qs.length * 26 + 14) + 'px');
-    var h = '';
-    qs.forEach(function (q, qi) {
-      var a = document.getElementById('ov-' + slug(main[span[q].first].n.key)), b = document.getElementById('ov-' + slug(main[span[q].last].n.key));
-      if (!a || !b) return;
-      var top = a.offsetTop + 14, bot = b.offsetTop + b.offsetHeight - 14;
-      h += '<div class="sf-ov-track ' + qcClass(q, order) + '" style="left:' + (qi * 26 + 6) + 'px;top:' + top + 'px;height:' + Math.max(8, bot - top) + 'px" title="' + esc(D.quests[q].name) + '"><i class="s"></i><i class="e"></i></div>';
+  /* orthogonal routes: straight down for neighbours, otherwise out of the
+     side of a card, along a gutter lane and the clear strip above the grid */
+  function routeFar() {
+    var exitN = {}, entN = {}, k = 0;
+    FAR.edges.forEach(function (ed) {
+      var a = ed.a, b = ed.b, hw = CARD_W / 2, pts;
+      if (a.col === b.col && b.row === a.row + 1) {
+        pts = [[a.cx, a.cy + a.fh / 2], [b.cx, b.cy - b.fh / 2]]; ed.kind = 'down';
+      } else {
+        var lane = k++ % 9, ex = (exitN[a.n.key] = (exitN[a.n.key] || 0) + 1) - 1, en = (entN[b.n.key] = (entN[b.n.key] || 0) + 1) - 1;
+        var ya = a.cy - a.fh / 2 + 50 + ex * 34, yb = b.cy - b.fh / 2 + 50 + en * 34;
+        var xg = a.cx + hw + 36 + lane * LANE;
+        if (a.col === b.col && b.row > a.row) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx + hw, yb]]; ed.kind = 'side'; }
+        else {
+          var yTop = 50 + (lane % 6) * STRIP, xl = b.cx - hw - 36 - lane * LANE;
+          pts = [[a.cx + hw, ya], [xg, ya], [xg, yTop], [xl, yTop], [xl, yb], [b.cx - hw, yb]]; ed.kind = 'strip';
+        }
+      }
+      ed.pts = pts;
     });
-    host.innerHTML = h;
   }
 
-  function setMode(m) {
-    MODE = m;
-    document.body.classList.toggle('sf-mode-overview', m === 'overview');
-    document.querySelectorAll('.sf-mode-btn').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-mode') === m); });
-    if (m === 'overview' && G) renderOverview();
-    if (m === 'chart' && G) { applyView(); }
-    try { var u = new URL(location.href); u.searchParams.set('view', m); history.replaceState(null, '', u); } catch (e) {}
+  function applyFar() {
+    if (!FAR || !G || !FAR.W) return;
+    var zinv = 1 / VIEW.s;
+    FAR.cards.forEach(function (st) { st.el.style.transform = 'translate(-50%,-50%)'; });
+    var svg = document.getElementById('sf-far-edges'), d = '';
+    svg.setAttribute('width', FAR.W); svg.setAttribute('height', FAR.H);
+    var ar = 22 * Math.min(zinv, 4);
+    FAR.edges.forEach(function (ed) {
+      var pts = ed.pts.map(function (q) { return q.slice(); });
+      var last = pts[pts.length - 1], prev = pts[pts.length - 2];
+      if (ed.kind === 'down') { pts[0][1] = ed.a.cy + ed.a.fh / 2; last[1] = ed.b.cy - ed.b.fh / 2; }
+      var dx = Math.sign(last[0] - prev[0]), dy = Math.sign(last[1] - prev[1]);
+      var tip = [last[0], last[1]], base = [tip[0] - dx * ar, tip[1] - dy * ar];
+      pts[pts.length - 1] = base;
+      var path = 'M' + pts.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L');
+      var tri = dx ? [[tip[0], tip[1]], [base[0], base[1] - ar * 0.55], [base[0], base[1] + ar * 0.55]] : [[tip[0], tip[1]], [base[0] - ar * 0.55, base[1]], [base[0] + ar * 0.55, base[1]]];
+      var col = ed.jc != null ? ' sf-jc' + ed.jc : '';
+      d += '<path class="sf-fe sf-fe--' + ed.style + col + '" d="' + path + '" vector-effect="non-scaling-stroke"/>' +
+        '<path class="sf-fa sf-fa--' + ed.style + col + '" d="M' + tri.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + 'z"/>';
+    });
+    svg.innerHTML = d;
+        FAR.edges.forEach(function (ed, i) {
+      var el = document.querySelector('#sf-far-labels .sf-fl[data-e="' + i + '"]'); if (!el) return;
+      var lf = Math.min(zinv, ed.kind === 'strip' ? (FAR.mode === 2 ? 1.9 : 1.5) : 1.1);
+      var pts = ed.pts, cx, cy, tr;
+      if (ed.kind === 'down') { cx = pts[0][0] + 18 * lf; cy = (ed.a.cy + ed.a.fh / 2 + ed.b.cy - ed.b.fh / 2) / 2; tr = 'translate(0,-50%)'; }
+      else if (ed.kind === 'side') { cx = pts[1][0] + 14 * lf; cy = (pts[1][1] + pts[2][1]) / 2; tr = 'translate(0,-50%)'; }
+      else { var tt = 0.2 + 0.6 * ((i * 0.618) % 1); cx = pts[2][0] + (pts[3][0] - pts[2][0]) * tt; cy = pts[2][1]; tr = 'translate(-50%,-50%)'; }
+      el.classList.toggle('is-col', ed.kind !== 'strip');
+      el.style.left = cx + 'px'; el.style.top = cy + 'px'; el.style.transform = tr + ' scale(' + lf.toFixed(3) + ')';
+    });
+  }
+  /* crossing the zoom threshold swaps coordinate spaces: keep the scene that
+     is nearest the middle of the screen at the middle of the screen */
+  function syncFarMode() {
+    if (!FAR || !FAR.dim) return;
+    var want = VIEW.s >= FAR_AT ? 0 : VIEW.s >= FAR_COMPACT ? 1 : 2;
+    var have = INFAR ? FAR.mode : 0;
+    if (want === have) return;
+    var vp = document.getElementById('sf-viewport').getBoundingClientRect();
+    var cx = (vp.width / 2 - VIEW.x) / VIEW.s, cy = (vp.height / 2 - VIEW.y) / VIEW.s;
+    var best = null, bd = 1e12;
+    FAR.cards.forEach(function (st) {
+      var x = have ? st.cx : st.n.x + st.n.w / 2, y = have ? st.cy : st.n.y + st.n.h / 2, dd = Math.hypot(x - cx, y - cy);
+      if (dd < bd) { bd = dd; best = st; }
+    });
+    if (want) setFarMode(want);
+    INFAR = !!want;
+    if (best) {
+      var nx = want ? best.cx : best.n.x + best.n.w / 2, ny = want ? best.cy : best.n.y + best.n.h / 2;
+      VIEW.x = vp.width / 2 - nx * VIEW.s; VIEW.y = vp.height / 2 - ny * VIEW.s;
+    }
   }
 
   /* ── pan & zoom ──────────────────────────────────────────── */
   function applyView() {
+    syncFarMode();
     document.getElementById('sf-stage').style.transform = 'translate(' + VIEW.x + 'px,' + VIEW.y + 'px) scale(' + VIEW.s + ')';
     document.getElementById('sf-zoom-pct').textContent = Math.round(VIEW.s * 100) + '%';
     var st = document.getElementById('sf-stage');
-    st.classList.toggle('is-far', VIEW.s < 0.45);
+    st.classList.toggle('is-far', VIEW.s < FAR_AT);
     st.style.setProperty('--sf-zinv', (1 / VIEW.s).toFixed(3));
+    applyFar();
   }
   function zoomAt(f, cx, cy) {
-    var ns = Math.min(2.5, Math.max(0.12, VIEW.s * f));
+    var ns = Math.min(2.5, Math.max(0.05, VIEW.s * f));
     VIEW.x = cx - (cx - VIEW.x) * (ns / VIEW.s);
     VIEW.y = cy - (cy - VIEW.y) * (ns / VIEW.s);
     VIEW.s = ns; applyView();
   }
   function fit() {
     var vp = document.getElementById('sf-viewport').getBoundingClientRect();
-    var s = Math.min(vp.width / G.width, vp.height / G.height, 1);
-    VIEW.s = Math.max(0.12, s * 0.96);
+    if (FAR && FAR.dim) {
+      var mode = FAR.dim[1].s * 0.97 >= FAR_COMPACT ? 1 : 2;
+      var sc = Math.min(FAR.dim[mode].s * 0.97, mode === 1 ? FAR_AT - 0.02 : FAR_COMPACT - 0.01);
+      setFarMode(mode); INFAR = true;
+      VIEW.s = Math.max(0.05, sc);
+      VIEW.x = (vp.width - FAR.W * VIEW.s) / 2; VIEW.y = 20; applyView();
+      return;
+    }
+    INFAR = false;
+    var s = Math.min(vp.width / G.width, vp.height / G.height, 1) * 0.96;
+    VIEW.s = Math.max(0.12, s);
     VIEW.x = (vp.width - G.width * VIEW.s) / 2; VIEW.y = 10; applyView();
   }
   function toTop() {
+    INFAR = false;
     var vp = document.getElementById('sf-viewport').getBoundingClientRect();
     var st = G.byKey.__start;
     VIEW.s = Math.min(1, vp.width / 760);
@@ -1067,7 +1155,7 @@
       if (!Object.keys(pts).length) {
         vp.classList.remove('is-grabbing');
         if (moved < 6) {
-          var node = e.target.closest && e.target.closest('.sf-node');
+          var node = e.target.closest && e.target.closest('.sf-node,.sf-fc');
           if (node) openDrawer(node.getAttribute('data-key'));
         }
         last = null;
@@ -1237,7 +1325,7 @@
     if (OPEN === n.key) fresh.classList.add('is-open');
     var h = fresh.offsetHeight;
     if (Math.abs(h - n.h) > 2) layout(); else applyHilite();
-    if (MODE === 'overview') renderOverview();
+    renderFar();
   }
 
   /* ── load a session ──────────────────────────────────────── */
@@ -1257,7 +1345,7 @@
       document.title = 'Session ' + num + ' Flow (DM) - Anavale';
       layout();
       toTop();
-      renderOverview();
+      renderFar();
       document.getElementById('sf-loading').hidden = true;
     }).catch(function (e) {
       document.getElementById('sf-loading').textContent = 'Could not load Session ' + num + ': ' + e.message;
@@ -1269,13 +1357,6 @@
     renderLegend();
     bindPanZoom();
     document.getElementById('sf-drawer-close').onclick = closeDrawer;
-    var want0 = new URLSearchParams(location.search).get('view');
-    setMode(want0 === 'chart' ? 'chart' : 'overview');
-    document.querySelectorAll('.sf-mode-btn').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); }); });
-    document.getElementById('sf-overview').addEventListener('click', function (e) {
-      if (e.target.closest('[data-quest]')) return;
-      var o = e.target.closest('[data-open]'); if (o) openDrawer(o.getAttribute('data-open'));
-    });
     document.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('[data-quest]');
       if (c) { e.stopPropagation(); e.preventDefault(); openQuest(c.getAttribute('data-quest')); }
@@ -1300,7 +1381,7 @@
       }
       sel.value = String(want);
       sel.onchange = function () { loadSession(+sel.value); };
-      window.addEventListener('resize', function () { if (G) applyView(); });
+      var rzT; window.addEventListener('resize', function () { if (!G) return; clearTimeout(rzT); rzT = setTimeout(function () { if (FAR) { arrangeFar(1); arrangeFar(2); setFarMode(FAR.mode); applyFar(); } applyView(); }, 150); });
       return loadSession(want);
     }).catch(function (e) {
       document.getElementById('sf-loading').textContent = 'Could not load: ' + e.message;
