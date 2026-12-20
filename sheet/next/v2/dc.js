@@ -73,6 +73,8 @@
       else if(n.__val!=null&&o===document.activeElement&&o.getAttribute('data-dc-controlled')!=null){if(o.value!==n.__val)o.value=n.__val}
       if(tn==='TEXTAREA'&&n.textContent!==o.value&&o!==document.activeElement){o.value=n.textContent}
     }
+    // Never rewrite what the player is typing in a focused rich-text box (notes): a re-render would wipe unsaved text.
+    if(o===document.activeElement&&o.isContentEditable)return;
     morphKids(o,n);
   }
   function morphKids(o,n){

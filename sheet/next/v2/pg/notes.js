@@ -34,8 +34,16 @@
     out=out.split("c.id !== 'c0'").join("c.id !== 'general'").split("{ col: 'c0' }").join("{ col: 'general' }").split('ts: 100 + id').join('ts: Date.now()');
     out=out.split('s.toLowerCase().indexOf(x.toLowerCase())').join('window.R6fi(s, x)').split('t.toLowerCase().indexOf(x.toLowerCase())').join('window.R6fi(t, x)');
     var ex=Object.keys(E).slice(0,3);out=out.replace('Type a name like Gerald, Marvok or the prism and it becomes a link.',ex.length?'Type a name like '+ex.map(esc).join(', ')+' and it becomes a link.':'Type a name you know and it becomes a link.');
+    // Autosave while typing: the design only committed the note text on blur, so any re-render or reload before
+    // clicking away lost it. Keep state in step with every keystroke (no re-render) and save through the normal path.
+    out=out.replace('onBlur="{{onBodyBlur}}"','onBlur="{{onBodyBlur}}" onInput="{{onBodyInput}}"');
+    out=out.replace('onBodyBlur: e => upd(n.id, { body: e.target.innerText }),','onBodyBlur: e => upd(n.id, { body: e.target.innerText }), onBodyInput: e => window.R6noteType(this, n.id, e.target.innerText),');
     // an empty journal opens with nothing selected: the design shows its empty state through noNote
     return out;
+  };
+  window.R6noteType=function(l,id,text){
+    var prev=l.state,next=Object.assign({},prev,{notes:prev.notes.map(function(x){return x.id===id?Object.assign({},x,{body:text,ts:Date.now()}):x})});
+    l.state=next;if(l.__host&&l.__host.hooks.onState)l.__host.hooks.onState(prev,next);
   };
   // ---- saving ----
   window.R6persist.notes=function(D,prev,next){
