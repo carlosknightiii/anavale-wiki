@@ -840,7 +840,15 @@
     var cls = ['sf-fc'];
     ['quest', 'combat', 'irrev', 'ending', 'flavor'].forEach(function (x) { if (k[x]) cls.push('is-' + KINDS[x].cls); });
     if (n.lane !== 'main') cls.push('is-detour');
+    var l = st.loc, pk = l ? (l.anchorId || l.key) : 'none';
+    if (FAR.pc[pk] == null) FAR.pc[pk] = Object.keys(FAR.pc).length % 6;
+    cls.push('sf-pc' + FAR.pc[pk]);
     var h = '<div class="' + cls.join(' ') + '" data-key="' + esc(n.key) + '">';
+    if (k.quest) h += '<div class="sf-fc-ribbon">Quest scene' + (st.quests.length ? ': ' + esc(st.quests.map(function (q) { return D.quests[q].name; }).join(' and ')) : '') + '</div>';
+    if (l) {
+      var kd = { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[l.type] || '';
+      h += '<div class="sf-fc-place">' + (l.img ? '<img src="' + esc(l.img) + '" alt="">' : '<span class="sf-fc-noimg">' + esc(l.name.charAt(0)) + '</span>') + '<div><b>' + esc(l.name) + '</b><span>' + [l.continent, l.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' &rsaquo; ') + '</span><em>' + esc(kd) + (l.anchor ? ' near ' + esc(l.anchor) : '') + '</em></div></div>';
+    }
     var tags = [];
     if (k.quest) tags.push('<span class="sf-tag sf-tag--quest">Quest</span>');
     if (k.combat) tags.push('<span class="sf-tag sf-tag--combat">Combat</span>');
@@ -893,7 +901,7 @@
     return best;
   }
 
-  var CARD_W = 560, GUT = 330, ROW_GAP = 110, LANE = 20, STRIP = 34, HDR = 440;
+  var CARD_W = 700, CARD2_W = 460, LANE = 36;
 
   function renderFar() {
     var layer = document.getElementById('sf-far');
@@ -909,21 +917,16 @@
     });
     stops.forEach(function (st) { st.quests.forEach(function (q) { if (order.indexOf(q) < 0) order.push(q); }); });
     var start = { n: G.byKey.__start, loc: null, isStart: true };
-    FAR = { stops: stops, main: main, span: span, order: order, start: start, byKey: d.byKey, edges: [] };
+    FAR = { stops: stops, main: main, span: span, order: order, start: start, byKey: d.byKey, edges: [], pc: {} };
     var active = (D.notes[CUR] || {}).quest_ids_active || [];
-    var h = '<div id="sf-far-panels"></div><svg class="sf-far-edges" id="sf-far-edges"></svg>' + farStart();
+    var h = '<svg class="sf-far-edges" id="sf-far-edges"></svg>' + farStart();
     stops.forEach(function (st) { h += farCard(st, order, active); });
     h += '<div id="sf-far-labels"></div>';
     layer.innerHTML = h;
     var cardEls = layer.querySelectorAll('.sf-fc');
     var all = [start].concat(main, dets);
     FAR.cards = all;
-    layer.classList.remove('is-compact');
-    all.forEach(function (st, i) { st.el = cardEls[i]; st.el.style.width = CARD_W + 'px'; st.w = CARD_W; });
-    all.forEach(function (st) { st.hFull = st.el.offsetHeight; });
-    layer.classList.add('is-compact');
-    all.forEach(function (st) { st.hComp = st.el.offsetHeight; });
-    layer.classList.remove('is-compact');
+    all.forEach(function (st, i) { st.el = cardEls[i]; st.idx = i; });
     // scene-to-scene links, from the same graph the chart draws
     var ls = { list: stops, start: start }, seen = {};
     G.edges.forEach(function (e) {
@@ -938,132 +941,139 @@
     var lab = '';
     FAR.edges.forEach(function (ed, i) {
       var t = ed.trip; if (!t || t.same) return;
-      var cls = t.mi ? 'is-far' : t.same ? 'is-same' : 'is-unknown';
-      lab += '<div class="sf-fl ' + cls + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub.replace('about ', '').replace(' on foot', '').replace('under a day', 'Under a day')) + '</span>' : '<span>' + esc(t.same ? t.text : 'Distance unknown') + '</span>') + '</div>';
+      var cls = t.mi ? 'is-far' : 'is-unknown';
+      lab += '<div class="sf-fl ' + cls + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + esc(t.sub.replace('about ', '').replace(' on foot', '').replace('under a day', 'Under a day')) + '</span>' : '<span>Distance unknown</span>') + '</div>';
     });
     document.getElementById('sf-far-labels').innerHTML = lab;
-    arrangeFar(1); arrangeFar(2);
-    var m = VIEW.s >= FAR_AT ? 1 : VIEW.s >= FAR_COMPACT ? 1 : 2;
+    // levels: how many scenes must come before this one
+    var lvl = {}; lvl[0] = 0;
+    all.forEach(function (st, i) {
+      if (i === 0) { st.level = 0; return; }
+      var best = -1;
+      FAR.edges.forEach(function (ed) { if (ed.b === st && ed.a.idx < st.idx && ed.a.level != null) best = Math.max(best, ed.a.level + 1); });
+      st.level = best >= 0 ? best : all[i - 1].level + 1;
+    });
+    measureFar();
+    FAR.dim = {};
+    layoutFar(1); layoutFar(2);
+    var m = VIEW.s >= FAR_COMPACT ? 1 : 2;
     setFarMode(m); INFAR = VIEW.s < FAR_AT;
     applyFar(); applyHilite();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasureFar);
     setTimeout(remeasureFar, 1200);
   }
-
-  /* Lay the scenes out as a wide grid that fits the window: read down a
-     column, then on to the next. Pick the row count that gives the biggest
-     zoom. Done once for the full cards (mode 1) and once for the compact
-     cards used when zoomed way out (mode 2). */
-  function remeasureFar() {
-    if (!FAR || !FAR.cards) return;
-    var layer = document.getElementById('sf-far'), was = layer.classList.contains('is-compact');
+  function measureFar() {
+    var layer = document.getElementById('sf-far');
     layer.classList.remove('is-compact');
+    FAR.cards.forEach(function (st) { st.el.style.transform = 'none'; st.el.style.width = CARD_W + 'px'; });
     FAR.cards.forEach(function (st) { st.hFull = st.el.offsetHeight; });
     layer.classList.add('is-compact');
+    FAR.cards.forEach(function (st) { st.el.style.width = CARD2_W + 'px'; });
     FAR.cards.forEach(function (st) { st.hComp = st.el.offsetHeight; });
-    layer.classList.toggle('is-compact', was);
-    arrangeFar(1); arrangeFar(2); setFarMode(FAR.mode); applyFar();
+    layer.classList.toggle('is-compact', FAR.mode === 2);
   }
-  function arrangeFar(mode) {
-    var key = mode === 2 ? 'hComp' : 'hFull';
+  function remeasureFar() {
+    if (!FAR || !FAR.cards) return;
+    measureFar(); layoutFar(1); layoutFar(2); setFarMode(FAR.mode); applyFar();
+  }
+
+  /* Layered flowchart: each scene sits one row below the last scene that
+     leads into it, scenes reachable at the same point sit side by side. */
+  function layoutFar(mode) {
     var vp = document.getElementById('sf-viewport').getBoundingClientRect();
     var vw = Math.max(600, vp.width) - 60, vh = Math.max(400, vp.height) - 60;
-    var mainList = [FAR.start].concat(FAR.main), dets = FAR.cards.filter(function (c) { return !c.isStart && c.n.lane !== 'main'; });
-    var topm = 70 + 4 * STRIP;
-    // a block is one stay in one place: a header, then its scenes
-    function blocksOf(list, detour) {
-      var out = [], cur = null, lastKey = null;
-      list.forEach(function (st) {
-        var k = st.loc ? st.loc.key : lastKey;
-        if (!cur || (k !== lastKey && lastKey !== null && !st.isStart)) { cur = { cards: [], detour: detour, loc: null }; out.push(cur); }
-        cur.cards.push(st); if (k) lastKey = k; if (!cur.loc && st.loc) cur.loc = st.loc;
-      });
-      out.forEach(function (bl) { bl.h = HDR + bl.cards.reduce(function (a, st) { return a + st[key] + ROW_GAP; }, 0) + 20; });
-      return out;
-    }
-    var bm = blocksOf(mainList, false), bd = blocksOf(dets, true), maxB = Math.max.apply(null, bm.concat(bd).map(function (x) { return x.h; })), tot = bm.concat(bd).reduce(function (a, x) { return a + x.h + 30; }, 0);
-    var best = null;
-    function pack(blocks, hmax, cols) {
-      var cur = null, used = 0;
-      blocks.forEach(function (bl) {
-        if (!cur || used + bl.h > hmax) { cur = { blocks: [], h: 0 }; cols.push(cur); used = 0; }
-        cur.blocks.push(bl); used += bl.h + 30; cur.h = used;
-      });
-    }
-    for (var hm = maxB; hm <= tot; hm += Math.max(120, maxB / 6)) {
-      var cols = []; pack(bm, hm, cols); var nm = cols.length; pack(bd, hm, cols);
-      if (nm < cols.length && !bd.length) continue;
-      var H = topm + Math.max.apply(null, cols.map(function (c) { return c.h; })) + 40, W = GUT + cols.length * (CARD_W + GUT), sc = Math.min(vw / W, vh / H);
-      if (!best || sc > best.sc * 1.03) best = { sc: sc, W: W, H: H, cols: cols };
-    }
-    best.cols.forEach(function (col, ci) {
-      var y = topm, ord = 0;
-      col.blocks.forEach(function (bl) {
-        bl.x = GUT + ci * (CARD_W + GUT) - 30; bl.y = y; bl.col = ci;
-        y += HDR;
-        bl.cards.forEach(function (st) {
-          st['col' + mode] = ci; st['ord' + mode] = ord++; st['blk' + mode] = bl;
-          st['cx' + mode] = GUT + ci * (CARD_W + GUT) + CARD_W / 2; st['cy' + mode] = y + st[key] / 2;
-          y += st[key] + ROW_GAP;
-        });
-        bl.bottom = y - ROW_GAP + 30; y += 30 + 20;
-      });
+    var best = null, cands = mode === 1 ? [1] : [2, 2.6, 3.2, 4, 5, 6];
+    cands.forEach(function (F) {
+      var r = layoutOnce(mode, F);
+      var text = (mode === 1 ? 40 : 34) * F * Math.min(vw / r.W, Math.max(vh / r.H, 0.2));
+      r.sc = Math.max(vw / r.W * 0, Math.min(vw / r.W, Math.max(vh / r.H, 0.2))); r.text = text; r.F = F;
+      if (!best || (mode === 2 ? r.text > best.text : false)) best = r;
     });
-    FAR.dim = FAR.dim || {};
-    FAR.dim[mode] = { W: best.W, H: best.H, s: best.sc, topm: topm, cols: best.cols };
+    FAR.dim[mode] = best;
+    best.apply();
   }
-  /* a panel behind every stay names the place the party is in */
-  function panelsFor(mode) {
-    var d = FAR.dim[mode], h = '';
-    FAR.pc = FAR.pc || {};
-    d.cols.forEach(function (col) {
-      col.blocks.forEach(function (bl) {
-        var loc = bl.loc, kind = loc ? { city: 'City', poi: 'Landmark', nation: 'Kingdom' }[loc.type] || '' : '';
-        var pk = loc ? loc.anchorId || loc.key : 'none';
-        if (FAR.pc[pk] == null) FAR.pc[pk] = Object.keys(FAR.pc).length % 6;
-        h += '<div class="sf-fg sf-pc' + FAR.pc[pk] + (bl.detour ? ' is-detour' : '') + '" style="left:' + bl.x + 'px;top:' + bl.y + 'px;width:' + (CARD_W + 60) + 'px;height:' + (bl.bottom - bl.y) + 'px">';
-        if (loc) {
-          h += '<div class="sf-fg-head">' + (loc.img ? '<img src="' + esc(loc.img) + '" alt="">' : '') + '<div class="sf-fg-name">' + esc(loc.name) + '</div><div class="sf-fg-crumb">' + [loc.continent, loc.nation.replace(/^The /, '')].filter(Boolean).map(esc).join(' <i>&rsaquo;</i> ') + '</div><div class="sf-fg-kind">' + esc(kind) + (loc.anchor ? ' near ' + esc(loc.anchor) : '') + (bl.detour ? ' (optional detour)' : '') + '</div></div>';
-        } else h += '<div class="sf-fg-head"><div class="sf-fg-name">' + (bl.cards[0].isStart ? 'Start of the session' : 'Place not set') + '</div></div>';
-        h += '</div>';
-      });
+  function layoutOnce(mode, F) {
+    var hk = mode === 2 ? 'hComp' : 'hFull', w = (mode === 2 ? CARD2_W : CARD_W) * F, gx = mode === 2 ? 120 * F * 0.55 : 200;
+    var levels = [];
+    FAR.cards.forEach(function (st) { (levels[st.level] = levels[st.level] || []).push(st); });
+    levels = levels.map(function (l) { return l || []; });
+    // edges per gap decide how tall each gap between rows is
+    var gapCount = levels.map(function () { return 0; }), maxIn = levels.map(function () { return 0; });
+    var inN = {};
+    FAR.edges.forEach(function (ed) {
+      if (ed.b.level === 0) return;
+      gapCount[ed.a.level]++; if (ed.b.level - 1 !== ed.a.level) gapCount[ed.b.level - 1]++;
+      inN[ed.b.n.key] = (inN[ed.b.n.key] || 0) + 1;
     });
-    return h;
+    levels.forEach(function (l, i) { l.forEach(function (st) { maxIn[i] = Math.max(maxIn[i], inN[st.n.key] || 0); }); });
+    var pos = {}, y = 40, rowW = [];
+    var gapH = [];
+    levels.forEach(function (l, i) {
+      var rh = Math.max.apply(null, l.map(function (st) { return st[hk] * F; }).concat([0]));
+      var rw = l.length * w + Math.max(0, l.length - 1) * gx;
+      rowW[i] = rw;
+      pos[i] = { y: y, h: rh };
+      var lab = 60 * Math.min(F, 2.2) * Math.min(3, maxIn[i + 1] || 0);
+      gapH[i] = 90 * Math.min(F, 2) + 22 * Math.min(F, 3) * (gapCount[i] || 0) + lab;
+      y += rh + gapH[i];
+    });
+    var maxW = Math.max.apply(null, rowW.concat([w]));
+    var laneN = 0; FAR.edges.forEach(function (ed) { if (ed.b.level <= ed.a.level + 1 && ed.b.level !== ed.a.level + 1) laneN++; else if (ed.b.level > ed.a.level + 1) laneN++; });
+    var lanes = Math.min(laneN, 10) * LANE * Math.min(F, 2) + 120;
+    var W = maxW + 2 * lanes, H = y;
+    return { F: F, W: W, H: H, levels: levels, pos: pos, gapH: gapH, rowW: rowW, maxW: maxW, lanes: lanes, w: w, gx: gx, hk: hk, mode: mode,
+      apply: function () {
+        var self = this;
+        self.levels.forEach(function (l, i) {
+          var x = self.lanes + (self.maxW - self.rowW[i]) / 2;
+          l.forEach(function (st) {
+            st['cx' + mode] = x + self.w / 2; st['cy' + mode] = self.pos[i].y + self.pos[i].h / 2; st['w' + mode] = self.w; st['h' + mode] = st[self.hk] * self.F;
+            x += self.w + self.gx;
+          });
+        });
+      } };
   }
   function setFarMode(mode) {
     var d = FAR.dim[mode], layer = document.getElementById('sf-far');
     FAR.mode = mode; FAR.W = d.W; FAR.H = d.H;
-    FAR.cards.forEach(function (st) {
-      st.col = st['col' + mode]; st.ord = st['ord' + mode]; st.blk = st['blk' + mode]; st.cx = st['cx' + mode]; st.cy = st['cy' + mode];
-      st.hFull0 = st.hFull; st.fh = mode === 2 ? st.hComp : st.hFull;
-      st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
-    });
     layer.classList.toggle('is-compact', mode === 2);
-    document.getElementById('sf-far-panels').innerHTML = panelsFor(mode);
+    FAR.cards.forEach(function (st) {
+      st.cx = st['cx' + mode]; st.cy = st['cy' + mode]; st.fw = st['w' + mode]; st.fh = st['h' + mode];
+      st.el.style.width = (mode === 2 ? CARD2_W : CARD_W) + 'px';
+      st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
+      st.el.style.transform = 'translate(-50%,-50%) scale(' + d.F + ')';
+    });
     var stg = document.getElementById('sf-stage');
     stg.style.width = Math.max(G.width, FAR.W) + 'px'; stg.style.height = Math.max(G.height, FAR.H) + 'px';
     layer.style.width = FAR.W + 'px'; layer.style.height = FAR.H + 'px';
     routeFar();
   }
 
-  /* orthogonal routes: straight down for neighbours, otherwise out of the
-     side of a card, along a gutter lane and the clear strip above the grid */
+  /* orthogonal routes between rows. Neighbouring rows use the gap between
+     them; longer jumps leave by the side lanes so nothing crosses a card. */
   function routeFar() {
-    var exitN = {}, entN = {}, k = 0;
+    var d = FAR.dim[FAR.mode], F = d.F, exitN = {}, entN = {}, gapRank = {}, laneK = 0;
+    var outOf = {}, intoN = {};
+    FAR.edges.forEach(function (ed) { (outOf[ed.a.n.key] = outOf[ed.a.n.key] || []).push(ed); (intoN[ed.b.n.key] = intoN[ed.b.n.key] || []).push(ed); });
+    Object.keys(outOf).forEach(function (k) { outOf[k].sort(function (p, q) { return p.b.cx - q.b.cx; }); });
+    Object.keys(intoN).forEach(function (k) { intoN[k].sort(function (p, q) { return p.a.cx - q.a.cx; }); });
+    var sp = Math.min(F, 2.5) * 70;
+    function rank(gap) { gapRank[gap] = (gapRank[gap] || 0) + 1; return gapRank[gap] - 1; }
     FAR.edges.forEach(function (ed) {
-      var a = ed.a, b = ed.b, hw = CARD_W / 2, pts;
-      if (a.blk === b.blk && b.ord === a.ord + 1) {
-        pts = [[a.cx, a.cy + a.fh / 2], [b.cx, b.cy - b.fh / 2]]; ed.kind = 'down';
+      var a = ed.a, b = ed.b;
+      if (b.level === 0) { ed.pts = null; return; }
+      var oi = outOf[a.n.key].indexOf(ed), on = outOf[a.n.key].length, ii = intoN[b.n.key].indexOf(ed), inn = intoN[b.n.key].length;
+      var x1 = a.cx + (oi - (on - 1) / 2) * Math.min(sp, (a.fw - 120) / Math.max(1, on)), y1 = a.cy + a.fh / 2;
+      var x2 = b.cx + (ii - (inn - 1) / 2) * Math.min(sp, (b.fw - 120) / Math.max(1, inn)), y2 = b.cy - b.fh / 2;
+      ed.ii = ii; ed.x2 = x2; ed.y2 = y2;
+      var step = 30 * Math.min(F, 3), pts;
+      if (b.level === a.level + 1) {
+        var yy = y1 + 60 * Math.min(F, 2) + rank('g' + a.level) * step;
+        pts = [[x1, y1], [x1, yy], [x2, yy], [x2, y2]]; ed.kind = 'next'; ed.yy = yy;
       } else {
-        var lane = k++ % 5, ex = (exitN[a.n.key] = (exitN[a.n.key] || 0) + 1) - 1, en = (entN[b.n.key] = (entN[b.n.key] || 0) + 1) - 1;
-        var ya = a.cy - a.fh / 2 + 70 + ex * 56, yb = b.cy - b.fh / 2 + 70 + en * 56;
-        var xg = a.cx + hw + 50 + lane * LANE;
-        if (a.col === b.col && b.ord > a.ord) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx + hw, yb]]; ed.kind = 'side'; }
-        else if (b.col === a.col + 1) { pts = [[a.cx + hw, ya], [xg, ya], [xg, yb], [b.cx - hw, yb]]; ed.kind = 'next'; }
-        else {
-          var yTop = 40 + (lane % 5) * STRIP, xl = b.cx - hw - 50 - lane * LANE;
-          pts = [[a.cx + hw, ya], [xg, ya], [xg, yTop], [xl, yTop], [xl, yb], [b.cx - hw, yb]]; ed.kind = 'strip';
-        }
+        var right = b.level > a.level || true, lane = laneK++ % 10, xl = (b.cx >= a.cx ? d.W - d.lanes + 60 + lane * LANE * Math.min(F, 2) : d.lanes - 60 - lane * LANE * Math.min(F, 2));
+        var ya = y1 + 60 * Math.min(F, 2) + rank('g' + a.level) * step, yb = y2 - 70 * Math.min(F, 2) - 110 * F * 0.8 * Math.min(2, inn) * 0 - rank('h' + (b.level - 1)) * step;
+        pts = [[x1, y1], [x1, ya], [xl, ya], [xl, yb], [x2, yb], [x2, y2]]; ed.kind = 'long'; ed.yy = yb;
       }
       ed.pts = pts;
     });
@@ -1071,39 +1081,34 @@
 
   function applyFar() {
     if (!FAR || !G || !FAR.W) return;
-    var zinv = 1 / VIEW.s;
-    FAR.cards.forEach(function (st) { st.el.style.transform = 'translate(-50%,-50%)'; });
+    var zinv = 1 / VIEW.s, F = FAR.dim[FAR.mode].F;
     var svg = document.getElementById('sf-far-edges'), d = '';
     svg.setAttribute('width', FAR.W); svg.setAttribute('height', FAR.H);
-    var ar = 11 * Math.min(zinv, 3);
+    var ar = 12 * Math.min(zinv, 3.5);
     FAR.edges.forEach(function (ed) {
+      if (!ed.pts) return;
       var pts = ed.pts.map(function (q) { return q.slice(); });
       var last = pts[pts.length - 1], prev = pts[pts.length - 2];
-      if (ed.kind === 'down') { pts[0][1] = ed.a.cy + ed.a.fh / 2; last[1] = ed.b.cy - ed.b.fh / 2; }
-      var dx = Math.sign(last[0] - prev[0]), dy = Math.sign(last[1] - prev[1]);
-      var tip = [last[0], last[1]], base = [tip[0] - dx * ar, tip[1] - dy * ar];
+      var tip = [last[0], last[1]], base = [tip[0], tip[1] - ar];
       pts[pts.length - 1] = base;
       var path = 'M' + pts.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L');
-      var tri = dx ? [[tip[0], tip[1]], [base[0], base[1] - ar * 0.55], [base[0], base[1] + ar * 0.55]] : [[tip[0], tip[1]], [base[0] - ar * 0.55, base[1]], [base[0] + ar * 0.55, base[1]]];
+      var tri = [[tip[0], tip[1]], [base[0] - ar * 0.55, base[1]], [base[0] + ar * 0.55, base[1]]];
       var col = ed.jc != null ? ' sf-jc' + ed.jc : '';
       d += '<path class="sf-fe sf-fe--' + ed.style + col + '" d="' + path + '" vector-effect="non-scaling-stroke"/>' +
         '<path class="sf-fa sf-fa--' + ed.style + col + '" d="M' + tri.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + 'z"/>';
     });
     svg.innerHTML = d;
-        FAR.edges.forEach(function (ed, i) {
+    var lf = Math.min(zinv, F * 1.0 + 0.4);
+    FAR.edges.forEach(function (ed, i) {
       var el = document.querySelector('#sf-far-labels .sf-fl[data-e="' + i + '"]'); if (!el) return;
-      var lf = Math.min(zinv, 1.3);
-      var pts = ed.pts, cx, cy, tr;
-      if (ed.kind === 'down') { cx = pts[0][0] + 22 * lf; cy = (ed.a.cy + ed.a.fh / 2 + ed.b.cy - ed.b.fh / 2) / 2; tr = 'translate(0,-50%)'; }
-      else if (ed.kind === 'next') { cx = ed.b.cx - CARD_W / 2 - GUT / 2 + 20; cy = pts[2][1] - 60 * lf; tr = 'translate(-50%,-50%)'; }
-      else if (ed.kind === 'side') { cx = pts[1][0] + 16 * lf; cy = (pts[1][1] + pts[2][1]) / 2; tr = 'translate(0,-50%)'; }
-      else { var q = pts[pts.length - 2]; cx = ed.b.cx - CARD_W / 2 - GUT / 2; cy = Math.max(pts[3][1] + 90, q[1] - 120); tr = 'translate(-50%,-50%)'; }
-      el.classList.add('is-col');
-      el.style.left = cx + 'px'; el.style.top = cy + 'px'; el.style.transform = tr + ' scale(' + lf.toFixed(3) + ')';
+      if (!ed.pts) { el.style.display = 'none'; return; }
+      el.style.display = '';
+      el.style.left = ed.x2 + 'px'; el.style.top = (ed.y2 - 30 * Math.min(F, 2.2) - (ed.ii % 3) * 70 * Math.min(F, 2.2)) + 'px';
+      el.style.transform = 'translate(-50%,-100%) scale(' + lf.toFixed(3) + ')';
     });
   }
-  /* crossing the zoom threshold swaps coordinate spaces: keep the scene that
-     is nearest the middle of the screen at the middle of the screen */
+  /* crossing a zoom threshold swaps layouts: keep the scene nearest the
+     middle of the screen at the middle of the screen, at a similar size */
   function syncFarMode() {
     if (!FAR || !FAR.dim) return;
     var want = VIEW.s >= FAR_AT ? 0 : VIEW.s >= FAR_COMPACT ? 1 : 2;
@@ -1143,8 +1148,8 @@
   function fit() {
     var vp = document.getElementById('sf-viewport').getBoundingClientRect();
     if (FAR && FAR.dim) {
-      var mode = FAR.dim[1].s * 0.97 >= FAR_COMPACT ? 1 : 2;
-      var sc = Math.min(FAR.dim[mode].s * 0.97, mode === 1 ? FAR_AT - 0.02 : FAR_COMPACT - 0.01);
+      var mode = FAR.dim[1].sc * 0.97 >= FAR_COMPACT ? 1 : 2;
+      var sc = Math.min(FAR.dim[mode].sc * 0.97, mode === 1 ? FAR_AT - 0.02 : FAR_COMPACT - 0.01);
       setFarMode(mode); INFAR = true;
       VIEW.s = Math.max(0.05, sc);
       VIEW.x = (vp.width - FAR.W * VIEW.s) / 2; VIEW.y = 20; applyView();
@@ -1431,7 +1436,7 @@
       }
       sel.value = String(want);
       sel.onchange = function () { loadSession(+sel.value); };
-      var rzT; window.addEventListener('resize', function () { if (!G) return; clearTimeout(rzT); rzT = setTimeout(function () { if (FAR) { arrangeFar(1); arrangeFar(2); setFarMode(FAR.mode); applyFar(); } applyView(); }, 150); });
+      var rzT; window.addEventListener('resize', function () { if (!G) return; clearTimeout(rzT); rzT = setTimeout(function () { if (FAR) { layoutFar(1); layoutFar(2); setFarMode(FAR.mode); applyFar(); } applyView(); }, 150); });
       return loadSession(want);
     }).catch(function (e) {
       document.getElementById('sf-loading').textContent = 'Could not load: ' + e.message;
