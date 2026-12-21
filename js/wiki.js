@@ -2484,11 +2484,17 @@ function renderPlace(kind, id, el) {
   renderMagazine(el, base);
   plWire(el);
   var zoom = el.querySelector('.plc-ib-map-zoom');
-  if (zoom) zoom.addEventListener('click', function() { plOpenLightbox(zoom.getAttribute('data-full'), zoom.querySelector('img').alt); });
+  if (zoom) {
+    var openMap = function() { plOpenLightbox(zoom.getAttribute('data-full'), zoom.querySelector('img').alt, zoom.getAttribute('data-url')); };
+    zoom.addEventListener('click', openMap);
+    var openBtn = el.querySelector('.plc-ib-map-open');
+    if (openBtn) openBtn.addEventListener('click', openMap);
+  }
 }
 
 // Infobox map: extra_data.map_image (a crop of the world map around the place)
-// and extra_data.town_map_url (the interactive town map). Both optional.
+// and extra_data.town_map_url (an interactive town map; Gobblewump has none: the
+// maps/ page is a concept, DM 2026-12-21, never link it). Both optional.
 // "A, b, and c": later items lose a leading capital "The"/"A" so it reads as one sentence.
 function plJoinList(items) {
   var parts = items.map(function(k, i) { k = String(k).trim(); return i ? k.replace(/^(The|A|An)\s/, function(m) { return m.toLowerCase(); }) : k; });
@@ -2501,25 +2507,27 @@ function plMapHtml(row) {
   var x = row.extra_data || {};
   var url = x.town_map_url || '';
   var img = x.map_image
-    ? '<button type="button" class="plc-ib-map-zoom" data-full="' + esc(x.map_image) + '" aria-label="Enlarge the map of ' + esc(row.name) + '">'
+    ? '<button type="button" class="plc-ib-map-zoom" data-full="' + esc(x.map_image) + '" data-url="' + esc(url) + '" aria-label="Enlarge the map of ' + esc(row.name) + '">'
       + '<img class="plc-ib-map-img" src="' + esc(x.map_image) + '" alt="Map of ' + esc(row.name) + '" loading="lazy"></button>'
     : '';
   if (!img && !url) return '';
   return '<div class="plc-ib-map">' + img
-    + (url ? '<a class="nx-ib-action" href="' + esc(url) + '" target="_blank" rel="noopener">&#128506; View Town Map</a>' : '')
+    + (url && !img ? '<a class="nx-ib-action" href="' + esc(url) + '" target="_blank" rel="noopener">&#128506; View Town Map</a>' : '')
+    + (img ? '<button type="button" class="nx-ib-action plc-ib-map-open">&#128506; View Town Map</button>' : '')
     + '</div>';
 }
 
 // Enlarged image view. Closes on the X, a click outside the image, or Escape.
-function plOpenLightbox(src, alt) {
+function plOpenLightbox(src, alt, url) {
   plCloseLightbox();
   var box = document.createElement('div');
   box.className = 'plc-lightbox';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   box.innerHTML = '<button type="button" class="plc-lightbox-close" aria-label="Close">&#10005;</button>'
-    + '<img src="' + esc(src) + '" alt="' + esc(alt || '') + '">';
-  box.addEventListener('click', function(e) { if (e.target.tagName !== 'IMG') plCloseLightbox(); });
+    + '<img src="' + esc(src) + '" alt="' + esc(alt || '') + '">'
+    + (url ? '<a class="plc-lightbox-link" href="' + esc(url) + '" target="_blank" rel="noopener">Open the interactive town map</a>' : '');
+  box.addEventListener('click', function(e) { if (e.target.tagName !== 'IMG' && e.target.tagName !== 'A') plCloseLightbox(); });
   document.body.appendChild(box);
   document.addEventListener('keydown', plLightboxKey);
   box.querySelector('.plc-lightbox-close').focus();
