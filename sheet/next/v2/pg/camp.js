@@ -43,7 +43,12 @@
       '.c5-party>.bg,.c5-party>.c5-pl{inset:auto;left:0;top:12px;width:100%;height:auto;aspect-ratio:16/9;background-size:100% 100%;background-position:0 0}',
       '.c5-party>.bg{-webkit-mask-image:linear-gradient(180deg,#000 88%,transparent);mask-image:linear-gradient(180deg,#000 88%,transparent)}',
       '.c5-party>.r4-fglow,.c5-party>.r4-spark,.c5-party .r4-star{display:none}',
-      '.c5-party>.c5-night{filter:brightness(.62) saturate(.75) contrast(1.06)}',
+      // Keep the painted party clear: soften the time-of-day tints and fade them out over the middle band
+      '.c5-party>.bg[style*="hue-rotate(-12deg)"]{filter:saturate(1.08) brightness(.94) sepia(.1) !important}',
+      '.c5-party>.bg[style*="sepia(.14)"]{filter:none !important}',
+      '.c5-party>.bg[style*="mix-blend-mode"]{-webkit-mask-image:radial-gradient(ellipse 62% 38% at 50% 46%,rgba(0,0,0,.18),rgba(0,0,0,.18) 45%,#000 100%);mask-image:radial-gradient(ellipse 62% 38% at 50% 46%,rgba(0,0,0,.18),rgba(0,0,0,.18) 45%,#000 100%)}',
+      '.c5-party>.c5-night{filter:brightness(.78) saturate(.85) contrast(1.04)}',
+      '.c5-party>.c5-nightwash{-webkit-mask-image:radial-gradient(ellipse 60% 36% at 50% 46%,rgba(0,0,0,.45),rgba(0,0,0,.5) 50%,#000 100%);mask-image:radial-gradient(ellipse 60% 36% at 50% 46%,rgba(0,0,0,.45),rgba(0,0,0,.5) 50%,#000 100%)}',
       '.c5-party>.c5-nightwash{background:radial-gradient(ellipse 30% 30% at 50% 62%,transparent,rgba(12,18,52,.35) 60%),linear-gradient(180deg,rgba(20,28,84,.62),rgba(28,36,92,.42) 55%,rgba(14,16,40,.5));mix-blend-mode:multiply}',
       '.c5-pl{position:absolute;z-index:2;pointer-events:none}',
       '.c5-pl>*{pointer-events:auto}',
