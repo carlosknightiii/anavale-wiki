@@ -10099,9 +10099,14 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-beat-row:first-of-type { border-top: none; }
 .scc-fg-qcard { margin: 0.75rem 0 1rem; padding: 18px 20px; background: var(--surface-1); border: 1px solid var(--surface-3); border-radius: 14px; display: flex; flex-direction: column; gap: 14px; }
 .scc-fg-qcard .qd-panel { padding: 0; background: none; border: 0; }
+.scc-ql-quest { display: flex; flex-direction: column; gap: 14px; }
+.scc-ql-quest .scc-fg-qcard { margin: 0; }
 .scc-fg-qcard-moment { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; color: var(--dm-gold); text-transform: uppercase; letter-spacing: 0.06em; }
 .scc-fg-qcard-moment b { text-transform: none; letter-spacing: 0; color: var(--text); }
 .scc-fg-qcard-img { width: 96px; height: 96px; }
+.scc-fg-qcard-hero { flex-wrap: nowrap; gap: 16px; }
+.scc-fg-qcard-hero .qd-hero-text { flex: 1 1 auto; }
+.scc-fg-qcard-hero .scc-fg-qcard-img { flex-shrink: 0; }
 .scc-fg-qcard-title { font-size: 1.5rem !important; margin: 0 !important; }
 .scc-fg-qcard-status { margin-left: auto; align-self: flex-start; cursor: default; }
 .scc-fg-beat-row:hover { background: rgba(255,255,255,0.02); }
@@ -31735,18 +31740,18 @@ function sccOpenLookup(type, id) {
     var q = quests.find(function(x){ return x.id === id; });
     if (!q) { content.innerHTML = '<div class="scc-lookup-loading">Entry not found.</div>'; return; }
     newTabUrl = sccBuildQuestDetailUrl(q.id);
-    var beatsHtml = sccBuildReadOnlyBeatsHtml(q);
-    html = ''
-      + '<div class="scc-ql-header" style="align-items:center;">'
-        + '<div class="scc-ql-portrait-fallback" style="font-size:2rem;background:var(--dm-gold-dim);border-color:var(--scc-border-gold);">&#128220;</div>'
-        + '<div class="scc-ql-header-info">'
-          + '<div class="scc-ql-name">' + sccEsc(q.name) + '</div>'
-          + (q.status ? '<div style="font-family:var(--font-body);font-size:0.78rem;color:var(--dm-text-muted);margin-top:0.2rem;"><span style="font-weight:700;color:var(--dm-text);">Status:</span> ' + sccEsc(q.status) + '</div>' : '')
-        + '</div>'
-      + '</div>'
-      + (q.hook ? '<div class="scc-ql-section"><div class="scc-ql-section-label">Hook</div><div class="scc-ql-section-body">' + sccEsc(q.hook) + '</div></div>' : '')
-      + (beatsHtml ? '<div class="scc-ql-section"><div class="scc-ql-section-label">Beats</div>' + beatsHtml + '</div>' : '')
-      + (q.dm_notes ? '<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text">' + sccEsc(q.dm_notes) + '</div></div>' : '');
+    // 2026-12-21 (DM): same design as the Field Guide quest tracker and the
+    // Quests tab -- graphic, status, summary, clickable beat panel -- plus
+    // everything else the Quests tab shows (locations, people, connected
+    // quests, hook/summary/reveals/DM notes, related entries).
+    var allQ = quests;
+    html = '<div class="scc-ql-quest">'
+      + sccFgOneQuestBeatsHtml(q, 'lookup', {})
+      + qdLocationsHtml(q)
+      + qdPeopleHtml(q)
+      + qdLinksHtml(q, allQ)
+      + qdMoreHtml(q).replace('<details class="qd-panel qd-more">', '<details class="qd-panel qd-more" open>')
+    + '</div>';
   } else if (type === 'organization') {
     var orgs = typeof ORGANIZATIONS !== 'undefined' ? ORGANIZATIONS : [];
     var org = orgs.find(function(x){ return x.id === id; });
