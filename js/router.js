@@ -65,7 +65,7 @@ function handleRoute() {
   else if (type === 'species' && id) renderSpeciesPage(id, el);
   else                               renderNotFound(el, hash);
 
-  window.scrollTo(0, 0);
+  wikiRestoreScroll();
   if (typeof closeMobileNav === 'function') closeMobileNav();
   updateSidebarActive(hash);
   addWikiLinks();
@@ -132,6 +132,41 @@ function openMobileSearch() {
   if (input) setTimeout(function() { input.focus(); }, 250);
 }
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeMobileNav(); });
+
+// Scroll memory (DM 2026-12-21): Back and Forward return to where you were on
+// that page, and a data refresh re-render keeps your place. Each history entry
+// gets a key in history.state; its scroll position is saved per key.
+var _wikiScroll = {};
+try { _wikiScroll = JSON.parse(sessionStorage.getItem('wikiScroll') || '{}') || {}; } catch (e) { _wikiScroll = {}; }
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function wikiScrollKey() { return history.state && history.state.wikiKey; }
+function wikiRestoreScroll() {
+  var k = wikiScrollKey();
+  if (k && _wikiScroll[k] != null) {
+    var y = _wikiScroll[k];
+    window.scrollTo(0, y);
+    // Again after images and late layout settle.
+    setTimeout(function() { if (wikiScrollKey() === k) window.scrollTo(0, y); }, 150);
+    setTimeout(function() { if (wikiScrollKey() === k) window.scrollTo(0, y); }, 600);
+  } else {
+    window.scrollTo(0, 0);
+    if (!k) {
+      var st = {}; for (var p in (history.state || {})) st[p] = history.state[p];
+      st.wikiKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      history.replaceState(st, '', window.location.href);
+    }
+  }
+}
+var _wikiScrollTimer = null;
+window.addEventListener('scroll', function() {
+  var k = wikiScrollKey();
+  if (!k) return;
+  _wikiScroll[k] = window.scrollY;
+  clearTimeout(_wikiScrollTimer);
+  _wikiScrollTimer = setTimeout(function() {
+    try { sessionStorage.setItem('wikiScroll', JSON.stringify(_wikiScroll)); } catch (e) {}
+  }, 200);
+}, { passive: true });
 
 // Wire up hashchange
 window.addEventListener('hashchange', handleRoute);
