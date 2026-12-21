@@ -13121,6 +13121,16 @@ var TAB_ICONS = {
 };
 
 /* ── AUTHENTICATION ──────────────────────────── */
+// Deep links from the DM Hub (hub.html): dm.html#quests, #players,
+// #sessions, #manage or #add opens that top-level tab after sign-in.
+// No hash, or any other hash, keeps the default: the current session's
+// Field Guide (#session).
+function dmBootTab() {
+  var h = (window.location.hash || '').replace(/^#/, '');
+  var ok = ['session', 'quests', 'players', 'sessions', 'manage', 'add'];
+  return ok.indexOf(h) >= 0 ? h : 'session';
+}
+
 function checkPassword() {
   var input = document.getElementById('gate-input');
   var card  = document.getElementById('gate-card');
@@ -13141,7 +13151,7 @@ function checkPassword() {
       // default no longer matches, so this path must explicitly switch too.
       // switchTab('session') already calls sccUpdateQuickNoteFabVisibility()
       // itself, so no separate call is needed here anymore.
-      switchTab('session');
+      switchTab(dmBootTab());
     }, 500);
   } else {
     card.classList.remove('shake');
@@ -13169,7 +13179,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // as the default Live Session inner-tab by sccLiveApplyAutoExpand(),
     // same as any other entry into a session -- nothing session-specific
     // is hardcoded here.
-    switchTab('session'); // always boot to the current session's Field Guide
+    switchTab(dmBootTab()); // the current session's Field Guide unless the URL names a tab (dmBootTab)
     sortAllDropdowns();
     cmResetFilters(); // clear any browser-restored filter values on boot (Entries tab, harmless while unmounted)
   } else {
