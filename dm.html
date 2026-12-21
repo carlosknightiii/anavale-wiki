@@ -2129,6 +2129,16 @@ if (dmIsLocalHost(location.hostname)) {
             <textarea class="field-textarea tall" id="creature-read-aloud" placeholder="Something moves at the edge of the light…"></textarea>
           </div>
           <div class="field-group">
+            <label class="field-label" for="creature-int">Intelligence (INT)</label>
+            <span class="field-help"> How much it can say when Kael or Hana talk to animals: 1 feelings only, 2-3 simple, 4-5 chatty, 6-9 conversational, 10+ person-smart.</span>
+            <input class="field-input" type="text" inputmode="numeric" id="creature-int" placeholder="e.g. 3">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="creature-talk-note">How It Talks</label>
+            <span class="field-help">DM only. One short line you can read mid-scene.</span>
+            <input class="field-input" type="text" id="creature-talk-note" placeholder="e.g. Loud, opinionated gossips. Know everyone's business.">
+          </div>
+          <div class="field-group">
             <label class="field-label" for="creature-dm-notes">DM Notes</label>
             <span class="field-help">Private notes — encounter hooks, plot uses, secrets that should never reach players</span>
             <textarea class="field-textarea" id="creature-dm-notes" placeholder="Private DM information…"></textarea>
@@ -2497,6 +2507,16 @@ if (dmIsLocalHost(location.hostname)) {
             <label class="field-label" for="char-read-aloud">Read Aloud</label>
             <span class="field-help">Prose read aloud to players when they first encounter this character — spoken at the table</span>
             <textarea class="field-textarea tall" id="char-read-aloud" placeholder="A figure stands at the crossroads…"></textarea>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="char-int">Intelligence (INT)</label>
+            <span class="field-help">Creatures and companions only; leave blank for people. How much it can say when Kael or Hana talk to animals: 1 feelings only, 2-3 simple, 4-5 chatty, 6-9 conversational, 10+ person-smart.</span>
+            <input class="field-input" type="text" inputmode="numeric" id="char-int" placeholder="e.g. 3">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="char-talk-note">How It Talks</label>
+            <span class="field-help">DM only. One short line you can read mid-scene.</span>
+            <input class="field-input" type="text" id="char-talk-note" placeholder="e.g. Loud, opinionated gossips. Know everyone's business.">
           </div>
           <div class="field-group">
             <label class="field-label" for="char-secret">Secret</label>
@@ -9923,6 +9943,22 @@ button.qd-person:hover { border-color: var(--blue-100); }
   text-align: left;
 }
 .scc-fg-attach-pill-main[data-tip]:hover::before { opacity: 1; }
+/* Talk level for Speak with Animals (requests e29483e7). Quick Look callout
+   for creatures and named companions, plus a small INT chip on companion pills. */
+.scc-talk-callout {
+  background: var(--dm-blue-dim);
+  border-left: 3px solid var(--dm-blue);
+  border-radius: 0 var(--dm-radius-sm) var(--dm-radius-sm) 0;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.75rem;
+}
+.scc-talk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.scc-talk-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dm-text-muted); }
+.scc-talk-int { font-size: 0.95rem; font-weight: 700; color: var(--dm-text); }
+.scc-talk-band { font-size: 0.8rem; font-weight: 700; color: var(--dm-text); border: 1px solid var(--dm-border-blue); border-radius: var(--dm-radius-sm); padding: 0.05rem 0.45rem; }
+.scc-talk-note { font-size: 1rem; color: var(--dm-text); margin-top: 0.4rem; line-height: 1.4; }
+.scc-talk-hint { font-size: 0.85rem; color: var(--dm-text-muted); margin-top: 0.25rem; line-height: 1.35; }
+.scc-talk-chip { font-size: 0.6rem; font-weight: 700; color: var(--dm-text); border: 1px solid var(--dm-border-blue); background: var(--dm-blue-dim); border-radius: var(--dm-radius-sm); padding: 0 0.3rem; white-space: nowrap; }
 .scc-fg-attach-pill-mode { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dm-text-muted); }
 .scc-fg-attach-pill--permanent .scc-fg-attach-pill-mode { color: var(--dm-gold); }
 .scc-fg-attach-pill-x { cursor: pointer; color: var(--dm-text-faint); padding: 0 0.1rem; display: flex; align-items: center; }
@@ -14526,6 +14562,15 @@ function generateCity() {
   showOutput(entry, 'city');
 }
 
+// INT field on the creature/character forms (requests e29483e7): blank or
+// non-numeric saves as null rather than 0.
+function sccFormIntOrNull(id) {
+  var raw = String(val(id) || '').trim();
+  if (!raw) return null;
+  var n = parseInt(raw, 10);
+  return isNaN(n) ? null : n;
+}
+
 function generateCreature() {
   var name = val('creature-name');
   if (!name)        { alert('Name is required (✦).'); return; }
@@ -14549,6 +14594,8 @@ function generateCreature() {
     dimmed_version:           orNull(val('creature-dimmed')),
     dm_notes:                 orNull(val('creature-dm-notes')),
     read_aloud:               orNull(val('creature-read-aloud')),
+    int:                      sccFormIntOrNull('creature-int'),
+    talk_note:                orNull(val('creature-talk-note')),
     tags:                     tagsArr('creature-tags')
   };
   var imgPath = readImagePath('creature-img-input', 'assets/images/creatures/', entryId, PENDING_EDIT_IMAGE);
@@ -14618,6 +14665,8 @@ function generateCharacter() {
     player_knowledge:         orNull(val('char-player-knowledge')),
     dm_notes:                 orNull(val('char-dm-notes')),
     read_aloud:               orNull(val('char-read-aloud')),
+    int:                      sccFormIntOrNull('char-int'),
+    talk_note:                orNull(val('char-talk-note')),
     gigglegloom_relationship: orNull(val('char-gigglegloom')),
     color:                    orNull(val('char-color')),
     tags:                     tagsArr('char-tags')
@@ -15774,6 +15823,8 @@ function cmPopulateForm(entry, type) {
     sv('creature-dimmed',      entry.dimmed_version);
     sv('creature-dm-notes',    entry.dm_notes);
     sv('creature-read-aloud',  entry.read_aloud);
+    sv('creature-int',         entry.int);
+    sv('creature-talk-note',   entry.talk_note);
     sv('creature-tags',        (entry.tags || []).join(', '));
     sv('creature-tier',        entry.tier);
     // Region checkboxes (no name attr — select by container + value)
@@ -15819,6 +15870,8 @@ function cmPopulateForm(entry, type) {
     sv('char-player-knowledge', entry.player_knowledge);
     sv('char-dm-notes',       entry.dm_notes);
     sv('char-read-aloud',     entry.read_aloud);
+    sv('char-int',            entry.int);
+    sv('char-talk-note',      entry.talk_note);
     sv('char-gigglegloom',    entry.gigglegloom_relationship);
     sv('char-color',          entry.color);
     sv('char-location',       entry.location);
@@ -23231,6 +23284,8 @@ function sccFgAttachTooltipText(a) {
     entity = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).find(function(c) { return c.id === a.entity_id; });
   }
   var parts = [];
+  var talk = sccTalkInfo(entity);
+  if (talk) parts.push('Talks: INT ' + talk.int + ', ' + talk.label + '.' + (talk.note ? ' ' + talk.note : ''));
   var desc = entity && (entity.description || entity.summary);
   if (desc) parts.push(desc);
   if (a.description) parts.push('Why: ' + a.description);
@@ -23243,6 +23298,19 @@ function sccFgAttachTooltipText(a) {
 // from search, e.g. "Tinywings", or the free-typed text when it isn't);
 // `nickname` is a new, genuinely separate optional field. "Sparky
 // (Tinywings)" when set, "Tinywings" (today's exact behavior) when not.
+// Small "INT n" chip on a companion/creature pill so the DM sees how much it
+// can say to Speak with Animals without opening anything (requests
+// e29483e7). Same entity resolution as sccFgAttachTooltipText above.
+function sccFgAttachTalkChipHtml(a) {
+  var entity = null;
+  if (a.entity_id && a.attachment_type === 'creature') {
+    entity = (typeof CREATURES !== 'undefined' ? CREATURES : []).find(function(c) { return c.id === a.entity_id; });
+  } else if (a.entity_id && a.attachment_type === 'character') {
+    entity = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).find(function(c) { return c.id === a.entity_id; });
+  }
+  var t = sccTalkInfo(entity);
+  return t ? '<span class="scc-talk-chip">INT ' + t.int + '</span>' : '';
+}
 function sccFgAttachDisplayName(a) {
   return a.nickname ? (a.nickname + ' (' + a.name + ')') : a.name;
 }
@@ -23305,6 +23373,7 @@ function sccFgAttachmentsSectionHtml() {
             + '<span class="scc-fg-attach-pill-main"' + (auditLocked ? '' : ' onclick="sccFgOpenAttachForm(\'' + pc.id + '\',\'' + a.id + '\')"') + (tipText ? ' data-tip="' + sccEsc(tipText) + '"' : '') + '>'
               + sccFgAttachPillThumbHtml(a)
               + '<span>' + sccEsc(sccFgAttachDisplayName(a)) + '</span>'
+              + sccFgAttachTalkChipHtml(a)
               + '<span class="scc-fg-attach-pill-mode">' + (a.mode === 'permanent' ? 'Permanent' : 'Situational') + '</span>'
             + '</span>'
             + effectBadge
@@ -25513,8 +25582,60 @@ function sccNpcReadAloudHtml(readAloud) {
   }
   return html;
 }
+// Talk level for Speak with Animals (requests e29483e7, 2026-12-21, Session 4
+// debrief item 5). Kael and Hana can both talk to animals; the DM needs to
+// know at a glance how much a given animal can actually say. Reads the
+// creature's own INT (creatures.int, or world_characters.int for named
+// companions) plus a one-line talk_note, and maps INT to one plain band,
+// following the 2024 Speak with Animals wording ("knowledge and awareness
+// are limited by its Intelligence"). A named companion with no INT of its
+// own falls back to its linked species row. People (humanoids) never show it.
+var SCC_TALK_BANDS = [
+  { max: 1,  label: 'Feelings only',  hint: 'Moods and sensations. No facts.' },
+  { max: 3,  label: 'Simple',         hint: 'Short phrases about here and today: food, danger, who passed by.' },
+  { max: 5,  label: 'Chatty',         hint: 'Opinions. Remembers faces and the last few days. Follows a simple ask.' },
+  { max: 9,  label: 'Conversational', hint: 'Real back-and-forth. Gives reasons, bargains, remembers weeks.' },
+  { max: 999, label: 'Person-smart',  hint: 'Talks like a person. Can plan, bargain, lie and keep secrets.' }
+];
+function sccTalkInfo(entity) {
+  if (!entity) return null;
+  if (entity.tier === 'humanoid' || /^humanoid/i.test(entity.creature_type || '')) return null;
+  var isCreatureRow = entity.hasOwnProperty('creature_type') || entity.hasOwnProperty('habitat');
+  var score = (entity.int != null && entity.int !== '') ? Number(entity.int) : null;
+  var note = entity.talk_note || '';
+  if (!isCreatureRow) {
+    var cat = String(entity.category || '');
+    var isCompanionish = /creature|companion/i.test(cat) || (entity.tags || []).indexOf('companion') !== -1;
+    if (!isCompanionish) return null;
+    if (score == null && Array.isArray(entity.associated)) {
+      var link = entity.associated.find(function(a) { return a && (a.collection === 'creatures' || a.type === 'creature'); });
+      var species = link && (typeof CREATURES !== 'undefined' ? CREATURES : []).find(function(c) { return c.id === link.id; });
+      if (species && species.int != null) {
+        score = Number(species.int);
+        if (!note) note = species.talk_note || '';
+      }
+    }
+  }
+  if (score == null || isNaN(score)) return null;
+  var band = SCC_TALK_BANDS.find(function(b) { return score <= b.max; });
+  return { int: score, label: band.label, hint: band.hint, note: note };
+}
+function sccTalkCalloutHtml(entity) {
+  var t = sccTalkInfo(entity);
+  if (!t) return '';
+  return '<div class="scc-talk-callout">'
+    + '<div class="scc-talk-head">'
+      + '<span class="scc-talk-title">&#128062; Talking to It</span>'
+      + '<span class="scc-talk-int">INT ' + t.int + '</span>'
+      + '<span class="scc-talk-band">' + sccEsc(t.label) + '</span>'
+    + '</div>'
+    + (t.note ? '<div class="scc-talk-note">' + sccEsc(t.note) + '</div>' : '')
+    + '<div class="scc-talk-hint">' + sccEsc(t.hint) + '</div>'
+  + '</div>';
+}
 function sccBuildNpcCardBodyHtml(c) {
   var body = '';
+  body += sccTalkCalloutHtml(c);
   if (c.read_aloud) {
     body += '<div class="scc-npc2-section scc-npc2-quote">'
       + '<span class="scc-npc2-quote-mark">“</span>'
@@ -30872,6 +30993,7 @@ function sccOpenLookup(type, id) {
             + '</div>' : '')
         + '</div>'
       + '</div>'
+      + sccTalkCalloutHtml(cr)
       + (cr.read_aloud?'<div class="scc-ra-block"><div class="scc-ra-label">📖 Read Aloud</div><div class="scc-ra-text">'+sccEsc(cr.read_aloud)+'</div></div>':'')
       + '<div class="scc-stat-block">'
       + '<div class="scc-stat-block-header"><div class="scc-stat-block-name">'+sccEsc(cr.name)+'</div><div class="scc-stat-block-type">'+sccEsc((cr.size||'')+' '+(cr.creature_type||'')+(cr.creature_alignment?', '+cr.creature_alignment:''))+'</div></div>'
