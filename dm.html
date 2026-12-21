@@ -8499,14 +8499,21 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-live-popup-pane { display: none; }
 .scc-live-popup-pane.active { display: block; }
 /* Wanderkeep Pay pane (Session 4 feedback 13.3) */
+.scc-live-popup-modal.wk-open { width: 640px; }
 .scc-wkpay-rules { font-family: var(--font-body); font-size: 0.85rem; color: var(--dm-text-muted); margin: 0 0 0.75rem; line-height: 1.45; }
 .scc-wkpay-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.65rem; }
 .scc-wkpay-field > span { font-family: var(--font-body); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dm-text-muted); }
-.scc-wkpay-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
-.scc-wkpay-tier { padding: 0.45rem 0.3rem; border-radius: var(--dm-radius-sm); border: 1px solid var(--scc-border-mid); background: var(--dm-surface); color: var(--dm-text); font-family: var(--font-body); font-size: 0.8rem; cursor: pointer; text-align: center; line-height: 1.25; }
-.scc-wkpay-tier small { display: block; color: var(--dm-text-muted); font-size: 0.7rem; }
-.scc-wkpay-tier--on { border-color: var(--dm-gold); color: var(--dm-gold); }
-.scc-wkpay-tier--on small { color: var(--dm-gold); }
+.scc-wkpay-where { display: grid; grid-template-columns: 1fr 6.5rem; gap: 0.5rem; }
+.scc-wkpay-wealth-note { margin: -0.4rem 0 0.6rem; }
+.scc-wkpay-table { width: 100%; border-collapse: collapse; font-family: var(--font-body); font-size: 0.82rem; }
+.scc-wkpay-table th { text-align: left; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dm-text-muted); padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--scc-border); }
+.scc-wkpay-table td { padding: 0.4rem; border-bottom: 1px solid var(--scc-border); color: var(--dm-text); vertical-align: top; line-height: 1.35; }
+.scc-wkpay-table td:nth-child(2), .scc-wkpay-table td:nth-child(3) { white-space: nowrap; }
+.scc-wkpay-row { cursor: pointer; }
+.scc-wkpay-row:hover td { background: var(--dm-gold-dim); }
+.scc-wkpay-row--on td { background: var(--dm-gold-dim); }
+.scc-wkpay-row--on td:first-child { box-shadow: inset 3px 0 0 var(--dm-gold); }
+.scc-wkpay-here { color: var(--dm-gold) !important; font-weight: 700; }
 .scc-wkpay-proof { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-body); font-size: 0.9rem; color: var(--dm-text); margin: 0.2rem 0 0.75rem; cursor: pointer; }
 .scc-wkpay-proof input { width: 18px; height: 18px; accent-color: var(--dm-gold); }
 .scc-wkpay-actions { display: flex; align-items: center; gap: 0.6rem; }
@@ -10091,6 +10098,9 @@ button.qd-person:hover { border-color: var(--blue-100); }
   cursor: pointer; transition: background 0.1s;
 }
 .scc-fg-beat-row:first-of-type { border-top: none; }
+.scc-fg-beat-moment { font-family: var(--font-body); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dm-gold); border: 1px solid var(--gold-border); border-radius: 999px; padding: 0.05rem 0.45rem; white-space: nowrap; }
+.scc-fg-beats-more > summary { cursor: pointer; font-family: var(--font-body); font-size: 0.75rem; color: var(--dm-text-muted); padding: 0.35rem 0.75rem; border-top: 1px solid var(--scc-border); }
+.scc-fg-beats-more > summary:hover { color: var(--dm-gold); }
 .scc-fg-beat-row:hover { background: rgba(255,255,255,0.02); }
 .scc-fg-beat-num {
   width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
@@ -11532,6 +11542,17 @@ button.qd-person:hover { border-color: var(--blue-100); }
 }
 .scc-shop-add-toggle:hover { text-decoration: underline; }
 .scc-shop-add-row { margin-top: 0.4rem; }
+/* Town card: one-click list of the town's shops (requests 5fb4cfb6). */
+.scc-town-shops-hint { font-family: var(--font-body); font-size: 0.76rem; color: var(--dm-text-muted); margin-bottom: 0.4rem; }
+.scc-town-shops-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.scc-struct-link { font-weight: 700; color: var(--dm-gold); text-decoration: none; cursor: pointer; }
+.scc-struct-link:hover { text-decoration: underline; }
+.scc-struct-shop-tag {
+  display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem;
+  border: 1px solid var(--scc-border); border-radius: 6px;
+  font-family: var(--font-body); font-size: 0.62rem; font-weight: 700;
+  color: var(--dm-text-muted); text-transform: uppercase; letter-spacing: 0.06em;
+}
 
 .scc-lookup-loading {
   color: var(--dm-text-muted);
@@ -19075,6 +19096,7 @@ function sccLiveOpenPopup(key) {
   if (pane) pane.classList.add('active');
   if (title) title.textContent = SCC_LIVE_SIDEBAR_SECTIONS[key] || '';
   modal.classList.toggle('cp-open', key === 'calendar');
+  modal.classList.toggle('wk-open', key === 'wkpay');
   if (key === 'calendar' && typeof sccCalOpenPanel === 'function') sccCalOpenPanel();
   modal.classList.add('open');
   backdrop.classList.add('open');
@@ -19101,7 +19123,66 @@ var SCC_WKPAY_TIERS = [
   { id: 'dangerous', name: 'Dangerous', gp: 40 },
   { id: 'deadly',    name: 'Deadly',    gp: 100 }
 ];
-var SCC_WKPAY_STATE = { player: null, keeper: '', deed: '', tier: 'risky', gp: 15, proof: false, busy: false };
+// 2026-12-21: pay = base rate for the tier x the location's wealth %
+// (cities/pois.wealth_pct, else regions.wealth_pct, else 100). Base rates
+// come from the wanderkeep_pay_rates table (the Keepers' reference table);
+// SCC_WKPAY_TIERS above is only the fallback if that fetch fails.
+var SCC_WKPAY_STATE = { player: null, keeper: '', deed: '', tier: 'risky', gp: 15, proof: false, busy: false, loc: null, gpEdited: false };
+var SCC_WKPAY_RATES = null;
+function sccWkPayRates() {
+  return (SCC_WKPAY_RATES && SCC_WKPAY_RATES.length ? SCC_WKPAY_RATES : SCC_WKPAY_TIERS.map(function(t) { return { id: t.id, tier: t.name, base_gp: t.gp }; }));
+}
+function sccWkPayLocations() {
+  var out = [];
+  (window.CITIES || []).forEach(function(c) { out.push({ col: 'cities', id: c.id, name: c.name, row: c }); });
+  (window.POIS || []).forEach(function(c) { out.push({ col: 'pois', id: c.id, name: c.name, row: c }); });
+  return out.sort(function(a, b) { return String(a.name).localeCompare(String(b.name)); });
+}
+function sccWkPayLocRow() {
+  var l = SCC_WKPAY_STATE.loc;
+  if (!l) return null;
+  return sccWkPayLocations().find(function(x) { return x.col === l.col && x.id === l.id; }) || null;
+}
+// { pct, from } -- from = 'place' | 'region' | 'default'
+function sccWkPayWealth() {
+  var lr = sccWkPayLocRow();
+  if (lr && lr.row.wealth_pct) return { pct: lr.row.wealth_pct, from: 'place' };
+  var reg = lr ? (window.REGIONS || []).find(function(r) { return r.id === lr.row.region; }) : null;
+  if (reg && reg.wealth_pct) return { pct: reg.wealth_pct, from: 'region' };
+  return { pct: 100, from: 'default' };
+}
+function sccWkPayScaled(base) {
+  return Math.max(0, Math.round(base * sccWkPayWealth().pct / 100));
+}
+function sccWkPayRecalc() {
+  var st = SCC_WKPAY_STATE;
+  if (st.gpEdited) return;
+  var r = sccWkPayRates().find(function(x) { return x.id === st.tier; });
+  if (r) st.gp = sccWkPayScaled(r.base_gp);
+}
+function sccWkPaySetLoc(val) {
+  var parts = String(val || '').split('|');
+  SCC_WKPAY_STATE.loc = parts[1] ? { col: parts[0], id: parts[1] } : null;
+  SCC_WKPAY_STATE.gpEdited = false;
+  sccWkPayRecalc();
+  sccWkPayRender();
+}
+// Saves the wealth % onto the place itself (cities/pois.wealth_pct).
+function sccWkPaySetWealth(raw) {
+  var lr = sccWkPayLocRow();
+  if (!lr) { showDMToast('Pick a place first', 'error'); return; }
+  var v = parseInt(raw, 10);
+  if (!(v >= 1 && v <= 500)) { showDMToast('Wealth must be 1 to 500%', 'error'); sccWkPayRender(); return; }
+  if (v === lr.row.wealth_pct) return;
+  sccPatch(lr.col, '?id=eq.' + encodeURIComponent(lr.id), { wealth_pct: v }).then(function(r) {
+    if (!r.ok) { showDMToast('Could not save wealth', 'error'); return; }
+    lr.row.wealth_pct = v;
+    SCC_WKPAY_STATE.gpEdited = false;
+    sccWkPayRecalc();
+    showDMToast(lr.name + ' wealth set to ' + v + '%', 'success');
+    sccWkPayRender();
+  }).catch(function() { showDMToast('Could not save wealth', 'error'); });
+}
 var SCC_WKPAY_PAID = []; // [{ noteId, charId, cp, text }] paid from this page, for Undo
 function sccWkPayDefaultPlayer() {
   var hit = SCC_PLAYERS.find(function(p) { return /wanderkeep/i.test(JSON.stringify(p)); });
@@ -19114,6 +19195,20 @@ function sccWkPayOpen(keeper, deed) {
   sccLiveOpenPopup('wkpay');
   sccWkPayRender();
   sccWkPayLoadLog();
+  // Fresh rates, party location and regions each time the pane opens.
+  Promise.all([
+    sccFetch('wanderkeep_pay_rates', '&order=sort_order').catch(function() { return null; }),
+    st.loc ? Promise.resolve(null) : sccFetch('party_location').catch(function() { return null; }),
+    window.REGIONS ? Promise.resolve(null) : sccFetch('regions').catch(function() { return null; })
+  ]).then(function(res) {
+    if (Array.isArray(res[0]) && res[0].length) SCC_WKPAY_RATES = res[0];
+    var party = Array.isArray(res[1]) ? res[1][0] : null;
+    if (party && !st.loc) st.loc = { col: party.location_collection, id: party.location_id };
+    if (Array.isArray(res[2]) && res[2].length) window.REGIONS = res[2];
+    st.gpEdited = false;
+    sccWkPayRecalc();
+    sccWkPayRender();
+  });
 }
 function sccWkPayOpenFromBlock(btn) {
   sccWkPayOpen(btn.getAttribute('data-keeper') || '', btn.getAttribute('data-deed') || '');
@@ -19132,12 +19227,9 @@ function sccWkPayRender() {
     + '<label class="scc-wkpay-field"><span>Keeper</span><input class="scc-input" list="scc-wkpay-keepers" value="' + sccEsc(st.keeper) + '" placeholder="e.g. Pressa Vorn" oninput="SCC_WKPAY_STATE.keeper=this.value">'
       + '<datalist id="scc-wkpay-keepers">' + keepers.map(function(c) { return '<option value="' + sccEsc(c.name) + '">'; }).join('') + '</datalist></label>'
     + '<label class="scc-wkpay-field"><span>Good deed</span><input class="scc-input" value="' + sccEsc(st.deed) + '" placeholder="e.g. Stopped the night riders at the bridge" oninput="SCC_WKPAY_STATE.deed=this.value"></label>'
-    + '<div class="scc-wkpay-field"><span>How risky was it</span><div class="scc-wkpay-tiers">'
-      + SCC_WKPAY_TIERS.map(function(t) {
-          return '<button type="button" class="scc-wkpay-tier' + (t.id === st.tier ? ' scc-wkpay-tier--on' : '') + '" onclick="sccWkPaySetTier(\'' + t.id + '\')">' + t.name + '<small>' + t.gp + ' gp</small></button>';
-        }).join('')
-    + '</div></div>'
-    + '<label class="scc-wkpay-field"><span>Pay (gp)</span><input type="number" min="0" class="scc-input" id="scc-wkpay-gp" value="' + st.gp + '" oninput="SCC_WKPAY_STATE.gp=Math.max(0, parseInt(this.value, 10) || 0); sccWkPaySyncBtn()"></label>'
+    + sccWkPayWhereHtml()
+    + '<div class="scc-wkpay-field"><span>Keeper\'s reference table: how risky was it?</span>' + sccWkPayTableHtml() + '</div>'
+    + '<label class="scc-wkpay-field"><span>Pay (gp)</span><input type="number" min="0" class="scc-input" id="scc-wkpay-gp" value="' + st.gp + '" oninput="SCC_WKPAY_STATE.gp=Math.max(0, parseInt(this.value, 10) || 0); SCC_WKPAY_STATE.gpEdited=true; sccWkPaySyncBtn()"></label>'
     + '<label class="scc-wkpay-proof"><input type="checkbox"' + (st.proof ? ' checked' : '') + ' onchange="SCC_WKPAY_STATE.proof=this.checked; sccWkPaySyncBtn()"> Proof shown (no proof, no pay)</label>'
     + '<div class="scc-wkpay-actions"><button type="button" class="scc-btn-primary" id="scc-wkpay-btn"' + (canPay ? '' : ' disabled') + ' onclick="sccWkPayPay()">Pay</button>'
       + '<span class="scc-wkpay-hint" id="scc-wkpay-hint">' + sccWkPayHint() + '</span></div>'
@@ -19159,11 +19251,34 @@ function sccWkPaySyncBtn() {
   if (hint) hint.textContent = sccWkPayHint();
 }
 function sccWkPaySetTier(id) {
-  var t = SCC_WKPAY_TIERS.find(function(x) { return x.id === id; });
-  if (!t) return;
+  if (!sccWkPayRates().some(function(x) { return x.id === id; })) return;
   SCC_WKPAY_STATE.tier = id;
-  SCC_WKPAY_STATE.gp = t.gp;
+  SCC_WKPAY_STATE.gpEdited = false;
+  sccWkPayRecalc();
   sccWkPayRender();
+}
+function sccWkPayWhereHtml() {
+  var st = SCC_WKPAY_STATE, lr = sccWkPayLocRow(), w = sccWkPayWealth();
+  var cur = st.loc ? st.loc.col + '|' + st.loc.id : '';
+  var note = w.from === 'place' ? '' : (w.from === 'region' ? 'From the region; type a % to set this place.' : 'Not set yet (100%). Type a % to set it.');
+  return '<div class="scc-wkpay-where">'
+    + '<label class="scc-wkpay-field"><span>Where</span><select class="scc-input" onchange="sccWkPaySetLoc(this.value)">'
+      + '<option value="">Pick a place</option>'
+      + sccWkPayLocations().map(function(l) { var v = l.col + '|' + l.id; return '<option value="' + sccEsc(v) + '"' + (v === cur ? ' selected' : '') + '>' + sccEsc(l.name) + '</option>'; }).join('')
+    + '</select></label>'
+    + '<label class="scc-wkpay-field scc-wkpay-wealth"><span>Wealth %</span><input type="number" min="1" max="500" class="scc-input" value="' + w.pct + '"' + (lr ? '' : ' disabled') + ' onchange="sccWkPaySetWealth(this.value)"></label>'
+    + '</div>'
+    + (note && lr ? '<p class="scc-wkpay-hint scc-wkpay-wealth-note">' + note + '</p>' : '');
+}
+function sccWkPayTableHtml() {
+  var st = SCC_WKPAY_STATE, w = sccWkPayWealth();
+  return '<table class="scc-wkpay-table"><thead><tr><th>Risk</th><th>Base</th><th>Here (' + w.pct + '%)</th><th>For example</th></tr></thead><tbody>'
+    + sccWkPayRates().map(function(r) {
+        return '<tr class="scc-wkpay-row' + (r.id === st.tier ? ' scc-wkpay-row--on' : '') + '" onclick="sccWkPaySetTier(\'' + sccEsc(r.id) + '\')" title="' + sccEsc(r.description || '') + '">'
+          + '<td><strong>' + sccEsc(r.tier) + '</strong></td><td>' + r.base_gp + ' gp</td><td class="scc-wkpay-here">' + sccWkPayScaled(r.base_gp) + ' gp</td><td>' + sccEsc(r.examples || r.description || '') + '</td></tr>';
+      }).join('')
+    + '</tbody></table>'
+    + '<p class="scc-wkpay-hint">No proof, no pay. Click a row to use it.</p>';
 }
 function sccWkPayPay() {
   var st = SCC_WKPAY_STATE;
@@ -19174,12 +19289,13 @@ function sccWkPayPay() {
   var gp = st.gp;
   if (!(gp > 0)) { showDMToast('Enter an amount', 'error'); return; }
   var num = SCC_SESSION ? SCC_SESSION.session_number : null;
-  var tier = SCC_WKPAY_TIERS.find(function(x) { return x.id === st.tier; });
+  var rate = sccWkPayRates().find(function(x) { return x.id === st.tier; });
+  var lr = sccWkPayLocRow(), wealth = sccWkPayWealth();
   st.busy = true; sccWkPaySyncBtn();
   sccAdjustGold(player.id, gp * 100).then(function(g) {
     if (!g.ok) throw new Error('gold');
     var title = 'Wanderkeep Pay \u2014 ' + (player.name || player.id) + ' +' + gp + ' gp';
-    var content = 'Keeper: ' + (st.keeper || 'not named') + '\nDeed: ' + (st.deed || 'not noted') + '\nRisk: ' + (tier ? tier.name : st.tier) + '\nProof shown: yes';
+    var content = 'Keeper: ' + (st.keeper || 'not named') + '\nDeed: ' + (st.deed || 'not noted') + '\nRisk: ' + (rate ? rate.tier + ' (base ' + rate.base_gp + ' gp)' : st.tier) + '\nWhere: ' + (lr ? lr.name : 'not set') + ' (wealth ' + wealth.pct + '%)\nProof shown: yes';
     var log = num ? fetch(SCC_URL + '/rest/v1/session_note_entries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON, 'Prefer': 'return=representation' },
@@ -19188,7 +19304,7 @@ function sccWkPayPay() {
     return log.then(function(rows) {
       var row = Array.isArray(rows) ? rows[0] : null;
       SCC_WKPAY_PAID.unshift({ noteId: row ? row.id : null, charId: player.id, cp: gp * 100, text: title.replace('Wanderkeep Pay \u2014 ', '') + (st.deed ? ': ' + st.deed : '') });
-      st.busy = false; st.proof = false; st.deed = '';
+      st.busy = false; st.proof = false; st.deed = ''; st.gpEdited = false; sccWkPayRecalc();
       showDMToast('Paid ' + (player.name || 'them') + ' ' + gp + ' gp \u2713' + (row ? '' : ' (note not saved)'), row ? 'success' : 'error');
       sccWkPayRender();
       sccWkPayLoadLog();
@@ -20501,8 +20617,17 @@ function sccFgRenderSpokenDialogue(b) {
 // getElementById, see sccFgToggleBeat below), while data-quest-id stays
 // shared across all of a quest's instances so they can all be found and
 // refreshed together after a click on any one of them.
-function sccFgOneQuestBeatsHtml(q, instanceKey) {
+// opts (Session 4 feedback, 2026-12-21): { beat, moment } from the block.
+// beat = the beat order this tracker sits at; moment = 'start' | 'end'.
+// With a beat set, only that beat's row shows (tagged "Starts here" /
+// "Ends here"); the quest's other beats sit behind a "Show all beats"
+// toggle so trackers never read as a wall of rows mid-scene.
+function sccFgOneQuestBeatsHtml(q, instanceKey, opts) {
+  opts = opts || {};
+  var focus = parseInt(opts.beat, 10) || null;
+  var moment = opts.moment === 'start' || opts.moment === 'end' ? opts.moment : '';
   var beats = q.beats || [];
+  if (focus && !beats.some(function(bt) { return bt.order === focus; })) focus = null;
   var prog = (typeof SCC_PROGRESS !== 'undefined' && SCC_PROGRESS[q.id]) || {};
   var auditLocked = !!SCC_VIEWING_HISTORY;
   var rows = beats.map(function(bt) {
@@ -20514,18 +20639,42 @@ function sccFgOneQuestBeatsHtml(q, instanceKey) {
         + '<span class="scc-fg-beat-num">' + bt.order + '</span>'
         + '<span class="scc-fg-beat-title">' + sccEsc(bt.title || 'Beat ' + bt.order) + '</span>'
         + (bt.xp ? '<span class="scc-fg-beat-xp">+' + bt.xp + ' XP</span>' : '')
+        + (focus && bt.order === focus && moment ? '<span class="scc-fg-beat-moment">' + (moment === 'start' ? 'Starts here' : 'Ends here') + '</span>' : '')
         + '<span class="scc-fg-beat-status scc-fg-beat-status--' + st + '">' + statusLabelText + '</span>'
       + '</div>';
-  }).join('');
-  return '<div class="scc-fg-quest-beats scc-fg-quest-beats-instance" id="scc-fg-quest-beats-' + sccEsc(q.id) + '-' + sccEsc(String(instanceKey)) + '" data-quest-id="' + sccEsc(q.id) + '">'
+  });
+  var body;
+  if (focus) {
+    var fi = beats.findIndex(function(bt) { return bt.order === focus; });
+    var others = rows.filter(function(r, i) { return i !== fi; }).join('');
+    body = rows[fi] + (others
+      ? '<details class="scc-fg-beats-more"' + (opts.open ? ' open' : '') + ' ontoggle="this.closest(\'.scc-fg-quest-beats-instance\').dataset.open=this.open?\'1\':\'\'"><summary>Show all beats</summary>' + others + '</details>'
+      : '');
+  } else {
+    body = rows.join('');
+  }
+  return '<div class="scc-fg-quest-beats scc-fg-quest-beats-instance" id="scc-fg-quest-beats-' + sccEsc(q.id) + '-' + sccEsc(String(instanceKey)) + '" data-quest-id="' + sccEsc(q.id) + '"'
+      + ' data-beat="' + (focus || '') + '" data-moment="' + moment + '" data-open="' + (opts.open ? '1' : '') + '">'
     + '<div class="scc-fg-quest-beats-header"><span class="scc-fg-quest-beats-header-icon">&#128276;</span><span class="scc-fg-link" onclick="sccOpenLookup(\'quest\',\'' + sccEsc(q.id) + '\')">' + sccEsc(q.name) + '</span></div>'
-    + rows
+    + body
   + '</div>';
 }
 
 function sccFgRenderQuestBeatsBlock(b, idx) {
   var selected = (typeof SCC_SELECTED !== 'undefined' && SCC_SELECTED.quest) || [];
   var quests = typeof QUESTS !== 'undefined' ? QUESTS : [];
+  // Session 4 feedback (2026-12-21): a tracker shows ONLY its own quest
+  // (b.quest_id). Every authored block already carried quest_id, but this
+  // renderer ignored it and stacked every session quest at each tracker.
+  // The all-quests list below is only a fallback for a block with no
+  // quest_id (none exist today; the content rule requires one).
+  if (b.quest_id) {
+    var oneQ = quests.find(function(x) { return x.id === b.quest_id; });
+    var one = oneQ
+      ? sccFgOneQuestBeatsHtml(oneQ, idx + (b.beat ? '-b' + b.beat : ''), { beat: b.beat, moment: b.moment })
+      : '<p style="font-style:italic;color:var(--dm-text-muted);">Quest "' + sccEsc(b.quest_id) + '" not found.</p>';
+    return (b.html ? sccFgLinkify(b.html) : '') + one;
+  }
   var widgets = selected.map(function(sel) {
     var q = quests.find(function(x) { return x.id === sel.id; });
     return q ? sccFgOneQuestBeatsHtml(q, idx) : '';
@@ -20555,7 +20704,7 @@ function sccFgToggleBeat(questId, beatOrder) {
   var instances = document.querySelectorAll('.scc-fg-quest-beats-instance[data-quest-id="' + CSS.escape(questId) + '"]');
   Array.prototype.forEach.call(instances, function(el) {
     var instanceKey = el.id.indexOf(idPrefix) === 0 ? el.id.slice(idPrefix.length) : el.id;
-    el.outerHTML = sccFgOneQuestBeatsHtml(q, instanceKey);
+    el.outerHTML = sccFgOneQuestBeatsHtml(q, instanceKey, { beat: el.dataset.beat, moment: el.dataset.moment, open: el.dataset.open === '1' });
   });
 }
 
@@ -26053,6 +26202,37 @@ function sccBuildNpcCardBodyHtml(c) {
 // is NOT relied on here -- a shared function has to work correctly
 // regardless of caller, so type detection always uses the same real
 // array-membership check sccOpenLookup's city branch already established.
+// Town shops (2026-12-21, requests 5fb4cfb6): every structure entry that
+// links to a POI with stock in vendor_stock is a shop. Listed at the top of
+// a town's card so the DM can open any shop's Buy/Sell in one click instead
+// of hunting for the POI by name.
+function sccTownShopIds(loc) {
+  var seen = {}, ids = [];
+  (loc.structures || []).forEach(function(cat) {
+    (cat.entries || []).forEach(function(e) {
+      if (!e.entry_id || seen[e.entry_id]) return;
+      if (e.entry_type && e.entry_type !== 'poi') return;
+      if (!sccVendorStockFor('pois', e.entry_id).length) return;
+      seen[e.entry_id] = true;
+      ids.push(e.entry_id);
+    });
+  });
+  return ids;
+}
+function sccTownShopsHtml(loc) {
+  var ids = sccTownShopIds(loc);
+  if (!ids.length) return '';
+  var pois = typeof POIS !== 'undefined' ? POIS : [];
+  var btns = ids.map(function(id) {
+    var p = pois.find(function(x) { return x.id === id; });
+    return '<button type="button" class="scc-gold-btn-sm scc-town-shop-btn" onclick="event.stopPropagation();sccOpenLookup(\'city\',\'' + escQ(id) + '\')">' + sccEsc(p ? p.name : id) + '</button>';
+  }).join('');
+  return '<div class="scc-ql-section scc-town-shops">'
+    + '<div class="scc-ql-section-label">Shops here (' + ids.length + ')</div>'
+    + '<div class="scc-town-shops-hint">Open a shop to buy or sell with a player.</div>'
+    + '<div class="scc-town-shops-list">' + btns + '</div>'
+  + '</div>';
+}
 function sccLocationTypeInfo(loc) {
   var isNationEntry = (typeof NATIONS !== 'undefined' ? NATIONS : []).some(function(n){ return n.id === loc.id; });
   var isPoiEntry     = (typeof POIS    !== 'undefined' ? POIS    : []).some(function(p){ return p.id === loc.id; });
@@ -26103,6 +26283,8 @@ function sccBuildLocationCardBodyHtml(loc) {
   // card to make a sale.
   if (info.isPoiEntry) {
     body += sccVendorShopSectionHtml('pois', loc.id);
+  } else {
+    body += sccTownShopsHtml(loc);
   }
   if (loc.read_aloud) {
     body += '<div class="scc-npc2-section scc-npc2-quote">'
@@ -26197,8 +26379,10 @@ function sccBuildLocationCardBodyHtml(loc) {
       body += '<div style="margin-bottom:0.5rem;"><div style="font-family:var(--font-body);font-size:0.72rem;font-weight:700;color:var(--dm-text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.2rem;">' + sccEsc(cat.category) + '</div>';
       (cat.entries || []).forEach(function(e) {
         body += '<div style="padding:0.2rem 0;border-bottom:1px solid var(--scc-border);font-family:var(--font-body);font-size:0.8rem;">'
-          + '<span style="font-weight:700;color:var(--dm-text);">' + sccEsc(e.name) + '</span>'
-          + (e.entry_id ? ' <span style="font-size:0.68rem;color:var(--dm-gold);">&#128279;</span>' : '')
+          + (e.entry_id
+            ? '<a href="#" class="scc-struct-link" onclick="event.preventDefault();event.stopPropagation();sccOpenLookup(\'city\',\'' + escQ(e.entry_id) + '\')">' + sccEsc(e.name) + '</a>'
+              + (sccVendorStockFor('pois', e.entry_id).length ? ' <span class="scc-struct-shop-tag">Shop</span>' : '')
+            : '<span style="font-weight:700;color:var(--dm-text);">' + sccEsc(e.name) + '</span>')
           + (e.description ? '<div style="color:var(--dm-text-muted);font-size:0.76rem;line-height:1.4;margin-top:0.1rem;">' + sccEsc(e.description) + '</div>' : '')
         + '</div>';
       });

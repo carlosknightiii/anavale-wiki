@@ -2071,154 +2071,405 @@ function renderNationMagazine(nation, el) {
     + '</div>';
 }
 
-function renderCity(id, el) {
-  var cities  = typeof CITIES  !== 'undefined' ? CITIES  : [];
+// ══ PLACE PAGES (cities, towns, villages and points of interest) ═════════════
+// One template for every location page (DM, 2026-12-21). Each section shows
+// only when the row has data for it, so a sparse village and a fully built
+// town share the same layout. Data (all optional, cities and pois alike):
+//   population, population_data.breakdown  -> Population (donut + race cards)
+//   structures [{category, entries}]       -> In Town / What's Here
+//   extra_data.known_for [str]             -> infobox "Most known for"
+//   extra_data.place_meta {name: {group, tags, where}}
+//   extra_data.notable_characters [{id, group, tier, role} | {note, group, title, text}]
+//   extra_data.tile_images {group: url}
+// See docs/decision-log-general.md 2026-12-21 and the build spec doc.
+
+var PL_GROUPS = [
+  { key: 'shop',   label: 'Shop & Services',    icon: '<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>' },
+  { key: 'eat',    label: 'Eat & Drink',        icon: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/>' },
+  { key: 'sleep',  label: 'Places to Sleep',    icon: '<path d="M3 19V7M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="12" r="2"/>' },
+  { key: 'travel', label: 'Getting Around',     icon: '<path d="M12 3v18"/><path d="M5 6h11l3 2.5L16 11H5z"/><path d="M19 14H9l-3 2.5L9 19h10z"/>' },
+  { key: 'auth',   label: 'Authorities & Law',  icon: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>' },
+  { key: 'org',    label: 'Organizations',      icon: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/>' },
+  { key: 'sights', label: 'Sights & Landmarks', icon: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>' }
+];
+var PL_ICON_SEARCH = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>';
+var PL_ICON_PIN = '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>';
+var PL_TILE_DEFAULT = {
+  eat: 'assets/images/town-tiles/eat.jpg', sleep: 'assets/images/town-tiles/sleep.jpg',
+  travel: 'assets/images/town-tiles/travel.jpg', auth: 'assets/images/town-tiles/auth.jpg'
+};
+var PL_PEOPLE_GROUPS = [
+  ['leadership', 'Leadership'], ['law', 'Law'], ['officials', 'Officials'], ['organizations', 'Organizations'],
+  ['business', 'Business'], ['faith', 'Faith'], ['memory', 'In Memory']
+];
+var PL_TIERS = { 1: 'Town Leader', 2: 'Law Enforcement Leader', 3: 'Most Influential' };
+
+function plSvg(paths, cls) {
+  return '<svg class="' + (cls || 'plc-ico') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+}
+function plGroupLabel(key) {
+  for (var i = 0; i < PL_GROUPS.length; i++) if (PL_GROUPS[i].key === key) return PL_GROUPS[i].label;
+  return '';
+}
+// Category name -> group, for structures with no place_meta override.
+function plGroupForCategory(cat) {
+  var c = String(cat || '').toLowerCase();
+  if (/resident|housing|homes/.test(c)) return 'residential';
+  if (/lodg|sleep|\binns?\b/.test(c)) return 'sleep';
+  if (/food|drink|tavern|\beat/.test(c)) return 'eat';
+  if (/trade|commerce|shop|market|craft|service/.test(c)) return 'shop';
+  if (/infra|transport|travel|crossing|dock|harbou?r|port|road|stable/.test(c)) return 'travel';
+  if (/official|institution|govern|law|civic|military|guard|watch/.test(c)) return 'auth';
+  if (/wanderkeep|guild|organi|research|order/.test(c)) return 'org';
+  return 'sights';
+}
+function plGroupForPoiType(t) {
+  t = String(t || '').toLowerCase();
+  if (t === 'shop' || t === 'market') return 'shop';
+  if (t === 'waystation') return 'sleep';
+  if (t === 'government') return 'auth';
+  if (/route|pass/.test(t)) return 'travel';
+  if (/research/.test(t)) return 'org';
+  return 'sights';
+}
+function plCollection(entryType) {
+  var t = String(entryType || '').toLowerCase();
+  if (t === 'poi' || t === 'pois') return { list: typeof POIS !== 'undefined' ? POIS : [], hash: 'poi/' };
+  if (t === 'character' || t === 'world_characters') return { list: typeof CHARACTERS !== 'undefined' ? CHARACTERS : [], hash: 'character/' };
+  if (t === 'organization' || t === 'organizations' || t === 'org') return { list: typeof ORGANIZATIONS !== 'undefined' ? ORGANIZATIONS : [], hash: 'org/' };
+  if (t === 'city' || t === 'cities') return { list: typeof CITIES !== 'undefined' ? CITIES : [], hash: 'city/' };
+  return null;
+}
+function plSortKey(name) { return String(name || '').replace(/^the\s+/i, '').toLowerCase(); }
+
+// ── Population ─────────────────────────────────────────────────────────────
+function plStatBoxes(popText) {
+  var parts = String(popText || '').split(/\s*[\u00b7\u2022|]\s*/).filter(Boolean);
+  if (!parts.length) return '';
+  return '<div class="plc-stats">' + parts.map(function(p) {
+    var m = p.match(/^([~\u2248]?\s*\d[\d,.]*(?:\s*(?:\u2013|-|to)\s*\d[\d,.]*)?\+?)\s+(.+)$/);
+    return '<div class="plc-stat"><div class="plc-stat-num">' + esc(m ? m[1].trim() : p) + '</div>'
+      + (m ? '<div class="plc-stat-label">' + esc(m[2]) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+function plPopulationHtml(row) {
+  var pd = row.population_data || {};
+  var bd = (pd.breakdown || []).filter(function(b) { return b && (b.percent || b.count_est); });
+  var stats = plStatBoxes(row.population);
+  if (!bd.length) return stats;
+  var species = typeof SPECIES !== 'undefined' ? SPECIES : [];
+  var R = 15.9155, acc = 0, slices = '';
+  bd.forEach(function(b, i) {
+    var pct = Math.max(0, Math.min(100, Number(b.percent) || 0));
+    slices += '<circle class="plc-slice plc-c' + ((i % 6) + 1) + '" cx="21" cy="21" r="' + R + '" pathLength="100" stroke-dasharray="' + pct + ' ' + (100 - pct) + '" stroke-dashoffset="' + (25 - acc) + '"></circle>';
+    acc += pct;
+  });
+  var donut = '<div class="plc-donut"><svg viewBox="0 0 42 42" role="img" aria-label="Population by people">'
+    + '<circle class="plc-slice-track" cx="21" cy="21" r="' + R + '"></circle>' + slices + '</svg>'
+    + (pd.permanent ? '<div class="plc-donut-mid"><b>' + Number(pd.permanent).toLocaleString('en-US') + '</b><span>residents</span></div>' : '')
+    + '</div>';
+  var cards = bd.map(function(b, i) {
+    var sp = mzFind(species, b.species_id);
+    var spVis = sp && getVisibility(sp) !== 'hidden';
+    var c = 'plc-c' + ((i % 6) + 1);
+    var portraits, trad, name;
+    if (spVis) {
+      portraits = '<img class="plc-race-img" src="assets/images/species/sp-' + esc(sp.id) + '-nb.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+      trad = sp.phb_equivalent || '';
+      name = mzLink('species/' + sp.id, sp.name);
+    } else {
+      var named = species.filter(function(s) {
+        return s.id !== 'other' && getVisibility(s) !== 'hidden' && String(b.notes || '').indexOf(s.name) >= 0;
+      }).slice(0, 4);
+      portraits = named.length
+        ? '<div class="plc-race-mosaic">' + named.map(function(s) { return '<img src="assets/images/species/sp-' + esc(s.id) + '-nb.png" alt="" loading="lazy">'; }).join('') + '</div>'
+        : '<div class="plc-race-img plc-race-img--blank"></div>';
+      trad = 'Mixed';
+      name = esc(titleCase(b.species_id || 'Other'));
+    }
+    return '<div class="plc-race ' + c + '">' + portraits
+      + '<div class="plc-race-body">'
+        + (trad ? '<div class="plc-race-trad">' + esc(trad) + '</div>' : '')
+        + '<div class="plc-race-name">' + name + '</div>'
+        + '<div class="plc-race-nums"><span class="plc-race-pct">' + (Number(b.percent) || 0) + '%</span>'
+          + (b.count_est ? '<span class="plc-race-count">~' + Number(b.count_est).toLocaleString('en-US') + '</span>' : '') + '</div>'
+        + (b.notes ? '<div class="plc-race-note">' + esc(b.notes) + '</div>' : '')
+      + '</div></div>';
+  }).join('');
+  return '<div class="plc-pop">' + donut + stats + '</div><div class="plc-races">' + cards + '</div>';
+}
+
+// ── In Town ────────────────────────────────────────────────────────────────
+function plPlaceEntries(row, kind) {
+  var meta = (row.extra_data && row.extra_data.place_meta) || {};
+  var out = [];
+  function add(e, group) {
+    var m = meta[e.name] || (e.entry_id && meta[e.entry_id]) || {};
+    var col = e.entry_id ? plCollection(e.entry_type || 'poi') : null;
+    var target = col ? mzFind(col.list, e.entry_id) : null;
+    if (target && getVisibility(target) === 'hidden') return;
+    out.push({
+      name: e.name, desc: e.description || '', landmark: !!e.landmark,
+      group: m.group || group, tags: m.tags || [], where: m.where || '',
+      hash: target ? col.hash + target.id : '', img: target && target.image ? target.image : ''
+    });
+  }
+  if (row.structures && row.structures.length) {
+    row.structures.forEach(function(cat) {
+      var g = plGroupForCategory(cat.category);
+      (cat.entries || []).forEach(function(e) { if (e && e.name) add(e, g); });
+    });
+  } else if (kind === 'city') {
+    // No structures yet: landmarks plus visible sites in the same nation that name this town.
+    (row.landmarks || []).forEach(function(lm) {
+      if (lm && lm.name) add({ name: lm.name, description: lm.description, entry_id: lm.entry_id, entry_type: lm.entry_type, landmark: true }, 'sights');
+    });
+    var seen = {};
+    out.forEach(function(e) { seen[e.hash] = 1; });
+    (typeof POIS !== 'undefined' ? POIS : []).forEach(function(p) {
+      if (getVisibility(p) === 'hidden' || p.nation !== row.nation || seen['poi/' + p.id]) return;
+      if (String((p.description || '') + ' ' + (p.summary || '') + ' ' + p.name).indexOf(row.name) < 0) return;
+      add({ name: p.name, description: p.summary || '', entry_id: p.id, entry_type: 'poi' }, plGroupForPoiType(p.type || p.poi_type));
+    });
+  }
+  return out;
+}
+function plInTownHtml(row, kind) {
+  var all = plPlaceEntries(row, kind);
+  var res = all.filter(function(e) { return e.group === 'residential'; });
+  var list = all.filter(function(e) { return e.group !== 'residential'; });
+  if (!list.length) return '';
+  var tiles = (row.extra_data && row.extra_data.tile_images) || {};
+  var tileHtml = PL_GROUPS.map(function(g) {
+    var items = list.filter(function(e) { return e.group === g.key; });
+    if (!items.length) return '';
+    var img = tiles[g.key] || PL_TILE_DEFAULT[g.key] || '';
+    if (!img) { for (var i = 0; i < items.length; i++) if (items[i].img) { img = items[i].img; break; } }
+    if (!img) img = row.image || '';
+    return '<button type="button" class="plc-tile plc-tile--' + g.key + '" data-group="' + g.key + '" aria-pressed="false">'
+      + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '')
+      + '<span class="plc-tile-scrim"></span>'
+      + '<span class="plc-tile-icon">' + plSvg(g.icon) + '</span>'
+      + '<span class="plc-tile-text"><span class="plc-tile-count">' + items.length + '</span><span class="plc-tile-label">' + esc(g.label) + '</span></span>'
+      + '</button>';
+  }).join('');
+  var cards = list.map(function(e) {
+    var search = (e.name + ' ' + e.desc + ' ' + e.tags.join(' ') + ' ' + e.where + ' ' + plGroupLabel(e.group)).toLowerCase();
+    return '<div class="plc-card" data-group="' + e.group + '" data-name="' + esc(plSortKey(e.name)) + '" data-landmark="' + (e.landmark ? 1 : 0) + '" data-search="' + esc(search) + '">'
+      + '<div class="plc-card-head"><span class="plc-card-ico">' + plSvg((PL_GROUPS.filter(function(g) { return g.key === e.group; })[0] || PL_GROUPS[6]).icon) + '</span>'
+        + '<div class="plc-card-name">' + (e.hash ? mzLink(e.hash, e.name) : esc(e.name)) + '</div>'
+        + (e.landmark ? '<span class="plc-badge">Landmark</span>' : '') + '</div>'
+      + (e.where ? '<div class="plc-card-where">' + plSvg(PL_ICON_PIN, 'plc-ico plc-ico--sm') + esc(e.where) + '</div>' : '')
+      + (e.desc ? '<div class="plc-card-desc">' + esc(e.desc) + '</div>' : '')
+      + '<div class="plc-chips"><span class="plc-chip plc-chip--group">' + esc(plGroupLabel(e.group)) + '</span>'
+        + e.tags.map(function(t) { return '<span class="plc-chip">' + esc(t) + '</span>'; }).join('') + '</div>'
+      + '</div>';
+  }).join('');
+  return '<div class="plc-list" data-pl="places">'
+    + '<div class="plc-tiles">' + tileHtml + '</div>'
+    + '<div class="plc-toolbar">'
+      + '<label class="plc-search">' + plSvg(PL_ICON_SEARCH) + '<input type="search" placeholder="Search places, shops, services" aria-label="Search places"></label>'
+      + '<label class="plc-sort"><span>Sort by</span><select aria-label="Sort places">'
+        + '<option value="az">A to Z</option><option value="za">Z to A</option><option value="landmark">Landmarks first</option></select></label>'
+    + '</div>'
+    + '<div class="plc-filter-note" hidden></div>'
+    + '<div class="plc-cards">' + cards + '</div>'
+    + '<p class="plc-empty" hidden>Nothing matches that search.</p>'
+    + (res.length ? '<div class="plc-also"><b>Also in town:</b> ' + res.map(function(e) { return esc(e.name); }).join(', ') + '.</div>' : '')
+    + '</div>';
+}
+
+// ── Notable Characters ─────────────────────────────────────────────────────
+function plNotableHtml(row, collection) {
+  var chars = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
+  var spec = (row.extra_data && row.extra_data.notable_characters) || null;
+  var items = [];
+  if (spec && spec.length) {
+    spec.forEach(function(s) {
+      if (!s) return;
+      if (s.note) { items.push({ note: true, group: s.group || '', title: s.title || '', text: s.text || '' }); return; }
+      var c = mzFind(chars, s.id);
+      if (!c || getVisibility(c) === 'hidden') return;
+      items.push({ c: c, group: s.group || '', tier: s.tier || 0, role: s.role || '', badge: s.badge || '' });
+    });
+  } else {
+    getAssociatedCharacters(collection, row.id).forEach(function(c) { items.push({ c: c, group: '', tier: 0 }); });
+  }
+  if (!items.length) return '';
+  var groupLabel = {};
+  PL_PEOPLE_GROUPS.forEach(function(g) { groupLabel[g[0]] = g[1]; });
+  var counts = {};
+  items.forEach(function(it) { if (it.group) counts[it.group] = (counts[it.group] || 0) + 1; });
+  var chips = PL_PEOPLE_GROUPS.filter(function(g) { return counts[g[0]]; });
+  var chipHtml = chips.length > 1
+    ? '<div class="plc-filter-chips" role="group" aria-label="Filter characters">'
+      + '<button type="button" class="plc-fchip is-on" data-group="">All <span>' + items.length + '</span></button>'
+      + chips.map(function(g) { return '<button type="button" class="plc-fchip" data-group="' + g[0] + '">' + esc(g[1]) + ' <span>' + counts[g[0]] + '</span></button>'; }).join('')
+      + '</div>' : '';
+  var cards = items.map(function(it, i) {
+    var gl = groupLabel[it.group] || '';
+    if (it.note) {
+      return '<div class="plc-person plc-person--note" data-group="' + esc(it.group) + '" data-order="' + i + '" data-name="' + esc(plSortKey(it.title)) + '" data-role="' + esc(gl.toLowerCase()) + '" data-search="' + esc((it.title + ' ' + it.text + ' ' + gl).toLowerCase()) + '">'
+        + '<div class="plc-person-img plc-person-img--note">' + plSvg(PL_GROUPS[6].icon) + '</div>'
+        + '<div class="plc-person-body">' + (gl ? '<div class="plc-person-group">' + esc(gl) + '</div>' : '')
+          + '<div class="plc-person-name">' + esc(it.title) + '</div>'
+          + '<div class="plc-person-desc">' + esc(it.text) + '</div></div></div>';
+    }
+    var c = it.c, vis = getVisibility(c);
+    var role = it.role || c.role || '';
+    var dead = String(c.status || '').toLowerCase() === 'deceased' || it.group === 'memory';
+    var tierLabel = it.badge || PL_TIERS[it.tier] || '';
+    return '<div class="plc-person' + (it.tier ? ' plc-tier plc-tier--' + it.tier : '') + (dead ? ' plc-person--memory' : '') + '" data-group="' + esc(it.group) + '" data-order="' + i + '" data-name="' + esc(plSortKey(c.name)) + '" data-role="' + esc((gl + ' ' + role).toLowerCase()) + '" data-search="' + esc((c.name + ' ' + role + ' ' + gl).toLowerCase()) + '">'
+      + (tierLabel ? '<span class="plc-tier-badge">' + esc(tierLabel) + '</span>' : '')
+      + (c.image ? '<img class="plc-person-img" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<div class="plc-person-img plc-person-img--blank">' + esc(String(c.name || '?').charAt(0)) + '</div>')
+      + '<div class="plc-person-body">'
+        + (gl ? '<div class="plc-person-group">' + esc(gl) + '</div>' : '')
+        + '<div class="plc-person-name">' + mzLink('character/' + c.id, c.name) + '</div>'
+        + (role ? '<div class="plc-person-role">' + esc(role) + '</div>' : '')
+        + (c.summary ? '<div class="plc-person-desc">' + esc(nxFirstSentence(c.summary)) + '.</div>' : '')
+        + (vis === 'teaser' ? '<div class="entry-teaser-hint">&#10022; Not yet fully discovered</div>' : '')
+      + '</div></div>';
+  }).join('');
+  return '<div class="plc-list" data-pl="people">'
+    + '<div class="plc-toolbar">'
+      + '<label class="plc-search">' + plSvg(PL_ICON_SEARCH) + '<input type="search" placeholder="Search characters" aria-label="Search characters"></label>'
+      + '<label class="plc-sort"><span>Sort by</span><select aria-label="Sort characters">'
+        + '<option value="order">Power &amp; influence</option><option value="az">Name A to Z</option><option value="role">Role</option></select></label>'
+    + '</div>'
+    + chipHtml
+    + '<div class="plc-people">' + cards + '</div>'
+    + '<p class="plc-empty" hidden>Nobody matches that search.</p>'
+    + '</div>';
+}
+
+// Search, sort and filter for both lists. Runs in the browser only.
+function plWire(root) {
+  Array.prototype.forEach.call(root.querySelectorAll('.plc-list'), function(list) {
+    var isPlaces = list.getAttribute('data-pl') === 'places';
+    var box = list.querySelector(isPlaces ? '.plc-cards' : '.plc-people');
+    var input = list.querySelector('.plc-search input');
+    var select = list.querySelector('.plc-sort select');
+    var empty = list.querySelector('.plc-empty');
+    var note = list.querySelector('.plc-filter-note');
+    var group = '';
+    function apply() {
+      var q = (input.value || '').trim().toLowerCase();
+      var items = Array.prototype.slice.call(box.children);
+      var mode = select.value;
+      items.sort(function(a, b) {
+        var an = a.getAttribute('data-name'), bn = b.getAttribute('data-name');
+        if (mode === 'za') return bn.localeCompare(an);
+        if (mode === 'landmark') return (b.getAttribute('data-landmark') - a.getAttribute('data-landmark')) || an.localeCompare(bn);
+        if (mode === 'order') return a.getAttribute('data-order') - b.getAttribute('data-order');
+        if (mode === 'role') return a.getAttribute('data-role').localeCompare(b.getAttribute('data-role')) || an.localeCompare(bn);
+        return an.localeCompare(bn);
+      });
+      var shown = 0;
+      items.forEach(function(it) {
+        box.appendChild(it);
+        var ok = (!group || it.getAttribute('data-group') === group) && (!q || it.getAttribute('data-search').indexOf(q) >= 0);
+        it.hidden = !ok;
+        if (ok) shown++;
+      });
+      empty.hidden = shown > 0;
+      if (note) {
+        note.hidden = !group;
+        if (group) note.innerHTML = 'Showing ' + esc(plGroupLabel(group)) + ' <button type="button" class="plc-clear">Show all</button>';
+      }
+    }
+    input.addEventListener('input', apply);
+    select.addEventListener('change', apply);
+    list.addEventListener('click', function(ev) {
+      var t = ev.target.closest('.plc-tile, .plc-fchip, .plc-clear');
+      if (!t || !list.contains(t)) return;
+      if (t.classList.contains('plc-clear')) group = '';
+      else if (t.classList.contains('plc-tile')) group = group === t.getAttribute('data-group') ? '' : t.getAttribute('data-group');
+      else group = t.getAttribute('data-group') || '';
+      Array.prototype.forEach.call(list.querySelectorAll('.plc-tile'), function(x) {
+        var on = x.getAttribute('data-group') === group;
+        x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      Array.prototype.forEach.call(list.querySelectorAll('.plc-fchip'), function(x) {
+        x.classList.toggle('is-on', (x.getAttribute('data-group') || '') === group);
+      });
+      apply();
+    });
+    apply();
+  });
+}
+
+// ── Shared page ────────────────────────────────────────────────────────────
+function renderPlace(kind, id, el) {
+  var isCity = kind === 'city';
+  var list = isCity ? (typeof CITIES !== 'undefined' ? CITIES : []) : (typeof POIS !== 'undefined' ? POIS : []);
   var nations = typeof NATIONS !== 'undefined' ? NATIONS : [];
-  var city = mzFind(cities, id);
-  if (!city) { renderNotFound(el, 'city/' + id); return; }
-  var vis = getVisibility(city);
-  if (vis === 'hidden') { renderNotFound(el, 'city/' + id); return; }
-  var nation = mzFind(nations, city.nation);
+  var row = mzFind(list, id);
+  if (!row) { renderNotFound(el, kind + '/' + id); return; }
+  var vis = getVisibility(row);
+  if (vis === 'hidden') { renderNotFound(el, kind + '/' + id); return; }
+  var nation = mzFind(nations, row.nation);
   var nationVisible = nation && getVisibility(nation) !== 'hidden';
-  var crumbs = [
-    { label: titleCase(city.region), hash: 'region/' + city.region },
-    { label: nation ? nation.name : titleCase(city.nation), hash: 'nation/' + city.nation },
-    { label: city.name, hash: 'city/' + id }
-  ];
+  var typeLabel = isCity ? titleCase(row.type || 'Settlement') : titleCase(row.type || row.poi_type || 'Site');
+
+  var crumbs = [{ label: titleCase(row.region || ''), hash: 'region/' + row.region }];
+  if (nation && (isCity || nationVisible)) crumbs.push({ label: nation.name, hash: 'nation/' + nation.id });
+  else if (isCity && row.nation) crumbs.push({ label: titleCase(row.nation), hash: 'nation/' + row.nation });
+  crumbs.push({ label: row.name, hash: kind + '/' + id });
+
   var base = {
     crumbs: crumbs,
-    accent: mzPlaceAccent(city.nation, city.region),
-    hero: { img: city.image, caption: city.name },
-    eyebrow: titleCase(city.region) + ' · ' + titleCase(city.type || 'Settlement'),
-    title: city.name,
-    epithet: nation ? 'A ' + String(city.type || 'settlement').toLowerCase() + ' of ' + nation.name : ''
+    accent: mzPlaceAccent(row.nation, row.region),
+    hero: { img: row.image, caption: row.name },
+    eyebrow: titleCase(row.region || '') + ' · ' + (isCity ? typeLabel : 'Point of Interest'),
+    title: row.name,
+    epithet: isCity
+      ? (nation ? 'A ' + String(row.type || 'settlement').toLowerCase() + ' of ' + nation.name : '')
+      : typeLabel + (nation ? ' in the lands of ' + nation.name : '')
   };
-
   if (vis === 'teaser') {
-    base.lede = mzText(city.summary);
-    base.after = teaserFooter('settlement');
+    base.lede = mzText(row.summary);
+    base.after = teaserFooter(isCity ? 'settlement' : 'location');
     renderMagazine(el, base);
     return;
   }
 
-  var split = mzSplit(city.description || city.summary || '');
-  var sections = [];
-  sections.push(['About', split.rest + mzPullsHtml(city, 0)]);
-  if (city.strategic_importance) sections.push(['Strategic Importance', mzText(city.strategic_importance)]);
+  var split = mzSplit(row.description || row.summary || '');
+  var sections = [['About', split.rest + mzPullsHtml(row, 0)]];
+  if (row.strategic_importance) sections.push(['Strategic Importance', mzText(row.strategic_importance)]);
+  if (!isCity) sections.push(['The Gigglegloom Here', mzText(row.gigglegloom_notes)]);
+  sections.push(['Population', plPopulationHtml(row)]);
+  sections.push([isCity ? 'In Town' : 'What\u2019s Here', plInTownHtml(row, kind)]);
+  sections.push(['Notable Characters', plNotableHtml(row, isCity ? 'cities' : 'pois')]);
 
-  if (city.population_data) {
-    var pd = city.population_data, popHtml = '';
-    if (city.population) popHtml += '<p>' + esc(city.population) + '</p>';
-    if (pd.breakdown && pd.breakdown.length) {
-      popHtml += '<div class="city-pop-breakdown">';
-      pd.breakdown.forEach(function(b) {
-        var barW = Math.min(b.percent || 0, 100);
-        popHtml += '<div class="city-pop-row">'
-          + '<div class="city-pop-species">' + esc(b.species_id || '') + '</div>'
-          + '<div class="city-pop-bar-wrap"><div class="city-pop-bar" style="width:' + barW + '%"></div></div>'
-          + '<div class="city-pop-pct">' + (b.percent || 0) + '%'
-            + (b.count_est ? ' <span class="city-pop-est">(~' + b.count_est + ')</span>' : '')
-          + '</div>'
-          + (b.notes ? '<div class="city-pop-note">' + esc(b.notes) + '</div>' : '')
-        + '</div>';
-      });
-      popHtml += '</div>';
-    }
-    sections.push(['Population', popHtml]);
-  }
-
-  if (city.structures && city.structures.length) {
-    var sHtml = '';
-    city.structures.forEach(function(cat) {
-      sHtml += '<div class="city-struct-cat"><div class="city-struct-cat-title">' + esc(cat.category) + '</div><div class="city-struct-entries">';
-      (cat.entries || []).forEach(function(e) {
-        sHtml += '<div class="city-struct-entry"><div class="city-struct-entry-name">' + esc(e.name)
-          + (e.entry_id ? ' <span class="city-struct-linked">&#128279;</span>' : '') + '</div>'
-          + (e.description ? '<div class="city-struct-entry-desc">' + esc(e.description) + '</div>' : '') + '</div>';
-      });
-      sHtml += '</div></div>';
-    });
-    sections.push(['Structures', sHtml]);
-  }
-
-  if (city.landmarks && city.landmarks.length) {
-    sections.push(['Landmarks', '<ul class="nx-customs">' + city.landmarks.map(function(lm) {
-      return '<li><b>' + esc(lm.name) + '.</b> ' + esc(lm.description || '') + '</li>';
-    }).join('') + '</ul>']);
-  }
-
-  // Visible sites in the same nation that name this town
-  var pois = typeof POIS !== 'undefined' ? POIS : [];
-  var places = pois.filter(function(p) {
-    return getVisibility(p) !== 'hidden' && p.nation === city.nation
-      && String((p.description || '') + ' ' + (p.summary || '') + ' ' + p.name).indexOf(city.name) >= 0;
-  });
-  if (places.length) sections.push(['Places in ' + city.name, mzPlacesHtml(places, 'poi')]);
+  var sigil = nation && window.NationExtra ? NationExtra.sigilUrl(nation.id) : null;
+  var nationHtml = nation
+    ? '<div class="plc-ib-nation">' + (sigil ? '<img src="' + esc(sigil) + '" alt="" aria-hidden="true">' : '')
+      + '<span>' + (nationVisible ? mzLink('nation/' + nation.id, nation.name) : esc(nation.name)) + '</span></div>'
+    : esc(titleCase(row.nation || ''));
+  var known = (row.extra_data && Array.isArray(row.extra_data.known_for)) ? row.extra_data.known_for.filter(Boolean) : [];
+  var popShort = String(row.population || '').split(/\s*[\u00b7\u2022|]\s*/)[0];
 
   base.lede = split.lede;
   base.sections = sections;
-  base.after = renderAssociatedCharacters(getAssociatedCharacters('cities', id));
   base.infobox = {
-    name: city.name, sub: titleCase(city.type || ''),
+    name: row.name, sub: typeLabel,
     rows: [
-      ['Type', esc(titleCase(city.type || ''))],
-      ['Nation', nation ? (nationVisible ? mzLink('nation/' + nation.id, nation.name) : esc(nation.name)) : esc(titleCase(city.nation || ''))],
-      ['Region', mzLink('region/' + city.region, titleCase(city.region))],
-      ['Population', esc(city.population || '')],
-      ['Color health', colorHealthGauge(city.color_health, true)],
-      ['Formery', city.formery_present ? 'Office present' : '']
+      ['Type', esc(typeLabel)],
+      ['Nation', nationHtml],
+      ['Region', row.region ? mzLink('region/' + row.region, titleCase(row.region)) : ''],
+      ['Population', esc(popShort)],
+      ['Color health', colorHealthGauge(row.color_health, true)],
+      ['Most known for', known.length ? '<ul class="plc-known">' + known.map(function(k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ul>' : '']
     ],
     extra: id === 'gobblewump-crossing'
       ? '<a class="nx-ib-action" href="maps/gobblewump-crossing.html" target="_blank" rel="noopener">&#128506; View Town Map</a>' : ''
   };
   renderMagazine(el, base);
+  plWire(el);
 }
 
-function renderPOI(id, el) {
-  var pois = typeof POIS !== 'undefined' ? POIS : [];
-  var nations = typeof NATIONS !== 'undefined' ? NATIONS : [];
-  var poi = mzFind(pois, id);
-  if (!poi) { renderNotFound(el, 'poi/' + id); return; }
-  var vis = getVisibility(poi);
-  if (vis === 'hidden') { renderNotFound(el, 'poi/' + id); return; }
-  var nation = mzFind(nations, poi.nation);
-  var nationVisible = nation && getVisibility(nation) !== 'hidden';
-  var typeLabel = titleCase(poi.type || poi.poi_type || 'Site');
-  var crumbs = [{ label: titleCase(poi.region || ''), hash: 'region/' + poi.region }];
-  if (nationVisible) crumbs.push({ label: nation.name, hash: 'nation/' + nation.id });
-  crumbs.push({ label: poi.name, hash: 'poi/' + id });
-  var base = {
-    crumbs: crumbs,
-    accent: mzPlaceAccent(poi.nation, poi.region),
-    hero: { img: poi.image, caption: poi.name },
-    eyebrow: titleCase(poi.region || '') + ' · Point of Interest',
-    title: poi.name,
-    epithet: typeLabel + (nation ? ' in the lands of ' + nation.name : '')
-  };
-  if (vis === 'teaser') {
-    base.lede = mzText(poi.summary);
-    base.after = teaserFooter('location');
-    renderMagazine(el, base);
-    return;
-  }
-  var split = mzSplit(poi.description || poi.summary || '');
-  base.lede = split.lede;
-  base.sections = [
-    ['About', split.rest + mzPullsHtml(poi, 0)],
-    ['The Gigglegloom Here', mzText(poi.gigglegloom_notes)]
-  ];
-  base.after = renderAssociatedCharacters(getAssociatedCharacters('pois', id));
-  base.infobox = {
-    name: poi.name, sub: typeLabel,
-    rows: [
-      ['Type', esc(typeLabel)],
-      ['Nation', nation ? (nationVisible ? mzLink('nation/' + nation.id, nation.name) : esc(nation.name)) : ''],
-      ['Region', poi.region ? mzLink('region/' + poi.region, titleCase(poi.region)) : ''],
-      ['Color health', colorHealthGauge(poi.color_health, true)]
-    ]
-  };
-  renderMagazine(el, base);
-}
+function renderCity(id, el) { renderPlace('city', id, el); }
+function renderPOI(id, el) { renderPlace('poi', id, el); }
 
 function renderCharacter(id, el) {
   var chars = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];

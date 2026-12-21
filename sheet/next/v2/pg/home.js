@@ -6,6 +6,34 @@
   function avatar(url,name,sz){return url?'<img src="'+esc(url)+'" alt="'+esc(name)+'" style="width: 100%; height: 100%; object-fit: cover; display: block">':'<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#1e2a4a;color:#fff;font-weight:700;font-size:'+Math.round(sz*.4)+'px">'+esc(String(name).charAt(0).toUpperCase())+'</span>'}
   function die(n){return '<svg width="32" height="32" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3l17 15-17 23L5 18z" fill="#e8a33a" stroke="#7c3f0a" stroke-width="2"/><path d="M5 18l17 6 17-6M22 24v17" stroke="#7c3f0a" stroke-width="1.6" fill="none"/><text x="22" y="20" text-anchor="middle" font-family="Roboto" font-weight="700" font-size="10" fill="#3b1d04">'+n+'</text></svg>'}
   function featMax(f,lv){var m=f.max_at_level||{},best=0;Object.keys(m).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)best=m[k]});return best}
+  // ---- Your Quests: built live from quests.status, quests.personal_pc and quest_progress ----
+  // Shown: active or completed quests, plus any quest the party has already played a beat of
+  // (a beat in progress or done), so a quest the DM forgot to flip to active still appears.
+  // Hidden: untouched available/blocked quests, and another player's personal quest.
+  // State colours follow the quest colour rule: in progress gold, on hold red, done green.
+  // No step counts or beat names on the card (DM call 2026-12-21).
+  var QST={active:{t:'In progress',c:'#f0b429'},hold:{t:'On hold',c:'#f87171'},done:{t:'Done',c:'#4ade80'}};
+  function questList(D){
+    var me=D.ch&&D.ch.id,prog={};
+    (D.questProg||[]).forEach(function(p){(prog[p.quest_id]=prog[p.quest_id]||{})[p.beat_order]=p});
+    return (D.questRows||[]).map(function(q){
+      if(q.personal_pc&&q.personal_pc!==me)return null;
+      var beats=(Array.isArray(q.beats)?q.beats:[]).slice().sort(function(a,b){return (a.order||0)-(b.order||0)}),pr=prog[q.id]||{};
+      var done=beats.filter(function(b){var p=pr[b.order];return p&&p.status==='completed'}),touched=Object.keys(pr).some(function(k){return pr[k].status==='completed'||pr[k].status==='in_progress'});
+      var st=q.status==='completed'?'done':q.status==='active'?'active':touched?(q.status==='blocked'?'hold':'active'):null;
+      if(!st)return null;
+      var last=done.length?done.reduce(function(a,b){var sa=(pr[a.order].completed_in_session||0),sb=(pr[b.order].completed_in_session||0);return sb>sa||(sb===sa&&b.order>a.order)?b:a}):null;
+      return {q:q,st:st,total:beats.length,done:st==='done'?beats.length:done.length,last:last&&last.title,mine:!!q.personal_pc};
+    }).filter(Boolean).sort(function(a,b){var r={active:0,hold:1,done:2};return r[a.st]-r[b.st]||(b.mine-a.mine)||(b.done/(b.total||1))-(a.done/(a.total||1))||String(a.q.name).localeCompare(b.q.name)});
+  }
+  function questCard(x){
+    var q=x.q,S=QST[x.st];
+    return '<div class="h6-q'+(x.st==='done'?' is-done':'')+'">'+(q.thumbnail?'<img src="'+esc(H.img(q.thumbnail))+'" alt="">':'<span class="h6-qph" aria-hidden="true">'+svg(C.I.scroll,34,2)+'</span>')
+      +'<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1"><div style="display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center"><b style="font-size: 17px">'+esc(q.name)+'</b>'
+      +'<span style="padding: 1px 9px; border-radius: 999px; border: 1px solid '+S.c+'; color: '+S.c+'; font-size: 11px; font-weight: 700; letter-spacing: .04em">'+S.t.toUpperCase()+'</span>'
+      +(x.mine?'<span style="padding: 1px 9px; border-radius: 999px; background: #28304a; color: #e8e8f0; font-size: 11px; font-weight: 700; letter-spacing: .04em">YOUR STORY</span>':'')+'</div>'
+      +'<span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+esc(q.short_description||'')+'</span></div></div>';
+  }
   // ---- rename a companion (players pick their own names) ----
   var PEN='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   var lastD=null,RN_MAX=40;
@@ -110,8 +138,10 @@
     var hero='<div class="h6-hero"><div class="pic"><img src="'+photo+'" alt="'+esc(M.name)+'"></div></div>';
     var compcard='<div class="h-card h6-compcard"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR COMPANIONS</span>'+(comps?'<div class="r6-rn-hint">'+PEN+'Tap a companion\'s name to give them a new name.</div><div class="h6-comps">'+comps+'</div>':'<div style="font-size:14px;color:'+MUT+'">No companions travelling with you yet.</div>')+'</div>';
     // quests
-    var qs=(D.quests||[]).map(function(q){return '<div class="h6-q">'+(q.thumbnail?'<img src="'+esc(H.img(q.thumbnail))+'" alt="">':'')+'<div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">'+esc(q.name)+'</b><span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+esc(q.short_description||'')+'</span></div></div>'}).join('');
-    var quests='<div class="h-card" style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: baseline; gap: 10px"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR QUESTS</span></div>'+(qs||'<div style="font-size:14px;color:'+MUT+'">Your DM will share your quests here as you uncover them.</div>')+'</div>';
+    var QL=questList(D),qOpen=QL.filter(function(q){return q.st!=='done'}),qDone=QL.filter(function(q){return q.st==='done'});
+    var qs=qOpen.map(questCard).join('')
+      +(qDone.length?'<div class="h6-qdone"><span class="r4-eyebrow" style="color: '+MUT+'">COMPLETED</span>'+qDone.map(questCard).join('')+'</div>':'');
+    var quests='<div class="h-card" style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: baseline; gap: 10px"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR QUESTS</span>'+(qOpen.length?'<span style="font-size: 12px; color: '+MUT+'">'+qOpen.length+' in progress</span>':'')+'</div>'+(qs||'<div style="font-size:14px;color:'+MUT+'">Your DM will share your quests here as you uncover them.</div>')+'</div>';
     var nItems=(D.inv||[]).reduce(function(a,r){return a+(r.quantity||1)},0);
     var pack='<a href="#inv" class="h6-pack" aria-label="Open your inventory"><img src="'+U('backpack')+'" alt=""><div class="lab"><b>Inventory</b><div style="margin-top: 2px; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 2px 8px #000">'+nItems+' item'+(nItems===1?'':'s')+'</div></div></a>';
     h+='<div class="h6-main" style="display: flex; gap: 28px; align-items: flex-start; margin-top: 10px"><div class="h6-left" style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px">'+hero+'<div class="h6-pack2">'+pack+'</div></div>'
