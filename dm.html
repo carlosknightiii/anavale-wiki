@@ -1606,6 +1606,11 @@ if (dmIsLocalHost(location.hostname)) {
               <button class="scc-btn-sm scc-btn-secondary" id="scc-live-timer-reset-btn" onclick="sccLiveResetTimer()" title="Stop and zero the timer">Reset</button>
             </div>
           </div>
+          <!-- Wanderkeep Pay (Session 4 feedback 13.3): pay a Wanderkeep
+               member for a reported good deed. Rendered by sccWkPayRender(). -->
+          <div class="scc-live-popup-pane" id="scc-live-popup-pane-wkpay">
+            <div id="scc-live-wkpay"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -3818,6 +3823,7 @@ if (dmIsLocalHost(location.hostname)) {
                   <button type="button" class="scc-live-sidebar-btn" onclick="sccLiveOpenPopup('safety')"><span class="scc-live-sidebar-btn-icon">🛡️</span><span>DM Safety Net</span></button>
                   <button type="button" class="scc-live-sidebar-btn" onclick="sccLiveOpenPopup('party')"><span class="scc-live-sidebar-btn-icon">❤️</span><span>Party HP</span></button>
                   <button type="button" class="scc-live-sidebar-btn" onclick="sccLiveOpenPopup('timer')"><span class="scc-live-sidebar-btn-icon">⏱️</span><span>Timer</span></button>
+                  <button type="button" class="scc-live-sidebar-btn" onclick="sccWkPayOpen()"><span class="scc-live-sidebar-btn-icon">&#129517;</span><span>Wanderkeep Pay</span></button>
                 </div>
               </div>
             </div><!-- /scc-live-sidebar -->
@@ -8492,6 +8498,30 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-live-popup-modal-body { overflow: visible; min-height: 0; padding-top: 0.35rem; }
 .scc-live-popup-pane { display: none; }
 .scc-live-popup-pane.active { display: block; }
+/* Wanderkeep Pay pane (Session 4 feedback 13.3) */
+.scc-wkpay-rules { font-family: var(--font-body); font-size: 0.85rem; color: var(--dm-text-muted); margin: 0 0 0.75rem; line-height: 1.45; }
+.scc-wkpay-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.65rem; }
+.scc-wkpay-field > span { font-family: var(--font-body); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dm-text-muted); }
+.scc-wkpay-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
+.scc-wkpay-tier { padding: 0.45rem 0.3rem; border-radius: var(--dm-radius-sm); border: 1px solid var(--scc-border-mid); background: var(--dm-surface); color: var(--dm-text); font-family: var(--font-body); font-size: 0.8rem; cursor: pointer; text-align: center; line-height: 1.25; }
+.scc-wkpay-tier small { display: block; color: var(--dm-text-muted); font-size: 0.7rem; }
+.scc-wkpay-tier--on { border-color: var(--dm-gold); color: var(--dm-gold); }
+.scc-wkpay-tier--on small { color: var(--dm-gold); }
+.scc-wkpay-proof { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-body); font-size: 0.9rem; color: var(--dm-text); margin: 0.2rem 0 0.75rem; cursor: pointer; }
+.scc-wkpay-proof input { width: 18px; height: 18px; accent-color: var(--dm-gold); }
+.scc-wkpay-actions { display: flex; align-items: center; gap: 0.6rem; }
+.scc-wkpay-actions .scc-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+.scc-wkpay-hint { font-family: var(--font-body); font-size: 0.78rem; color: var(--dm-text-muted); }
+.scc-wkpay-log { margin-top: 0.9rem; border-top: 1px solid var(--scc-border); padding-top: 0.6rem; }
+.scc-wkpay-log-title { font-family: var(--font-body); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dm-text-muted); margin-bottom: 0.35rem; }
+.scc-wkpay-log-row { display: flex; align-items: baseline; gap: 0.5rem; font-family: var(--font-body); font-size: 0.82rem; color: var(--dm-text); padding: 0.25rem 0; border-bottom: 1px solid var(--scc-border); }
+.scc-wkpay-log-row:last-child { border-bottom: none; }
+.scc-wkpay-log-row span { flex: 1; }
+.scc-wkpay-log-amt { color: var(--dm-gold); font-weight: 700; white-space: nowrap; }
+/* Field Guide wanderkeep_report block: one-click jump into the pane above. */
+.scc-fg-wkreport { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0.5rem 0 0.75rem; padding: 0.65rem 0.9rem; border-radius: var(--dm-radius-sm); background: var(--gold-dim); border: 1px solid var(--gold-border); }
+.scc-fg-wkreport-text { flex: 1; min-width: 12rem; font-family: var(--font-body); font-size: 0.95rem; color: var(--dm-text); }
+.scc-fg-wkreport-text strong { color: var(--gold); }
 /* ID selector so it wins over the shared .scc-lookup-backdrop class's own
    z-index:998 regardless of the two rules' source order -- paired with
    .scc-live-popup-modal's own 901 above, both one tier below the file's
@@ -9162,7 +9192,15 @@ button.qd-person:hover { border-color: var(--blue-100); }
   border-left: 3px solid var(--dm-only);
 }
 .scc-fg-box--magenta .scc-fg-box-corner-icon { color: var(--dm-only); }
-.scc-fg-box--magenta .scc-fg-box-label { color: var(--dm-only); font-size: 0.8rem; padding-right: 1.75rem; }
+.scc-fg-box--magenta .scc-fg-box-label { color: var(--dm-only); font-size: 0.95rem; padding-right: 1.75rem; }
+/* Session 4 feedback item 21 (2026-12-21): DM-only text was too small to read
+   at a glance mid-session. Every magenta (DM-only family) box, plus a
+   standalone DM-only aside paragraph anywhere, now reads at 16px instead of
+   the 0.82rem default. 16px, not the 18px read-aloud size, so read-aloud
+   text still stands out as the thing to say out loud. */
+.scc-fg-box--magenta p, .scc-fg-box--magenta li, .scc-fg-box--magenta td,
+.scc-fg-doc-inner .scc-fg-box p.scc-fg-aside { font-size: 16px !important; line-height: 1.5; }
+.scc-fg-box--magenta ul { font-size: 16px; }
 /* .scc-fg-box--yellow: Comedy Beats. Genuinely bright/saturated yellow, distinct
    from --gold (below, Loot & Shop) so the two don't read as the same hue. */
 .scc-fg-box--yellow { background: rgba(250,204,21,0.09); border-left: 3px solid rgba(250,204,21,0.45); }
@@ -18922,7 +18960,8 @@ var SCC_LIVE_SIDEBAR_SECTIONS = {
   dice:        'Die Roller',
   safety:      'DM Safety Net',
   party:       'Party HP',
-  timer:       'Timer'
+  timer:       'Timer',
+  wkpay:       'Wanderkeep Pay'
 };
 function sccLiveToggleSidebar(force) {
   var sidebar = document.getElementById('scc-live-sidebar');
@@ -19046,6 +19085,168 @@ function sccLiveClosePopup() {
   var backdrop = document.getElementById('scc-live-popup-backdrop');
   if (modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
   if (backdrop) backdrop.classList.remove('open');
+}
+
+// ── Wanderkeep Pay (Session 4 feedback 13.3, 2026-12-21) ──
+// A Wanderkeep member reports to a town's keeper and is paid for good deeds
+// they can prove: riskier deed, more pay; no proof, no payment. The pane
+// suggests an amount per risk tier (DM can change it), will not pay until
+// "Proof shown" is ticked, adds the gold through sccAdjustGold() (live total,
+// never a cached one), and logs a DM-only session note so the payment is on
+// record. Opened from the Live Session sidebar or a Field Guide
+// wanderkeep_report block (which prefills the keeper and deed).
+var SCC_WKPAY_TIERS = [
+  { id: 'routine',   name: 'Routine',   gp: 5 },
+  { id: 'risky',     name: 'Risky',     gp: 15 },
+  { id: 'dangerous', name: 'Dangerous', gp: 40 },
+  { id: 'deadly',    name: 'Deadly',    gp: 100 }
+];
+var SCC_WKPAY_STATE = { player: null, keeper: '', deed: '', tier: 'risky', gp: 15, proof: false, busy: false };
+var SCC_WKPAY_PAID = []; // [{ noteId, charId, cp, text }] paid from this page, for Undo
+function sccWkPayDefaultPlayer() {
+  var hit = SCC_PLAYERS.find(function(p) { return /wanderkeep/i.test(JSON.stringify(p)); });
+  return hit ? hit.id : (SCC_PLAYERS[0] ? SCC_PLAYERS[0].id : null);
+}
+function sccWkPayOpen(keeper, deed) {
+  var st = SCC_WKPAY_STATE;
+  if (!st.player || !SCC_PLAYERS.some(function(p) { return p.id === st.player; })) st.player = sccWkPayDefaultPlayer();
+  if (typeof keeper === 'string') { st.keeper = keeper; st.deed = deed || ''; st.proof = false; }
+  sccLiveOpenPopup('wkpay');
+  sccWkPayRender();
+  sccWkPayLoadLog();
+}
+function sccWkPayOpenFromBlock(btn) {
+  sccWkPayOpen(btn.getAttribute('data-keeper') || '', btn.getAttribute('data-deed') || '');
+}
+function sccWkPayRender() {
+  var el = document.getElementById('scc-live-wkpay');
+  if (!el) return;
+  var st = SCC_WKPAY_STATE;
+  if (!SCC_PLAYERS.length) { el.innerHTML = '<div class="scc-empty-state">No players loaded.</div>'; return; }
+  var keepers = (window.CHARACTERS || []).filter(function(c) { return /wanderkeep/i.test((c.affiliation || '') + ' ' + (c.role || '')); });
+  var canPay = st.proof && st.gp > 0 && !st.busy && !SCC_VIEWING_HISTORY;
+  el.innerHTML = '<p class="scc-wkpay-rules">Paid only for good deeds with proof. The riskier the deed, the more it pays.</p>'
+    + '<label class="scc-wkpay-field"><span>Who is reporting</span><select class="scc-input" onchange="SCC_WKPAY_STATE.player=this.value">'
+      + SCC_PLAYERS.map(function(p) { return '<option value="' + sccEsc(p.id) + '"' + (p.id === st.player ? ' selected' : '') + '>' + sccEsc(p.name || p.id) + '</option>'; }).join('')
+    + '</select></label>'
+    + '<label class="scc-wkpay-field"><span>Keeper</span><input class="scc-input" list="scc-wkpay-keepers" value="' + sccEsc(st.keeper) + '" placeholder="e.g. Pressa Vorn" oninput="SCC_WKPAY_STATE.keeper=this.value">'
+      + '<datalist id="scc-wkpay-keepers">' + keepers.map(function(c) { return '<option value="' + sccEsc(c.name) + '">'; }).join('') + '</datalist></label>'
+    + '<label class="scc-wkpay-field"><span>Good deed</span><input class="scc-input" value="' + sccEsc(st.deed) + '" placeholder="e.g. Stopped the night riders at the bridge" oninput="SCC_WKPAY_STATE.deed=this.value"></label>'
+    + '<div class="scc-wkpay-field"><span>How risky was it</span><div class="scc-wkpay-tiers">'
+      + SCC_WKPAY_TIERS.map(function(t) {
+          return '<button type="button" class="scc-wkpay-tier' + (t.id === st.tier ? ' scc-wkpay-tier--on' : '') + '" onclick="sccWkPaySetTier(\'' + t.id + '\')">' + t.name + '<small>' + t.gp + ' gp</small></button>';
+        }).join('')
+    + '</div></div>'
+    + '<label class="scc-wkpay-field"><span>Pay (gp)</span><input type="number" min="0" class="scc-input" id="scc-wkpay-gp" value="' + st.gp + '" oninput="SCC_WKPAY_STATE.gp=Math.max(0, parseInt(this.value, 10) || 0); sccWkPaySyncBtn()"></label>'
+    + '<label class="scc-wkpay-proof"><input type="checkbox"' + (st.proof ? ' checked' : '') + ' onchange="SCC_WKPAY_STATE.proof=this.checked; sccWkPaySyncBtn()"> Proof shown (no proof, no pay)</label>'
+    + '<div class="scc-wkpay-actions"><button type="button" class="scc-btn-primary" id="scc-wkpay-btn"' + (canPay ? '' : ' disabled') + ' onclick="sccWkPayPay()">Pay</button>'
+      + '<span class="scc-wkpay-hint" id="scc-wkpay-hint">' + sccWkPayHint() + '</span></div>'
+    + '<div class="scc-wkpay-log" id="scc-wkpay-log"></div>';
+  sccWkPayRenderLog();
+}
+function sccWkPayHint() {
+  var st = SCC_WKPAY_STATE;
+  if (SCC_VIEWING_HISTORY) return 'This session is locked for audit.';
+  if (!st.proof) return 'Tick "Proof shown" to pay.';
+  if (!(st.gp > 0)) return 'Enter an amount.';
+  return '';
+}
+function sccWkPaySyncBtn() {
+  var st = SCC_WKPAY_STATE;
+  var btn = document.getElementById('scc-wkpay-btn');
+  var hint = document.getElementById('scc-wkpay-hint');
+  if (btn) btn.disabled = !(st.proof && st.gp > 0 && !st.busy && !SCC_VIEWING_HISTORY);
+  if (hint) hint.textContent = sccWkPayHint();
+}
+function sccWkPaySetTier(id) {
+  var t = SCC_WKPAY_TIERS.find(function(x) { return x.id === id; });
+  if (!t) return;
+  SCC_WKPAY_STATE.tier = id;
+  SCC_WKPAY_STATE.gp = t.gp;
+  sccWkPayRender();
+}
+function sccWkPayPay() {
+  var st = SCC_WKPAY_STATE;
+  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit \u2014 can\'t pay here', 'error'); return; }
+  if (!st.proof) { showDMToast('No proof, no payment', 'error'); return; }
+  var player = SCC_PLAYERS.find(function(p) { return p.id === st.player; });
+  if (!player) { showDMToast('Pick who is reporting', 'error'); return; }
+  var gp = st.gp;
+  if (!(gp > 0)) { showDMToast('Enter an amount', 'error'); return; }
+  var num = SCC_SESSION ? SCC_SESSION.session_number : null;
+  var tier = SCC_WKPAY_TIERS.find(function(x) { return x.id === st.tier; });
+  st.busy = true; sccWkPaySyncBtn();
+  sccAdjustGold(player.id, gp * 100).then(function(g) {
+    if (!g.ok) throw new Error('gold');
+    var title = 'Wanderkeep Pay \u2014 ' + (player.name || player.id) + ' +' + gp + ' gp';
+    var content = 'Keeper: ' + (st.keeper || 'not named') + '\nDeed: ' + (st.deed || 'not noted') + '\nRisk: ' + (tier ? tier.name : st.tier) + '\nProof shown: yes';
+    var log = num ? fetch(SCC_URL + '/rest/v1/session_note_entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON, 'Prefer': 'return=representation' },
+      body: JSON.stringify({ session_number: num, category: 'dm-only', title: title, content: content })
+    }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }) : Promise.resolve(null);
+    return log.then(function(rows) {
+      var row = Array.isArray(rows) ? rows[0] : null;
+      SCC_WKPAY_PAID.unshift({ noteId: row ? row.id : null, charId: player.id, cp: gp * 100, text: title.replace('Wanderkeep Pay \u2014 ', '') + (st.deed ? ': ' + st.deed : '') });
+      st.busy = false; st.proof = false; st.deed = '';
+      showDMToast('Paid ' + (player.name || 'them') + ' ' + gp + ' gp \u2713' + (row ? '' : ' (note not saved)'), row ? 'success' : 'error');
+      sccWkPayRender();
+      sccWkPayLoadLog();
+      if (typeof sccLiveRenderParty === 'function') sccLiveRenderParty();
+    });
+  }).catch(function() {
+    st.busy = false; sccWkPaySyncBtn();
+    showDMToast('Payment failed \u2014 no gold was added', 'error');
+  });
+}
+// Undo a payment made from this page: takes the gold back and removes the note.
+function sccWkPayUndo(i) {
+  var p = SCC_WKPAY_PAID[i];
+  if (!p || p.undoing) return;
+  p.undoing = true;
+  sccAdjustGold(p.charId, -p.cp).then(function(g) {
+    if (!g.ok) { p.undoing = false; showDMToast('Undo failed', 'error'); return; }
+    var del = p.noteId ? fetch(SCC_URL + '/rest/v1/session_note_entries?id=eq.' + encodeURIComponent(p.noteId), { method: 'DELETE', headers: { 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON } }) : Promise.resolve();
+    return del.then(function() {
+      SCC_WKPAY_PAID.splice(i, 1);
+      showDMToast('Payment undone', 'success');
+      sccWkPayLoadLog();
+    });
+  });
+}
+var SCC_WKPAY_LOG = [];
+function sccWkPayLoadLog() {
+  var num = SCC_SESSION ? SCC_SESSION.session_number : null;
+  if (!num) { SCC_WKPAY_LOG = []; sccWkPayRenderLog(); return; }
+  sccFetch('session_note_entries', '&session_number=eq.' + num + '&title=like.' + encodeURIComponent('Wanderkeep Pay*') + '&order=created_at.desc').then(function(rows) {
+    SCC_WKPAY_LOG = Array.isArray(rows) ? rows : [];
+    sccWkPayRenderLog();
+  }).catch(function() {});
+}
+function sccWkPayRenderLog() {
+  var el = document.getElementById('scc-wkpay-log');
+  if (!el) return;
+  if (!SCC_WKPAY_LOG.length) { el.innerHTML = '<div class="scc-wkpay-log-title">Paid this session</div><div class="scc-wkpay-hint">Nothing yet.</div>'; return; }
+  el.innerHTML = '<div class="scc-wkpay-log-title">Paid this session</div>' + SCC_WKPAY_LOG.map(function(n) {
+    var m = String(n.title || '').match(/^Wanderkeep Pay \u2014 (.*) \+(\d+) gp$/);
+    var who = m ? m[1] : n.title, amt = m ? m[2] + ' gp' : '';
+    var deed = (String(n.content || '').match(/^Deed: (.*)$/m) || [])[1] || '';
+    var undoIdx = SCC_WKPAY_PAID.findIndex(function(p) { return p.noteId === n.id; });
+    return '<div class="scc-wkpay-log-row"><span>' + sccEsc(who) + (deed ? ': ' + sccEsc(deed) : '') + '</span><span class="scc-wkpay-log-amt">' + sccEsc(amt) + '</span>'
+      + (undoIdx >= 0 && !SCC_VIEWING_HISTORY ? '<button type="button" class="scc-btn-sm scc-btn-secondary" onclick="sccWkPayUndo(' + undoIdx + ')">Undo</button>' : '')
+      + '</div>';
+  }).join('');
+}
+// Field Guide block: { type:'box', category:'wanderkeep_report', keeper,
+// deed (optional), label (optional) }. A one-line prompt with a button that
+// opens Wanderkeep Pay with the keeper and deed filled in.
+function sccFgRenderWanderkeepReportBlock(b) {
+  var keeper = b.keeper || '';
+  return '<div class="scc-fg-wkreport">'
+    + '<div class="scc-fg-wkreport-text">&#129517; <strong>' + sccEsc(b.label || 'Wanderkeep Report') + '</strong>'
+      + (keeper ? ' \u2014 ' + sccFgLinkify(sccEsc(keeper)) : '') + (b.deed ? '<br>' + sccFgLinkify(sccEsc(b.deed)) : '') + '</div>'
+    + '<button type="button" class="scc-btn-primary" data-keeper="' + sccEsc(String(keeper).replace(/\[\[[^:\]]+:[^|\]]+\|([^\]]+)\]\]/g, '$1')) + '" data-deed="' + sccEsc(String(b.deed || '').replace(/\[\[[^:\]]+:[^|\]]+\|([^\]]+)\]\]/g, '$1')) + '" onclick="sccWkPayOpenFromBlock(this)">Pay for this report</button>'
+  + '</div>';
 }
 // Mobile-only "Session Tools" bottom sheet (<=768px; see the MOBILE
 // RESPONSIVE CSS block, item 7). Toggles a class on #scc-panel-live that the
@@ -20675,6 +20876,20 @@ function sccFgSetStatus(sel) {
         host.classList.toggle('scc-fg-box--skipped', status === 'skipped');
       }
     }
+    // Session 4 feedback item 26: a Completed/Available answer box inside a
+    // Common Questions answer also checks/unchecks that question, so the
+    // DM never has to do both by hand.
+    var qpHost = kind === 'box' ? sel.closest('[data-qp-dom][data-qp-q]') : null;
+    if (qpHost && (status === 'completed' || status === 'available')) {
+      var qpDom = qpHost.getAttribute('data-qp-dom'), qpQ = qpHost.getAttribute('data-qp-q');
+      var qpFound = sccFgFindQuestionPanelBlockByDomId(qpDom);
+      var qpQuestion = qpFound ? (qpFound.block.questions || []).find(function(x) { return x.id === qpQ; }) : null;
+      var qpLog = SCC_FG_COMBAT_OUTCOME_LOG_CACHE[num] || [];
+      if (qpQuestion && sccFgQuestionPanelIsCompleted(qpDom, qpQuestion, qpLog) !== (status === 'completed')) {
+        sccFgToggleQuestionPanelCompletion(qpDom, qpQ);
+        return;
+      }
+    }
     if (kind === 'box') sccFgRefreshAllQuestionPanels();
   }).catch(function() {
     sel.disabled = false;
@@ -21187,8 +21402,10 @@ function sccFgQuestionPanelBodyHtml(b, q, domId) {
   var lockNote = sccFgQuestionIsLocked(q)
     ? '<div class="scc-fg-qp-locknote">&#128274; The players can only ask this after: <strong>' + sccEsc(sccFgQuestionUnlockLabel(q)) + '</strong></div>'
     : '';
-  return '<h3 class="scc-fg-qp-right-title">' + sccEsc(q.label || '') + '</h3>' + lockNote
-    + (contentHtml || '<div class="scc-fg-qp-empty">No content yet.</div>');
+  return '<div data-qp-dom="' + sccEsc(domId) + '" data-qp-q="' + sccEsc(q.id || '') + '">'
+    + '<h3 class="scc-fg-qp-right-title">' + sccEsc(q.label || '') + '</h3>' + lockNote
+    + (contentHtml || '<div class="scc-fg-qp-empty">No content yet.</div>')
+    + '</div>';
 }
 
 function sccFgOneQuestionPanelHtml(b, idx, activeId) {
@@ -21260,7 +21477,7 @@ function sccFgQuestionRefInnerHtml(b) {
         + '<span class="scc-fg-qref-qlabel">' + sccEsc(q.label || '') + (locked ? '<span class="scc-fg-qp-btn-lock">&#128274; Unlocks after: ' + sccEsc(sccFgQuestionUnlockLabel(q)) + '</span>' : '') + '</span>'
         + '<span class="scc-fg-qref-chev" aria-hidden="true">&#9662;</span>'
       + '</button>'
-      + (open ? '<div class="scc-fg-qref-a">' + sccFgRenderDoc(q.blocks || []) + '</div>' : '')
+      + (open ? '<div class="scc-fg-qref-a" data-qp-dom="' + sccEsc(domId) + '" data-qp-q="' + sccEsc(id) + '">' + sccFgRenderDoc(q.blocks || []) + '</div>' : '')
     + '</div>';
   }).join('');
 }
@@ -21387,13 +21604,61 @@ function sccFgToggleQuestionPanelCompletion(domId, questionId) {
         headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON, 'Prefer': 'return=representation' },
         body: JSON.stringify({ session_number: num, category: 'quest', title: title, content: '' })
       });
+  // Session 4 feedback item 26: checking a question also sets every
+  // status-bearing box in its answer to Completed (unchecking puts them
+  // back to Available), so one click does both.
+  var boxStatus = existing ? 'available' : 'completed';
   req.then(function(r) {
     if (!r.ok) { showDMToast('Could not update', 'error'); return; }
-    sccFetch('session_note_entries', '&session_number=eq.' + num + '&category=eq.quest&order=created_at.desc').then(function(rows) {
+    return sccFgSetQuestionAnswerStatus(num, q, boxStatus, log).then(function(ok) {
+      if (!ok) showDMToast('Question updated, but its answer status did not save', 'error');
+      return sccFetch('session_note_entries', '&session_number=eq.' + num + '&category=eq.quest&order=created_at.desc');
+    }).then(function(rows) {
       SCC_FG_COMBAT_OUTCOME_LOG_CACHE[num] = Array.isArray(rows) ? rows : [];
       sccFgRefreshAllQuestionPanels();
     });
   }).catch(function() { showDMToast('Could not update', 'error'); });
+}
+
+// Every box inside a question's answer that shows a status dropdown (same
+// test sccFgBoxCompletionToggleHtml uses), walking nested block arrays.
+function sccFgQuestionStatusBoxes(blocks) {
+  var out = [];
+  (function walk(arr) {
+    (arr || []).forEach(function(bl) {
+      if (!bl || typeof bl !== 'object') return;
+      if (bl.type === 'box' && !SCC_FG_NO_STATUS_CATEGORIES[bl.category] && bl.category !== 'question_panel' && bl.category !== 'question_ref') out.push(bl);
+      if (Array.isArray(bl.blocks)) walk(bl.blocks);
+    });
+  })(blocks);
+  return out;
+}
+// Writes one box-status row per answer box (same row shape sccFgSetStatus
+// writes): old rows for that box go, and a new one is added unless the
+// status is Available. Resolves true when every write succeeded.
+function sccFgSetQuestionAnswerStatus(num, q, status, log) {
+  var hdr = { 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON };
+  var seen = {};
+  var jobs = sccFgQuestionStatusBoxes(q.blocks || []).map(function(bl) {
+    var key = sccFgBoxStatusKey(bl), legacy = sccFgBoxCompletionKey(bl);
+    if (seen[key]) return Promise.resolve(true);
+    seen[key] = 1;
+    var cur = sccFgReadStatus('box', key, legacy);
+    if (cur === status || (status === 'available' && cur !== 'completed')) return Promise.resolve(true);
+    var old = log.filter(function(n) { return n.title === key || n.title === legacy; });
+    return Promise.all(old.map(function(n) {
+      return fetch(SCC_URL + '/rest/v1/session_note_entries?id=eq.' + n.id, { method: 'DELETE', headers: hdr });
+    })).then(function(rs) {
+      if (rs.some(function(r) { return !r.ok; })) return false;
+      if (status === 'available') return true;
+      return fetch(SCC_URL + '/rest/v1/session_note_entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ session_number: num, category: 'quest', title: key, content: status + '\n' + sccFgBoxPlainLabel(bl) })
+      }).then(function(r) { return r.ok; });
+    }).catch(function() { return false; });
+  });
+  return Promise.all(jobs).then(function(rs) { return rs.every(Boolean); });
 }
 
 // Full-module rebuild, NOT the cheap in-place class toggle plain box
@@ -22167,6 +22432,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       if (b.category === 'question_panel') return sccFgRenderQuestionPanelBlock(b, idx);
       if (b.category === 'question_ref') return sccFgRenderQuestionRefBlock(b);
       if (b.category === 'scene_cast') return sccFgRenderSceneCastBlock(b, idx);
+      if (b.category === 'wanderkeep_report') return sccFgRenderWanderkeepReportBlock(b);
       if (b.category === 'gigglegloom_effect' && b.gg_type) return sccFgRenderGigglegloomBlock(b);
       var style = SCC_FG_CATEGORY_STYLE[b.category];
       var colorClass = style ? style.colorClass : (SCC_FG_BOX_COLOR_CLASS[b.color] || 'grey');
