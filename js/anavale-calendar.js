@@ -166,7 +166,7 @@
     return ((hh % 12) || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (hh < 12 ? 'AM' : 'PM');
   };
   Cal.dateStr = function(p) {
-    return Cal.weekdays[p.weekday].name + ', ' + Cal.months[p.monthIdx].name + ' ' + p.dom;
+    return Cal.weekdays[p.weekday].name + ', ' + Cal.months[p.monthIdx].name + ' ' + p.dom + ', ' + p.year + ' AA';
   };
   // 100 -> "1 hr 40 min", 20 -> "20 min", 60 -> "1 hr"
   Cal.durStr = function(mins) {
