@@ -4918,6 +4918,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .qd-more summary::-webkit-details-marker { display: none; }
 .qd-more[open] .qd-more-chevron { transform: rotate(180deg); }
 .qd-more-body { margin-top: 12px; }
+.qd-rewards { margin: 0 0 0.75rem; padding-left: 1.2rem; color: var(--dm-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.6; }
 
 .q-badge {
   display: inline-block;
@@ -16983,6 +16984,11 @@ function qdMoreHtml(q) {
   if (levelRange) parts.push('<div class="quest-section-label">Suggested level</div><div class="quest-text">Level ' + levelRange.low + ' to ' + levelRange.high + ' <span class="q-level-hint-why">(' + escQ(levelRange.reasoning) + ')</span></div>');
   if (q.hook) parts.push('<div class="quest-section-label">Hook</div><div class="quest-text">' + sccLinkifyEscaped(escQ(q.hook)) + '</div>');
   if (q.summary) parts.push('<div class="quest-section-label">Summary</div><div class="quest-text">' + sccLinkifyEscaped(escQ(q.summary)) + '</div>');
+  if (q.rewards && String(q.rewards).trim()) {
+    parts.push('<div class="quest-section-label">Rewards</div><ul class="qd-rewards">'
+      + String(q.rewards).split(/\n+/).map(function(r) { return r.trim(); }).filter(Boolean)
+          .map(function(r) { return '<li>' + sccLinkifyEscaped(escQ(r)) + '</li>'; }).join('') + '</ul>');
+  }
   if (q.reveals && q.reveals.length) {
     parts.push('<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; Reveals</div>'
       + q.reveals.map(function(r) {
@@ -17000,7 +17006,7 @@ function qdMoreHtml(q) {
     }).join('') + '</div>');
   }
   if (!parts.length) return '';
-  return '<details class="qd-panel qd-more"><summary class="qd-panel-head"><h3 class="qd-panel-title">Hook and summary'
+  return '<details class="qd-panel qd-more"><summary class="qd-panel-head"><h3 class="qd-panel-title">' + (q.rewards && String(q.rewards).trim() ? 'Hook, summary and rewards' : 'Hook and summary')
     + '<svg class="qd-more-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h3></summary>'
     + '<div class="qd-more-body">' + parts.join('') + '</div></details>';
 }
