@@ -11,6 +11,7 @@
   // (a beat in progress or done), so a quest the DM forgot to flip to active still appears.
   // Hidden: untouched available/blocked quests, and another player's personal quest.
   // State colours follow the quest colour rule: in progress gold, on hold red, done green.
+  // No step counts or beat names on the card (DM call 2026-12-21).
   var QST={active:{t:'In progress',c:'#f0b429'},hold:{t:'On hold',c:'#f87171'},done:{t:'Done',c:'#4ade80'}};
   function questList(D){
     var me=D.ch&&D.ch.id,prog={};
@@ -26,15 +27,12 @@
     }).filter(Boolean).sort(function(a,b){var r={active:0,hold:1,done:2};return r[a.st]-r[b.st]||(b.mine-a.mine)||(b.done/(b.total||1))-(a.done/(a.total||1))||String(a.q.name).localeCompare(b.q.name)});
   }
   function questCard(x){
-    var q=x.q,S=QST[x.st],pips='';
-    for(var i=0;i<x.total;i++)pips+='<span style="flex: 1; max-width: 34px; height: 6px; border-radius: 999px; background: '+(i<x.done?S.c:'#2c3757')+'"></span>';
-    var where=x.st==='done'?'All '+x.total+' steps done':x.total?'Step '+x.done+' of '+x.total+' done'+(x.last?': <span style="color: #e8e8f0">'+esc(x.last)+'</span>':''):'';
+    var q=x.q,S=QST[x.st];
     return '<div class="h6-q'+(x.st==='done'?' is-done':'')+'">'+(q.thumbnail?'<img src="'+esc(H.img(q.thumbnail))+'" alt="">':'<span class="h6-qph" aria-hidden="true">'+svg(C.I.scroll,34,2)+'</span>')
       +'<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1"><div style="display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center"><b style="font-size: 17px">'+esc(q.name)+'</b>'
       +'<span style="padding: 1px 9px; border-radius: 999px; border: 1px solid '+S.c+'; color: '+S.c+'; font-size: 11px; font-weight: 700; letter-spacing: .04em">'+S.t.toUpperCase()+'</span>'
       +(x.mine?'<span style="padding: 1px 9px; border-radius: 999px; background: #28304a; color: #e8e8f0; font-size: 11px; font-weight: 700; letter-spacing: .04em">YOUR STORY</span>':'')+'</div>'
-      +'<span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+esc(q.short_description||'')+'</span>'
-      +(x.total?'<div style="display: flex; gap: 4px; margin-top: 4px">'+pips+'</div><span style="font-size: 12.5px; color: '+MUT+'">'+where+'</span>':'')+'</div></div>';
+      +'<span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+esc(q.short_description||'')+'</span></div></div>';
   }
   // ---- rename a companion (players pick their own names) ----
   var PEN='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
