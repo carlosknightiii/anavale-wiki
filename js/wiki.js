@@ -2477,24 +2477,60 @@ function renderPlace(kind, id, el) {
       ['Region', row.region ? mzLink('region/' + row.region, titleCase(row.region)) : ''],
       ['Population', esc(popShort)],
       ['Color health', colorHealthGauge(row.color_health, true)],
-      ['Most known for', known.length ? '<ul class="plc-known">' + known.map(function(k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ul>' : '']
+      ['Most known for', known.length ? esc(plJoinList(known)) : '']
     ],
     extra: plMapHtml(row)
   };
   renderMagazine(el, base);
   plWire(el);
+  var zoom = el.querySelector('.plc-ib-map-zoom');
+  if (zoom) zoom.addEventListener('click', function() { plOpenLightbox(zoom.getAttribute('data-full'), zoom.querySelector('img').alt); });
 }
 
 // Infobox map: extra_data.map_image (a crop of the world map around the place)
 // and extra_data.town_map_url (the interactive town map). Both optional.
+// "A, b, and c": later items lose a leading capital "The"/"A" so it reads as one sentence.
+function plJoinList(items) {
+  var parts = items.map(function(k, i) { k = String(k).trim(); return i ? k.replace(/^(The|A|An)\s/, function(m) { return m.toLowerCase(); }) : k; });
+  if (parts.length < 2) return parts.join('');
+  if (parts.length === 2) return parts[0] + ' and ' + parts[1];
+  return parts.slice(0, -1).join(', ') + ', and ' + parts[parts.length - 1];
+}
+
 function plMapHtml(row) {
   var x = row.extra_data || {};
   var url = x.town_map_url || '';
-  var img = x.map_image ? '<img class="plc-ib-map-img" src="' + esc(x.map_image) + '" alt="Map showing ' + esc(row.name) + '" loading="lazy">' : '';
+  var img = x.map_image
+    ? '<button type="button" class="plc-ib-map-zoom" data-full="' + esc(x.map_image) + '" aria-label="Enlarge the map of ' + esc(row.name) + '">'
+      + '<img class="plc-ib-map-img" src="' + esc(x.map_image) + '" alt="Map of ' + esc(row.name) + '" loading="lazy"></button>'
+    : '';
   if (!img && !url) return '';
-  return (url ? '<a class="plc-ib-map" href="' + esc(url) + '" target="_blank" rel="noopener">' : '<div class="plc-ib-map">')
-    + img + (url ? '<span class="nx-ib-action">&#128506; View Town Map</span></a>' : '</div>');
+  return '<div class="plc-ib-map">' + img
+    + (url ? '<a class="nx-ib-action" href="' + esc(url) + '" target="_blank" rel="noopener">&#128506; View Town Map</a>' : '')
+    + '</div>';
 }
+
+// Enlarged image view. Closes on the X, a click outside the image, or Escape.
+function plOpenLightbox(src, alt) {
+  plCloseLightbox();
+  var box = document.createElement('div');
+  box.className = 'plc-lightbox';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.innerHTML = '<button type="button" class="plc-lightbox-close" aria-label="Close">&#10005;</button>'
+    + '<img src="' + esc(src) + '" alt="' + esc(alt || '') + '">';
+  box.addEventListener('click', function(e) { if (e.target.tagName !== 'IMG') plCloseLightbox(); });
+  document.body.appendChild(box);
+  document.addEventListener('keydown', plLightboxKey);
+  box.querySelector('.plc-lightbox-close').focus();
+}
+function plCloseLightbox() {
+  var box = document.querySelector('.plc-lightbox');
+  if (box) box.parentNode.removeChild(box);
+  document.removeEventListener('keydown', plLightboxKey);
+}
+function plLightboxKey(e) { if (e.key === 'Escape') plCloseLightbox(); }
+window.addEventListener('hashchange', plCloseLightbox);
 
 function renderCity(id, el) { renderPlace('city', id, el); }
 function renderPOI(id, el) { renderPlace('poi', id, el); }
