@@ -8615,13 +8615,16 @@
       if (res.error) { btn.disabled = false; showToast('Sale failed — item unchanged', true); return null; }
       if (qty >= owned) { INVENTORY = INVENTORY.filter(function(i) { return i.id !== id; }); delete SELECTED_INV_IDS[id]; }
       else item.quantity = owned - qty;
-      return sb.from('character_sheet').update({ gold_cp: newGold }).eq('character_id', CHAR_ID);
+      // Add to the live total in Supabase, not this page's cached SHEET copy,
+      // so a stale cached amount can't overwrite a newer one.
+      return sb.rpc('adjust_gold', { p_character: CHAR_ID, p_delta_cp: total });
     }).then(function(res2) {
       if (res2 === null || res2 === undefined) return;
       btn.disabled = false;
       closeSellModal();
       renderInventory();
       if (res2.error) { showToast('Item sold but gold failed to save — tell your DM', true); return; }
+      newGold = parseInt(res2.data, 10) || newGold;
       SHEET.gold_cp = newGold;
       renderGold();
       if (typeof renderOverviewWeight === 'function') { try { renderOverviewWeight(); } catch(e) {} }

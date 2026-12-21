@@ -18529,9 +18529,13 @@ function sccPost(table, body) {
 // second row for the same item. Falls back to a new row when they have none.
 // Returns a Response-like {ok} so callers can keep their r.ok checks.
 function sccPostInventory(body) {
-  var q = '?character_id=eq.' + encodeURIComponent(body.character_id) + '&item_id=eq.' + encodeURIComponent(body.item_id) + '&order=created_at';
+  // sccFetch() already starts the query string (?select=*), so filters
+  // must start with '&'. With '?' here the character filter was silently
+  // ignored and a purchase stacked onto whichever character owned the item
+  // first (Visenya's shop potion landed on Kael, 2026-12-21).
+  var q = '&character_id=eq.' + encodeURIComponent(body.character_id) + '&item_id=eq.' + encodeURIComponent(body.item_id) + '&custom_name=is.null&order=created_at';
   return sccFetch('inventory', q).then(function(rows) {
-    var existing = Array.isArray(rows) ? rows.filter(function(r) { return !r.custom_name; })[0] : null;
+    var existing = Array.isArray(rows) ? rows.filter(function(r) { return !r.custom_name && r.character_id === body.character_id; })[0] : null;
     if (!existing || !body.item_id) return sccPost('inventory', body);
     var notes = existing.notes || '';
     if (body.notes && notes.indexOf(body.notes) === -1) notes = notes ? notes + '; ' + body.notes : body.notes;
@@ -18540,6 +18544,27 @@ function sccPostInventory(body) {
       notes: notes || null
     });
   }).catch(function() { return sccPost('inventory', body); });
+}
+
+// Adds deltaCp (negative to spend) to a character's gold against the LIVE
+// value in Supabase (adjust_gold()), never this page's cached copy, so a
+// stale SCC_SHEETS/PD_SHEETS total can't overwrite a newer one (Visenya was
+// charged from an old 68 gp total, 2026-12-21). Resolves { ok, gold_cp,
+// error }; updates the cached sheet objects on success.
+function sccAdjustGold(charId, deltaCp) {
+  return fetch(SCC_URL + '/rest/v1/rpc/adjust_gold', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON },
+    body: JSON.stringify({ p_character: charId, p_delta_cp: deltaCp })
+  }).then(function(r) {
+    return r.json().then(function(j) {
+      if (!r.ok) return { ok: false, error: String((j && j.message) || 'failed') };
+      var v = parseInt(j, 10);
+      if (typeof SCC_SHEETS !== 'undefined' && SCC_SHEETS[charId]) SCC_SHEETS[charId].gold_cp = v;
+      if (typeof PD_SHEETS !== 'undefined' && PD_SHEETS[charId]) PD_SHEETS[charId].gold_cp = v;
+      return { ok: true, gold_cp: v };
+    });
+  }).catch(function() { return { ok: false, error: 'network' }; });
 }
 
 function sccPatch(table, query, body) {
@@ -21895,11 +21920,7 @@ function sccFgLootAssign(idx, ctxKey, itemIdx, originNote) {
     var sheet = SCC_SHEETS[player.id];
     if (!sheet) { showDMToast('No character sheet found for ' + player.name, 'error'); return; }
     var addCP = qty * (SCC_FG_LOOT_CURRENCY_CP[item.currency] || 0);
-    var newTotal = (sheet.gold_cp || 0) + addCP;
-    grant = sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(player.id), { gold_cp: newTotal }).then(function(r) {
-      if (r.ok) sheet.gold_cp = newTotal;
-      return r;
-    });
+    grant = sccAdjustGold(player.id, addCP);
   } else if (item.companion) {
     // S3 audit note 61: a companion entry (e.g. the cart horse and cart).
     // The companion becomes a character_attachments row (same shape the
@@ -29344,12 +29365,8 @@ function sccVendorBuy(stockId, buyerSelId) {
   var qty = qtyInput ? Math.max(1, parseInt(qtyInput.value) || 1) : 1;
   if (stock.quantity != null && qty > stock.quantity) { showDMToast('Only ' + stock.quantity + ' in stock', 'error'); return; }
   var totalCP = Math.round(price * 100) * qty;
-  var currentCP = sheet.gold_cp || 0;
-  if (totalCP > currentCP) { showDMToast(player.name + ' cannot afford this (' + (totalCP / 100) + 'gp needed)', 'error'); return; }
-  var newGold = currentCP - totalCP;
-  sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(player.id), { gold_cp: newGold }).then(function(r) {
-    if (!r.ok) { showDMToast('Purchase failed', 'error'); return null; }
-    sheet.gold_cp = newGold;
+  sccAdjustGold(player.id, -totalCP).then(function(g) {
+    if (!g.ok) { showDMToast(g.error === 'not_enough_gold' ? player.name + ' cannot afford this (' + (totalCP / 100) + ' gp needed)' : 'Purchase failed, nothing changed', 'error'); return null; }
     return sccPostInventory({ character_id: player.id, token: player.token || '', item_id: stock.item_id, quantity: qty, is_favorite: false, sort_order: 999, dm_granted: false, notes: 'Bought at ' + sccVendorDisplayName(stock) + (SCC_SESSION ? ' (Session ' + SCC_SESSION.session_number + ')' : '') });
   }).then(function(r2) {
     if (!r2) return;
@@ -29374,11 +29391,9 @@ function sccAwardCoins(combatantIdx) {
   var sheet = SCC_SHEETS[player.id];
   if (!sheet) { showDMToast('No character sheet found for ' + player.name, 'error'); return; }
   var addCP = (c.loot.gp * 100) + (c.loot.sp * 10) + c.loot.cp;
-  var newTotal = (sheet.gold_cp || 0) + addCP;
-  sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(player.id), { gold_cp: newTotal })
+  sccAdjustGold(player.id, addCP)
     .then(function(r) {
       if (r.ok) {
-        sheet.gold_cp = newTotal;
         // Zero out so End Combat's own loot sweep (which sums whatever's still
         // on c.loot regardless of downed state) can't double-count coins
         // already hand-awarded here.
@@ -29407,16 +29422,11 @@ function sccAwardCoinsAll(combatantIdx) {
   SCC_PLAYERS.forEach(function(player) {
     var sheet = SCC_SHEETS[player.id];
     if (!sheet) { done++; return; }
-    var newTotal = (sheet.gold_cp || 0) + splitCP;
-    // Local state only updates once the PATCH actually confirms (matches
-    // sccAwardCoins()'s own r.ok-gated pattern) -- the previous version here
-    // updated sheet.gold_cp optimistically before the request resolved and
-    // never checked r.ok at all, so a failed PATCH would have silently left
-    // the local total wrong with no error surfaced.
-    sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(player.id), { gold_cp: newTotal })
+    // Adds to the live total (sccAdjustGold), which also refreshes the cache.
+    sccAdjustGold(player.id, splitCP)
       .then(function(r) {
         done++;
-        if (r.ok) { sheet.gold_cp = newTotal; } else { failed++; }
+        if (!r.ok) { failed++; }
         if (done === SCC_PLAYERS.length) {
           if (failed) {
             showDMToast('Coin split failed for ' + failed + ' player' + (failed === 1 ? '' : 's'), 'error');
@@ -29456,11 +29466,7 @@ function sccEndCombat() {
     SCC_PLAYERS.forEach(function(player) {
       var sheet = SCC_SHEETS[player.id];
       if (!sheet) return;
-      var newTotal = (sheet.gold_cp || 0) + splitCP;
-      sheet.gold_cp = newTotal;
-      coinPromises.push(
-        sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(player.id), { gold_cp: newTotal })
-      );
+      coinPromises.push(sccAdjustGold(player.id, splitCP));
     });
   }
   // ── Show loot summary popup immediately (coins award async in background) ──
