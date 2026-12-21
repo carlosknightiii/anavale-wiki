@@ -17,26 +17,29 @@
 .tb-bar {
   height: 40px; box-sizing: border-box; padding: 0 22px;
   display: flex; align-items: center;
-  background: var(--cal-night-bg); color: var(--cal-night-fg);
-  transition: background 400ms ease, color 400ms ease;
+  background: var(--cal-day-gradient); color: var(--cal-tick);
 }
-.tb-bar--night     { background: var(--cal-night-bg);     color: var(--cal-night-fg); }
-.tb-bar--morning   { background: var(--cal-morning-bg);   color: var(--cal-morning-fg); }
-.tb-bar--afternoon { background: var(--cal-afternoon-bg); color: var(--cal-afternoon-fg); }
-.tb-bar--evening   { background: var(--cal-evening-bg);   color: var(--cal-evening-fg); }
 .tb-track { position: relative; flex: 1; height: 40px; }
-.tb-line { position: absolute; left: 0; right: 0; top: 19px; height: 2px; background: currentColor; opacity: 0.55; }
-.tb-tick { position: absolute; top: 14px; width: 2px; height: 12px; background: currentColor; opacity: 0.4; }
-.tb-tick--6 { left: 25%; } .tb-tick--12 { left: 50%; } .tb-tick--18 { left: 75%; }
+.tb-line { position: absolute; left: -22px; right: -22px; top: 14px; height: 2px; background: var(--cal-tick); opacity: 0.55; }
+.tb-hour {
+  position: absolute; top: 5px; width: 0;
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+.tb-hour-tick { flex: none; width: 2.5px; height: 20px; background: var(--cal-tick); }
+.tb-hour-label { font: 12px/1 var(--font-body); color: var(--cal-hour-light); white-space: nowrap; margin-top: 1px; }
+.tb-hour--day .tb-hour-label { color: var(--cal-tick); }
+/* Narrow screens: 24 labels don't fit, so thin them out (ticks stay). */
+@media (max-width: 1100px) { .tb-hour:nth-child(odd) .tb-hour-label { visibility: hidden; } }
+@media (max-width: 640px)  { .tb-hour .tb-hour-label { visibility: hidden; } .tb-hour:nth-child(6n+2) .tb-hour-label { visibility: visible; } }
 .tb-icon {
   position: absolute; top: 3px; width: 34px; height: 34px; border-radius: 17px;
   display: flex; align-items: center; justify-content: center;
-  background: currentColor; box-shadow: var(--cal-shadow-chip);
+  background: var(--surface-0); box-shadow: var(--cal-shadow-chip);
   transition: left 600ms ease; pointer-events: none;
 }
 .tb-icon svg { color: inherit; }
 .tb-icon-inner { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
-.tb-bar--night .tb-icon-inner     { color: var(--cal-night-bg); }
+.tb-bar--night .tb-icon-inner     { color: var(--cal-night-fg); }
 .tb-bar--morning .tb-icon-inner   { color: var(--cal-morning-bg); }
 .tb-bar--afternoon .tb-icon-inner { color: var(--cal-afternoon-bg); }
 .tb-bar--evening .tb-icon-inner   { color: var(--cal-evening-bg); }
@@ -48,20 +51,25 @@
   background: var(--cal-strip); border-bottom: 1px solid var(--cal-border);
 }
 .tb-info-left { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; font-size: 15px; }
-.tb-period { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--cal-text); }
+.tb-period { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--gold); }
 .tb-clock { font-weight: 700; }
-.tb-temp { color: var(--cal-text-2); }
+.tb-temp {
+  align-self: center; padding: 1px 10px; border-radius: 999px; line-height: 1.1;
+  background: var(--cal-temp-pill-bg); border: 1px solid var(--cal-temp-pill); color: var(--cal-temp-pill);
+}
+.tb-temp:empty { display: none; }
 .tb-add { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
-.tb-add-label { color: var(--cal-text-2); }
 .tb-add label { display: flex; align-items: center; gap: 4px; }
 .tb-num {
-  height: 32px; box-sizing: border-box; border-radius: var(--radius-sm); padding: 0 6px;
-  border: 1px solid var(--cal-border-3); background: var(--cal-bg); color: var(--cal-text);
-  font: 14px var(--font-body);
+  height: 32px; min-width: 32px; box-sizing: border-box; border-radius: var(--radius-sm); padding: 0 4px;
+  border: 1px solid var(--cal-border-3); background: var(--surface-1); color: var(--cal-text);
+  font: 14px var(--font-body); text-align: center; -moz-appearance: textfield; appearance: textfield;
 }
-.tb-num--d { width: 52px; } .tb-num--h { width: 60px; }
+.tb-num::-webkit-outer-spin-button, .tb-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tb-num--d { width: 32px; } .tb-num--h { width: 40px; }
+/* Design System Button, Primary (Figma Anavale Design System). */
 .tb-btn {
-  height: 32px; padding: 0 14px; border-radius: 16px; border: none; cursor: pointer;
+  height: 38px; padding: 0 20px; border-radius: var(--radius-sm); border: none; cursor: pointer;
   background: var(--gold); color: var(--cal-on-gold); font: 700 14px var(--font-body);
 }
 .tb-btn:hover { background: var(--cal-gold-hover); }
@@ -73,11 +81,17 @@
    js/dm-party-location.js. Writes campaign_clock.party_location_*. */
 #pl-host { position: relative; }
 .pl-strip {
+  position: relative; overflow: hidden;
   min-height: 56px; box-sizing: border-box; padding: 8px 22px;
   display: flex; align-items: center; gap: 14px;
   background: var(--cal-gold-tint); border-left: 6px solid var(--gold);
   border-bottom: 1px solid var(--cal-gold-tint-2);
 }
+/* Location art behind the bar (Figma 166:2438). */
+.pl-strip--art { min-height: 113px; border-bottom: 0; }
+.pl-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 64%; pointer-events: none; }
+.pl-strip--art::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--pl-art-shade); pointer-events: none; }
+.pl-strip--art > :not(.pl-art) { position: relative; z-index: 2; }
 .pl-pin { flex: none; display: flex; color: var(--gold); }
 .pl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pl-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cal-gold-pale); }
@@ -92,7 +106,7 @@
 .pl-meta { font-size: 14px; color: var(--cal-text-2); }
 .pl-warn { font-size: 13px; font-weight: 700; color: var(--red); }
 .pl-change {
-  flex: none; height: 36px; padding: 0 18px; border-radius: 18px; border: none; cursor: pointer;
+  flex: none; height: 38px; padding: 0 20px; border-radius: var(--radius-sm); border: none; cursor: pointer;
   background: var(--gold); color: var(--cal-on-gold); font: 700 14px var(--font-body);
 }
 .pl-change:hover { background: var(--cal-gold-hover); }

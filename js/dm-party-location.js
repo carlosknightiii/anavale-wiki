@@ -101,7 +101,11 @@
       if (!isReached(cur.collection, cur.id)) meta += '<span class="pl-warn">Not on the places-reached list</span>';
     }
     var btn = locked() ? '' : '<button type="button" class="pl-change" data-pl="toggle" aria-expanded="' + (P.open ? 'true' : 'false') + '">' + (P.open ? 'Close' : (cur ? 'Change' : 'Set location')) + '</button>';
-    return '<div class="pl-strip' + (locked() ? ' pl-strip--readonly' : '') + '">'
+    // The current place's own art fills the bar behind a dark left-side
+    // shade (Figma 166:2438). No image: the plain gold-tint bar.
+    var art = place && place.image ? '<img class="pl-art" src="' + esc(place.image) + '" alt="" aria-hidden="true">' : '';
+    return '<div class="pl-strip' + (art ? ' pl-strip--art' : '') + (locked() ? ' pl-strip--readonly' : '') + '">'
+      + art
       + '<span class="pl-pin">' + PIN_ICON + '</span>'
       + '<div class="pl-text"><span class="pl-label">Party is here</span><div class="pl-line">' + nameHtml + meta + '</div></div>'
       + btn + '</div>'
