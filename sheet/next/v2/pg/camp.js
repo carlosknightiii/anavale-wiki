@@ -10,12 +10,12 @@
   // a new PC turns the whole scene back into portrait cards; a new companion gets a small round badge.
   var PARTY_SCENE={
     img:function(){return R6BASE+'assets/party-camp.webp'},
-    pcs:{'hana-sable-9fb5b3':[23,62],'visenya-oryn-d961fb':[41,59.5],'kael-evander-a2382a':[70,60]},
-    pets:{'meeko-raccoon':[19.5,46,'hana-sable-9fb5b3'],'drogon-tinywing':[34,54.5,'hana-sable-9fb5b3'],'giggie-draft-horse':[19,22,'hana-sable-9fb5b3'],
-      'pseudodragon-visenya':[51,42.5,'visenya-oryn-d961fb'],'evie-hawk':[91,39.5,'kael-evander-a2382a'],'fibi-cat':[87,58,'kael-evander-a2382a']},
-    fire:[50,62],
+    pcs:{'hana-sable-9fb5b3':[27,60],'visenya-oryn-d961fb':[44,59],'kael-evander-a2382a':[72,60]},
+    pets:{'meeko-raccoon':[22,41.5,'hana-sable-9fb5b3'],'drogon-tinywing':[13,58,'hana-sable-9fb5b3'],'giggie-draft-horse':[16,22,'hana-sable-9fb5b3'],
+      'pseudodragon-visenya':[37,47.5,'visenya-oryn-d961fb'],'evie-hawk':[90,41.5,'kael-evander-a2382a'],'fibi-cat':[91,57,'kael-evander-a2382a']},
+    fire:[51,64],
     // faces at night: [x%, y%, width%, height%] of the soft firelit spots that keep faces readable
-    faces:[[25,36,13,24],[39,23,13,26],[73,26,13,26],[20,42,9,12],[35,44,9,12],[51,36,9,14],[91,30,8,14],[87,54,10,10]],
+    faces:[[27,30,13,24],[43,22,13,24],[71,25,13,24],[21,36,9,12],[13,50,10,14],[36,40,9,12],[89,33,8,14],[91,50,10,10]],
     litMask:function(){var g=this.faces.map(function(f){return 'radial-gradient(ellipse '+f[2]/2+'% '+f[3]/2+'% at '+f[0]+'% '+f[1]+'%, #000 30%, transparent 100%)'}).join(', ');return '-webkit-mask-image: '+g+'; mask-image: '+g}
   };
   function partyScene(D,ch){
@@ -53,7 +53,7 @@
       '.c5-party>.c5-nightlit{filter:brightness(.92) sepia(.22) saturate(1.05)}',
       '.c5-party>.c5-night{filter:brightness(.78) saturate(.85) contrast(1.04)}',
       '.c5-party>.c5-nightwash{-webkit-mask-image:radial-gradient(ellipse 60% 36% at 50% 46%,rgba(0,0,0,.45),rgba(0,0,0,.5) 50%,#000 100%);mask-image:radial-gradient(ellipse 60% 36% at 50% 46%,rgba(0,0,0,.45),rgba(0,0,0,.5) 50%,#000 100%)}',
-      '.c5-party>.c5-nightwash{background:radial-gradient(ellipse 30% 30% at 50% 62%,transparent,rgba(12,18,52,.35) 60%),linear-gradient(180deg,rgba(20,28,84,.62),rgba(28,36,92,.42) 55%,rgba(14,16,40,.5));mix-blend-mode:multiply}',
+      '.c5-party>.c5-nightwash{background:radial-gradient(ellipse 30% 30% at 51% 62%,transparent,rgba(12,18,52,.35) 60%),linear-gradient(180deg,rgba(20,28,84,.62),rgba(28,36,92,.42) 55%,rgba(14,16,40,.5));mix-blend-mode:multiply}',
       '.c5-pl{position:absolute;z-index:2;pointer-events:none}',
       '.c5-pl>*{pointer-events:auto}',
       '.c5-pfire{position:absolute;width:30%;aspect-ratio:16/9;transform:translate(-50%,-55%);border-radius:50%;pointer-events:none !important;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,50,.32),rgba(255,90,20,.1) 45%,transparent 70%);mix-blend-mode:screen;animation:c5flick 2.6s ease-in-out infinite alternate}',
