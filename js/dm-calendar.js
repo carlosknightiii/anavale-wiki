@@ -101,6 +101,19 @@
     barEls.status.classList.toggle('tb-status--err', !!isErr);
   }
 
+  // One tick + label per hour (Figma 166:2438). Placed at h/24 so each
+  // tick lines up with the marker, which sits at minOfDay/1440. Labels on
+  // the light daytime stretch of the gradient (6 AM to 8 PM) are dark.
+  function hourTicksHtml() {
+    var out = '';
+    for (var h = 0; h < 24; h++) {
+      var lbl = h === 0 ? '12 AM' : h === 12 ? '12 PM' : String(h % 12);
+      out += '<div class="tb-hour' + (h >= 6 && h <= 20 ? ' tb-hour--day' : '') + '" style="left:' + (h / 24 * 100) + '%">'
+        + '<span class="tb-hour-tick"></span><span class="tb-hour-label">' + lbl + '</span></div>';
+    }
+    return out;
+  }
+
   function buildBar() {
     var host = document.getElementById('scc-time-bar');
     if (!host || host.getAttribute('data-built')) return;
@@ -108,14 +121,14 @@
     host.innerHTML =
       '<div id="pl-host"></div>'
       + '<div class="tb-bar tb-bar--night" id="tb-bar"><div class="tb-track">'
-      + '<div class="tb-line"></div><div class="tb-tick tb-tick--6"></div><div class="tb-tick tb-tick--12"></div><div class="tb-tick tb-tick--18"></div>'
+      + '<div class="tb-line"></div>' + hourTicksHtml()
       + '<div class="tb-icon" id="tb-icon"><span class="tb-icon-inner" id="tb-icon-inner"></span></div>'
       + '<input type="range" class="tb-slider" id="tb-slider" min="0" max="1430" step="10" value="0" aria-label="Time of day, drag to change">'
       + '</div></div>'
       + '<div class="tb-info"><div class="tb-info-left"><span class="tb-period" id="tb-period"></span><span class="tb-clock" id="tb-clock"></span><span id="tb-date"></span><span class="tb-temp" id="tb-temp"></span><span class="tb-status" id="tb-status" role="status"></span></div>'
-      + '<div class="tb-add"><span class="tb-add-label">Add</span>'
-      + '<label><input type="number" class="tb-num tb-num--d" id="tb-add-d" value="0" step="1" aria-label="Days to add">days</label>'
-      + '<label><input type="number" class="tb-num tb-num--h" id="tb-add-h" value="1" step="0.25" aria-label="Hours to add">hours</label>'
+      + '<div class="tb-add">'
+      + '<label><input type="number" class="tb-num tb-num--d" id="tb-add-d" value="0" step="1" aria-label="Days to add">Days</label>'
+      + '<label><input type="number" class="tb-num tb-num--h" id="tb-add-h" value="1" step="0.25" aria-label="Hours to add">Hours</label>'
       + '<button type="button" class="tb-btn" id="tb-add-btn">Add</button></div></div>';
     barEls = {
       host: host, bar: host.querySelector('#tb-bar'), icon: host.querySelector('#tb-icon'), inner: host.querySelector('#tb-icon-inner'),
@@ -158,7 +171,7 @@
     barEls.clock.textContent = Cal.clockStr(p.minOfDay);
     barEls.date.textContent = Cal.dateStr(p);
     var t = Cal.tempAt(Clock.region(), p.monthIdx, p.hour);
-    barEls.temp.textContent = t + '°F, ' + Cal.tempWord(t);
+    barEls.temp.textContent = t + '°F ' + Cal.tempWord(t);
     if (S.dragMin == null) barEls.slider.value = String(Math.min(1430, Math.round(p.minOfDay / 10) * 10));
   }
   function updateBar() {
