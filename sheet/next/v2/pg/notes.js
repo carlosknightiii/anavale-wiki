@@ -73,6 +73,13 @@
     out=out.replace('qlImg: e.img, qlName: S.ql, qlType: e.type,','qlImg: e.img, qlName: e.full || S.ql, qlType: e.type, qlDesc: e.d || \'Nothing written about this yet. Ask your DM.\', qlUrl: e.u, qlHasUrl: !!e.u,');
     out=out.replace('What the party knows about {{qlName}}, from the player wiki. Nothing secret.','{{qlDesc}}');
     out=out.replace('<a href="#" style="font-size: 13.5px; font-weight: 700; color: #f0b429">Open full wiki page</a>','<sc-if value="{{qlHasUrl}}" hint-placeholder-val="{{ true }}"><a href="{{qlUrl}}" target="_blank" rel="noopener" style="font-size: 13.5px; font-weight: 700; color: #f0b429">Open full wiki page</a></sc-if>');
+    // Cancel while editing: put the note back the way it was when editing started (a brand-new note is removed).
+    var swaps=[
+      ["toggleEdit: () => this.setState({ edit: !S.edit })","toggleEdit: () => { const T = this.state, cur = T.notes.find(x => x.id === T.sel); this.setState(T.edit ? { edit: false, snap: null } : { edit: true, snap: cur ? Object.assign({}, cur) : null }); }, cancelEdit: () => { const ae = document.activeElement; if (ae && ae.blur && ae.closest && ae.closest('.j-edit, .j-tfield')) ae.blur(); const T = this.state, sp = T.snap; if (sp && sp.isNew) { const rest = T.notes.filter(x => x.id !== sp.id); this.setState({ notes: rest, sel: rest.length ? rest[0].id : null, edit: false, snap: null }); } else if (sp) this.setState({ notes: T.notes.map(x => x.id === sp.id ? sp : x), edit: false, snap: null }); else this.setState({ edit: false, snap: null }); }"],
+      ["sel: id, nextId: id + 1, edit: true, q: '', fset: [] });","sel: id, nextId: id + 1, edit: true, snap: { id, isNew: true }, q: '', fset: [] });"],
+      ['<button class="j6-edit" onClick="{{toggleEdit}}">','<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><button class="j6-cancel" onMouseDown="{{noBlur}}" onClick="{{cancelEdit}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancel</button></sc-if><button class="j6-edit" onClick="{{toggleEdit}}">'],
+      ["editLbl: S.edit ? 'Done' : 'Edit note',","editLbl: S.edit ? 'Done' : 'Edit note', noBlur: e => e.preventDefault(),"]]
+    swaps.forEach(function(w){if(out.split(w[0]).length!==2)console.warn('notes patch miss',w[0].slice(0,40));out=out.replace(w[0],function(){return w[1]})});
     out=out.replace("!inn('.j-ql') && !inn('.j-link')","!inn('.j-ql') && !inn('.j-link') && !inn('.j-tok')");
     // an empty journal opens with nothing selected: the design shows its empty state through noNote
     return out;
@@ -112,7 +119,11 @@
     function pick(i){
       var x=list[i];if(!x||!ctx)return;var ed=editor();if(!ed)return close();
       var r=document.createRange();r.setStart(ctx.node,ctx.start);r.setEnd(ctx.node,ctx.end);r.deleteContents();
-      var t=document.createTextNode(x.n+' ');r.insertNode(t);var s=window.getSelection(),c=document.createRange();c.setStart(t,t.nodeValue.length);c.collapse(true);s.removeAllRanges();s.addRange(c);
+      // Insert the name as a link chip right away, styled like the saved links, then a space to keep typing after it.
+      var tok=document.createElement('span');tok.className='j-tok';tok.setAttribute('contenteditable','false');
+      if(x.e.img&&x.e.img.indexOf('/_blob/')!==0){var im=document.createElement('img');im.src=x.e.img;im.alt='';tok.appendChild(im)}
+      tok.appendChild(document.createTextNode(x.n));var t=document.createTextNode(' ');
+      r.insertNode(t);r.insertNode(tok);var s=window.getSelection(),c=document.createRange();c.setStart(t,1);c.collapse(true);s.removeAllRanges();s.addRange(c);
       close();ed.dispatchEvent(new Event('input',{bubbles:true}));
     }
     document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('j-edit'))update()},true);
