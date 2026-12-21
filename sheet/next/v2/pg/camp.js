@@ -13,7 +13,10 @@
     pcs:{'hana-sable-9fb5b3':[23,62],'visenya-oryn-d961fb':[41,59.5],'kael-evander-a2382a':[70,60]},
     pets:{'meeko-raccoon':[19.5,46,'hana-sable-9fb5b3'],'drogon-tinywing':[34,54.5,'hana-sable-9fb5b3'],'giggie-draft-horse':[19,22,'hana-sable-9fb5b3'],
       'pseudodragon-visenya':[51,42.5,'visenya-oryn-d961fb'],'evie-hawk':[91,39.5,'kael-evander-a2382a'],'fibi-cat':[87,58,'kael-evander-a2382a']},
-    fire:[50,62]
+    fire:[50,62],
+    // faces at night: [x%, y%, width%, height%] of the soft firelit spots that keep faces readable
+    faces:[[25,36,13,24],[39,23,13,26],[73,26,13,26],[20,42,9,12],[35,44,9,12],[51,36,9,14],[91,30,8,14],[87,54,10,10]],
+    litMask:function(){var g=this.faces.map(function(f){return 'radial-gradient(ellipse '+f[2]/2+'% '+f[3]/2+'% at '+f[0]+'% '+f[1]+'%, #000 30%, transparent 100%)'}).join(', ');return '-webkit-mask-image: '+g+'; mask-image: '+g}
   };
   function partyScene(D,ch){
     var S=PARTY_SCENE,all=[ch].concat(D.party||[]);
@@ -47,6 +50,7 @@
       '.c5-party>.bg[style*="hue-rotate(-12deg)"]{filter:saturate(1.08) brightness(.94) sepia(.1) !important}',
       '.c5-party>.bg[style*="sepia(.14)"]{filter:none !important}',
       '.c5-party>.bg[style*="mix-blend-mode"]{-webkit-mask-image:radial-gradient(ellipse 62% 38% at 50% 46%,rgba(0,0,0,.18),rgba(0,0,0,.18) 45%,#000 100%);mask-image:radial-gradient(ellipse 62% 38% at 50% 46%,rgba(0,0,0,.18),rgba(0,0,0,.18) 45%,#000 100%)}',
+      '.c5-party>.c5-nightlit{filter:brightness(.92) sepia(.22) saturate(1.05)}',
       '.c5-party>.c5-night{filter:brightness(.78) saturate(.85) contrast(1.04)}',
       '.c5-party>.c5-nightwash{-webkit-mask-image:radial-gradient(ellipse 60% 36% at 50% 46%,rgba(0,0,0,.45),rgba(0,0,0,.5) 50%,#000 100%);mask-image:radial-gradient(ellipse 60% 36% at 50% 46%,rgba(0,0,0,.45),rgba(0,0,0,.5) 50%,#000 100%)}',
       '.c5-party>.c5-nightwash{background:radial-gradient(ellipse 30% 30% at 50% 62%,transparent,rgba(12,18,52,.35) 60%),linear-gradient(180deg,rgba(20,28,84,.62),rgba(28,36,92,.42) 55%,rgba(14,16,40,.5));mix-blend-mode:multiply}',
@@ -85,7 +89,7 @@
     var ps0=partyScene(D,ch);
     if(ps0){figs=ps0;out=out.replace('<div class="c5-scene">','<div class="c5-scene c5-party">');
       out=out.split('/_blob/ed9ca43dd5c05744f7dcedbcd2dcad2b').join(PARTY_SCENE.img());
-      out=out.replace(/<div class="bg" style="background-image: url\(\/_blob\/ace63c8d321fd35328b567a16e396ecf\); opacity: \{\{opN\}\}">/,'<div class="bg c5-night" style="background-image: url('+PARTY_SCENE.img()+'); opacity: {{opN}}"></div><div class="bg c5-nightwash" style="opacity: {{opN}}">');
+      out=out.replace(/<div class="bg" style="background-image: url\(\/_blob\/ace63c8d321fd35328b567a16e396ecf\); opacity: \{\{opN\}\}">/,'<div class="bg c5-night" style="background-image: url('+PARTY_SCENE.img()+'); opacity: {{opN}}"></div><div class="bg c5-nightwash" style="opacity: {{opN}}"></div><div class="bg c5-nightlit" style="background-image: url('+PARTY_SCENE.img()+'); opacity: {{opN}}; '+PARTY_SCENE.litMask()+'">');
       partyCss()}
     out=out.replace(/<div class="c5-fig"[\s\S]*?(?=<div class="c5-panel">)/,figs+' ');
     // short rest: dice
