@@ -9,22 +9,24 @@
   function meta(D){var cc=D.sh.class_choices||{};return cc.notes_meta||{}}
   function cols(D){var m=meta(D);return (m.cols&&m.cols.length)?m.cols:DEF.map(function(c){return Object.assign({},c)})}
   function arr(x){return Array.isArray(x)?x:[]}
+  // Short, player-safe text for the hover card and quick look: the wiki summary, cut at a sentence near 220 characters.
+  function brief(t){t=String(t||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();if(t.length>220){var c=t.slice(0,220),i=c.lastIndexOf('. ');t=i>60?c.slice(0,i+1):c.replace(/\s+\S*$/,'')+'...'}return t}
   function entities(D){
-    var E={},add=function(n,img,type){n=String(n||'').trim();if(n.length<3||E[n])return;E[n]={img:img||QUILL,type:type}};
-    (D.party||[]).forEach(function(p){add(String(p.name).split(' ')[0],(D.partyPhotos&&D.partyPhotos[p.id])||'', 'People');add(p.name,(D.partyPhotos&&D.partyPhotos[p.id])||'','People')});
-    arr(D.entPeople).forEach(function(c){add(c.name,c.image,'People')});
-    arr(D.entCities).forEach(function(c){add(c.name,c.image,'Places')});
-    arr(D.entPois).forEach(function(c){add(c.name,c.image,'Places')});
-    Object.keys(D.invItems||{}).forEach(function(k){var i=D.invItems[k];add(i.name,i.image,'Items')});
-    (D.atts||[]).forEach(function(a){add(a.nickname||a.name,a.image_url?H.img(a.image_url):'','Companions')});
+    var W=window.R6ROOT||'../',E={},add=function(n,img,type,d,u){n=String(n||'').trim();if(n.length<3||E[n])return;E[n]={img:img||QUILL,type:type,d:brief(d),u:u||''}};
+    (D.party||[]).forEach(function(p){var ph=(D.partyPhotos&&D.partyPhotos[p.id])||'',d='Level '+(p.level||1)+' '+String(p.class_id||'').replace(/^./,function(c){return c.toUpperCase()})+'. Travels with you.';add(String(p.name).split(' ')[0],ph,'People',d);add(p.name,ph,'People',d)});
+    arr(D.entPeople).forEach(function(c){add(c.name,c.image,'People',c.summary||c.role,W+'index.html#character/'+c.id)});
+    arr(D.entCities).forEach(function(c){add(c.name,c.image,'Places',c.summary,W+'index.html#city/'+c.id)});
+    arr(D.entPois).forEach(function(c){add(c.name,c.image,'Places',c.summary,W+'index.html#poi/'+c.id)});
+    Object.keys(D.invItems||{}).forEach(function(k){var i=D.invItems[k];add(i.name,i.image,'Items',i.summary||i.description,i.id&&i.id===k&&i.image!==undefined?W+'index.html#item/'+i.id:'')});
+    (D.atts||[]).forEach(function(a){var e=(D.attEnt||{})[a.entity_id]||{};add(a.nickname||a.name,a.image_url?H.img(a.image_url):'','Companions',e.summary||e.read_aloud||a.notes,a.attachment_type==='character'&&a.entity_id?W+'index.html#character/'+a.entity_id:'')});
     // Short names for people: "Gerald" links to Gobblewump Gerald, "Marvok" to Marvok Benn. Each person gets the first word
     // of their name that no other entry uses ("Gobblewump" is shared by Gerald, Nell and the Crossing, so Gerald gets "Gerald").
     var STOP={the:1,and:1,mother:1,father:1,old:1,little:1,brother:1,sister:1,captain:1,lord:1,lady:1},cnt={};
     var words=function(n){return n.split(/[^A-Za-z'-]+/).filter(function(w){return w.length>=4&&/^[A-Z]/.test(w)&&!STOP[w.toLowerCase()]})};
     Object.keys(E).forEach(function(n){var seen={};words(n).forEach(function(w){var k=w.toLowerCase();if(!seen[k]){seen[k]=1;cnt[k]=(cnt[k]||0)+1}})});
-    Object.keys(E).forEach(function(n){if(E[n].type!=='People'||n.indexOf(' ')<0)return;var w=words(n).filter(function(x){return cnt[x.toLowerCase()]===1})[0];if(w&&!E[w])E[w]={img:E[n].img,type:'People',alias:1}});
+    Object.keys(E).forEach(function(n){if(E[n].type!=='People'||n.indexOf(' ')<0)return;var w=words(n).filter(function(x){return cnt[x.toLowerCase()]===1})[0];if(w&&!E[w])E[w]={img:E[n].img,type:'People',d:E[n].d,u:E[n].u,full:n,alias:1}});
     // "The Forres Brothers Inn" also links as "Forres Brothers Inn"
-    Object.keys(E).forEach(function(n){var m=n.match(/^The (.{3,})$/);if(m&&!E[m[1]])E[m[1]]={img:E[n].img,type:E[n].type,alias:1}});
+    Object.keys(E).forEach(function(n){var m=n.match(/^The (.{3,})$/);if(m&&!E[m[1]])E[m[1]]={img:E[n].img,type:E[n].type,d:E[n].d,u:E[n].u,full:n,alias:1}});
     return E;
   }
   // Note text from the editable box: one newline per line break or new line, never the extra blank lines innerText adds.
@@ -63,6 +65,15 @@
     // clicking away lost it. Keep state in step with every keystroke (no re-render) and save through the normal path.
     out=out.replace('onBlur="{{onBodyBlur}}"','onBlur="{{onBodyBlur}}" onInput="{{onBodyInput}}"');
     out=out.replace('onBodyBlur: e => upd(n.id, { body: e.target.innerText }),','onBodyBlur: e => upd(n.id, { body: window.R6noteText(e.target) }), onBodyInput: e => window.R6noteType(this, n.id, window.R6noteText(e.target)),');
+    // Name links: hover card shows what the link is (after the design's short wait), and a click opens the quick look,
+    // in view mode and while editing. The quick look shows the wiki summary and opens the real wiki page.
+    out=out.replace('img: E[nm].img, open: openE(nm),','img: E[nm].img, full: E[nm].full || nm, ty: E[nm].type === \'People\' ? \'Person\' : E[nm].type.replace(/s$/, \'\'), d: E[nm].d || \'\', open: openE(nm),');
+    out=out.replace('<span class="j-lpop"><span class="in">','<span class="j-lpop"><span class="in"><span class="j-ltip"><i>{{s.ty}}</i><b>{{s.full}}</b>{{s.d}}</span>');
+    out=out.replace('<span class="j-tok" contentEditable="false">','<span class="j-tok" contentEditable="false" onClick="{{s.open}}">');
+    out=out.replace('qlImg: e.img, qlName: S.ql, qlType: e.type,','qlImg: e.img, qlName: e.full || S.ql, qlType: e.type, qlDesc: e.d || \'Nothing written about this yet. Ask your DM.\', qlUrl: e.u, qlHasUrl: !!e.u,');
+    out=out.replace('What the party knows about {{qlName}}, from the player wiki. Nothing secret.','{{qlDesc}}');
+    out=out.replace('<a href="#" style="font-size: 13.5px; font-weight: 700; color: #f0b429">Open full wiki page</a>','<sc-if value="{{qlHasUrl}}" hint-placeholder-val="{{ true }}"><a href="{{qlUrl}}" target="_blank" rel="noopener" style="font-size: 13.5px; font-weight: 700; color: #f0b429">Open full wiki page</a></sc-if>');
+    out=out.replace("!inn('.j-ql') && !inn('.j-link')","!inn('.j-ql') && !inn('.j-link') && !inn('.j-tok')");
     // an empty journal opens with nothing selected: the design shows its empty state through noNote
     return out;
   };

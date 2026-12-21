@@ -97,13 +97,13 @@
       if(D.ch.background_id)side.push(s.from('backgrounds').select('*').eq('id',D.ch.background_id).maybeSingle().then(function(x){D.bg=x.data}));
       side.push(s.from('campaign_clock').select('minutes').eq('id',1).maybeSingle().then(function(x){if(x.data&&typeof x.data.minutes==='number')D.clockMin=x.data.minutes}));
       if(D.party.length)side.push(s.from('character_attachments').select('*').in('character_id',D.party.map(function(p){return p.id})).eq('active',true).then(function(x){D.partyAtts={};(x.data||[]).forEach(function(r){(D.partyAtts[r.character_id]=D.partyAtts[r.character_id]||[]).push(r)})}));
-      side.push(s.from('world_characters').select('id,name,image').eq('player_facing',true).then(function(x){D.entPeople=x.data||[]}));
+      side.push(s.from('world_characters').select('id,name,image,role,summary').eq('player_facing',true).then(function(x){D.entPeople=x.data||[]}));
       D.attEnt={};
       (function(){var wi=D.atts.filter(function(a){return a.attachment_type==='character'&&a.entity_id}).map(function(a){return a.entity_id}),ci=D.atts.filter(function(a){return a.attachment_type==='creature'&&a.entity_id}).map(function(a){return a.entity_id});
         if(wi.length)side.push(s.from('world_characters').select('*').eq('player_facing',true).in('id',wi).then(function(x){(x.data||[]).forEach(function(r){D.attEnt[r.id]=r})}));
         if(ci.length)side.push(s.from('creatures').select('*').in('id',ci).then(function(x){(x.data||[]).forEach(function(r){D.attEnt[r.id]=r})}))})();
-      side.push(s.from('cities').select('id,name,image').eq('player_facing',true).then(function(x){D.entCities=x.data||[]}));
-      side.push(s.from('pois').select('id,name,image').eq('player_facing',true).then(function(x){D.entPois=x.data||[]}));
+      side.push(s.from('cities').select('id,name,image,summary').eq('player_facing',true).then(function(x){D.entCities=x.data||[]}));
+      side.push(s.from('pois').select('id,name,image,summary').eq('player_facing',true).then(function(x){D.entPois=x.data||[]}));
       side.push(s.from('quests').select('id,name,thumbnail,short_description,status').eq('status','active').then(function(x){D.quests=x.data||[]}));
       var iids=D.inv.map(function(r){return r.item_id}).filter(Boolean),eq=D.sh.equipped||{};D.eq=eq;
       D.invItems={};D.inv.forEach(function(r){if(!r.item_id)D.invItems[r.id]={name:r.custom_name||'Item',category:r.item_type,weight_lb:r.weight_lb}});
