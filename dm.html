@@ -1648,6 +1648,26 @@ if (dmIsLocalHost(location.hostname)) {
       </div>
     </div>
 
+    <!-- Players page: "Give" popup. Moves an inventory row (all or part of
+         a stack) to another character right away via the Supabase
+         give_inventory_item() function, same function the player sheet's
+         Give button uses. -->
+    <div id="scc-pd-give-backdrop" class="scc-lookup-backdrop" onclick="sccPlayerCloseGiveModal()"></div>
+    <div id="scc-pd-give-modal" class="scc-pd-additem-modal scc-pd-give-modal" aria-hidden="true">
+      <div class="scc-quicknote-modal-inner">
+        <div class="scc-quicknote-modal-title" id="scc-pd-give-title">Give item</div>
+        <div class="scc-pd-give-sub" id="scc-pd-give-sub"></div>
+        <label class="scc-pd-field"><span class="scc-pd-field-label">Give to</span>
+          <select class="scc-pd-select" id="scc-pd-give-to"></select></label>
+        <label class="scc-pd-field" id="scc-pd-give-qty-wrap"><span class="scc-pd-field-label">How many</span>
+          <input type="number" min="1" step="1" class="scc-pd-input" id="scc-pd-give-qty" value="1"></label>
+        <div class="scc-quicknote-modal-actions">
+          <button class="scc-btn-secondary" onclick="sccPlayerCloseGiveModal()">Cancel</button>
+          <button class="scc-btn-primary" id="scc-pd-give-confirm" onclick="sccPlayerConfirmGive()">Give</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Players page — "+ Add Spell" popup, same search/confirm shape as the
          "+ Add Item" popup directly above (ported per the Round 3 ask),
          reusing its CSS classes verbatim (.scc-pd-additem-modal/-results/
@@ -12080,14 +12100,15 @@ button.qd-person:hover { border-color: var(--blue-100); }
    isn't; this is a pure visual redesign + relocation into the
    Inventory toolbar). */
 .scc-pd-currency-row { display: flex; align-items: flex-end; gap: var(--char-ov-gap-xs); flex-shrink: 0; }
+@media (max-width: 480px) { .scc-pd-currency-row { gap: var(--char-ov-gap-2xs); } }
 .scc-pd-currency-badge {
-  width: 100px;
+  min-width: 100px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: var(--char-ov-gap-2xs) var(--char-ov-gap-xs);
+  padding: var(--char-ov-gap-2xs) var(--char-ov-gap-2xs);
   border-radius: var(--radius-sm);
 }
 .scc-pd-currency-badge--gold { background: var(--currency-gold-coin); }
@@ -12105,8 +12126,15 @@ button.qd-person:hover { border-color: var(--blue-100); }
   font-family: var(--font-sans);
   font-size: 1.125rem;
   text-align: center;
-  padding: var(--char-ov-gap-2xs) var(--char-ov-gap-xs);
+  /* Wide enough for 5 digits plus side padding and the number field's own inner chrome, so "23" or "1250" is never
+     clipped (the old 18px side padding left room for about one digit). */
+  width: calc(7ch + 16px);
+  min-width: 100%;
+  padding: var(--char-ov-gap-2xs) 8px;
+  -moz-appearance: textfield;
 }
+.scc-pd-currency-input::-webkit-outer-spin-button,
+.scc-pd-currency-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .scc-pd-spell-remove {
   background: none;
   border: none;
@@ -12299,6 +12327,11 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-pd-inv-table td:nth-child(5) { white-space: nowrap; }
 .scc-pd-inv-table td:nth-child(1) input { width: 16px; height: 16px; cursor: pointer; }
 .scc-pd-inv-row-actions { display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.scc-pd-give-btn { background: var(--dm-gold); color: var(--dm-gold-text-on); border: none; border-radius: var(--dm-radius-sm); font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.55rem; cursor: pointer; }
+.scc-pd-give-btn:hover { background: var(--dm-gold-bright); }
+.scc-pd-give-modal { width: 360px; }
+.scc-pd-give-modal .scc-quicknote-modal-inner { display: flex; flex-direction: column; gap: 0.75rem; }
+.scc-pd-give-sub { font-family: var(--font-sans); font-size: 0.85rem; color: var(--dm-text-muted); }
 .scc-pd-inv-bulkbar {
   display: none;
   align-items: center;
@@ -18000,6 +18033,7 @@ function renderPlayerInventoryListHtml(charId) {
         + '<td>' + (desc ? sccEsc(desc) : '&mdash;') + '</td>'
         + '<td><div class="scc-pd-inv-row-actions">'
             + '<input type="number" min="1" step="1" class="scc-pd-qty-input" value="' + qty + '" onchange="sccPlayerUpdateInvQty(\'' + escQ(charId) + '\',\'' + escQ(key) + '\', this.value)" title="Quantity" aria-label="Quantity">'
+            + (r.row.id ? '<button type="button" class="scc-pd-give-btn" onclick="sccPlayerOpenGiveModal(\'' + escQ(charId) + '\',\'' + escQ(r.row.id) + '\')" title="Give to another character">Give</button>' : '')
             + '<button class="scc-pd-spell-remove" onclick="sccPlayerRemoveInventoryItem(\'' + escQ(charId) + '\',\'' + escQ(key) + '\')" aria-label="Remove ' + escQ(name) + '" title="Remove">&#10005;</button>'
           + '</div></td>'
       + '</tr>';
@@ -18167,6 +18201,107 @@ function sccPlayerRemoveInventoryItem(charId, rowKey) {
   sccPlayerRefreshInventoryBlock(charId);
 }
 
+// ── "Give" (move an item to another character) ────────────────────────
+// Writes right away (not part of the draft-then-Save flow) because it
+// changes two characters at once; give_inventory_item() in Supabase does
+// the move in one transaction, stacks onto a matching item the recipient
+// already has, and refuses an equipped item. Blocked while this character
+// has unsaved edits, so a refresh afterward can't throw those away.
+var PD_GIVE = null; // { charId, invId }
+function sccPlayerHasUnsavedChanges(charId) {
+  var draft = PD_DRAFT[charId];
+  if (!draft) return false;
+  var sheet = PD_SHEETS[charId] || {};
+  if (!sccPlayerArraysEqual(Array.isArray(sheet.learned_spells) ? sheet.learned_spells : [], draft.learned_spells)) return true;
+  if (!sccPlayerArraysEqual(Array.isArray(sheet.prepared_spells) ? sheet.prepared_spells : [], draft.prepared_spells)) return true;
+  var orig = {};
+  (PD_INVENTORY[charId] || []).forEach(function(r) { if (r.id) orig[r.id] = r.quantity || 1; });
+  var seen = 0, changed = false;
+  draft.inventory.forEach(function(r) {
+    if (!r.id || !orig.hasOwnProperty(r.id) || (r.quantity || 1) !== orig[r.id]) changed = true; else seen++;
+  });
+  return changed || seen !== Object.keys(orig).length;
+}
+function sccPlayerInvRowName(row) {
+  var itemsAll = typeof ITEMS !== 'undefined' ? ITEMS : [];
+  var item = row.item_id ? itemsAll.find(function(i) { return i.id === row.item_id; }) : null;
+  return row.custom_name || (item ? item.name : row.item_id) || 'Item';
+}
+function sccPlayerOpenGiveModal(charId, invId) {
+  if (sccPlayerHasUnsavedChanges(charId)) { showDMToast('Save or cancel your changes first, then give the item', 'error'); return; }
+  var row = (PD_INVENTORY[charId] || []).filter(function(r) { return r.id === invId; })[0];
+  if (!row) return;
+  var others = (PLAYERS_DATA || []).filter(function(pc) { return pc.id !== charId && pc.pc !== false; });
+  if (!others.length) { showDMToast('No other characters to give to', 'error'); return; }
+  PD_GIVE = { charId: charId, invId: invId };
+  var giver = sccPlayerCharById(charId);
+  var owned = row.quantity || 1;
+  document.getElementById('scc-pd-give-title').textContent = 'Give ' + sccPlayerInvRowName(row);
+  document.getElementById('scc-pd-give-sub').textContent = 'From ' + (giver ? giver.name : 'this character') + (owned > 1 ? ' (has ' + owned + ')' : '');
+  document.getElementById('scc-pd-give-to').innerHTML = others.map(function(pc) {
+    return '<option value="' + sccEsc(pc.id) + '">' + sccEsc(pc.name) + '</option>';
+  }).join('');
+  var qty = document.getElementById('scc-pd-give-qty');
+  qty.max = owned; qty.value = 1;
+  document.getElementById('scc-pd-give-qty-wrap').style.display = owned > 1 ? '' : 'none';
+  var btn = document.getElementById('scc-pd-give-confirm');
+  btn.disabled = false; btn.textContent = 'Give';
+  document.getElementById('scc-pd-give-modal').classList.add('open');
+  document.getElementById('scc-pd-give-backdrop').classList.add('open');
+}
+function sccPlayerCloseGiveModal() {
+  document.getElementById('scc-pd-give-modal').classList.remove('open');
+  document.getElementById('scc-pd-give-backdrop').classList.remove('open');
+  PD_GIVE = null;
+}
+function sccPlayerConfirmGive() {
+  if (!PD_GIVE) return;
+  var g = PD_GIVE;
+  var row = (PD_INVENTORY[g.charId] || []).filter(function(r) { return r.id === g.invId; })[0];
+  if (!row) { sccPlayerCloseGiveModal(); return; }
+  var owned = row.quantity || 1;
+  var qty = Math.max(1, Math.min(owned, parseInt(document.getElementById('scc-pd-give-qty').value, 10) || 1));
+  var toId = document.getElementById('scc-pd-give-to').value;
+  var to = sccPlayerCharById(toId);
+  var btn = document.getElementById('scc-pd-give-confirm');
+  btn.disabled = true; btn.textContent = 'Giving\u2026';
+  fetch(SCC_URL + '/rest/v1/rpc/give_inventory_item', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON },
+    body: JSON.stringify({ p_inv_id: g.invId, p_to_character: toId, p_qty: qty })
+  }).then(function(r) {
+    return r.json().then(function(j) { return { ok: r.ok, body: j }; });
+  }).then(function(res) {
+    if (!res.ok) {
+      var msg = String((res.body && res.body.message) || '');
+      showDMToast(msg === 'equipped' ? 'Unequip it first, then give it' : 'Could not give the item', 'error');
+      btn.disabled = false; btn.textContent = 'Give';
+      return;
+    }
+    var name = sccPlayerInvRowName(row);
+    sccPlayerCloseGiveModal();
+    showDMToast('Gave ' + (qty > 1 ? qty + ' \u00d7 ' : '') + name + ' to ' + (to ? to.name : 'them'), 'success');
+    // Refresh both sides from Supabase. The giver had no unsaved edits (checked
+    // on open); the recipient's draft is rebuilt only if it has none either.
+    [g.charId, toId].forEach(function(cid) {
+      if (cid !== g.charId && !PD_INVENTORY[cid]) return; // recipient's panel never opened, nothing cached
+      var keepDraft = cid !== g.charId && sccPlayerHasUnsavedChanges(cid);
+      sccFetch('inventory', '&character_id=eq.' + encodeURIComponent(cid) + '&order=sort_order.asc').then(function(rows) {
+        PD_INVENTORY[cid] = Array.isArray(rows) ? rows : [];
+        if (keepDraft) {
+          showDMToast((to ? to.name : 'The recipient') + ' has unsaved edits: reload their card to see the new item', 'error');
+          return;
+        }
+        sccPlayerBuildDraft(cid);
+        if (document.getElementById('scc-pd-invblock-' + cid)) sccPlayerRefreshInventoryBlock(cid);
+      });
+    });
+  }).catch(function() {
+    showDMToast('Could not give the item', 'error');
+    btn.disabled = false; btn.textContent = 'Give';
+  });
+}
+
 function sccPlayerRefreshInventoryBlock(charId) {
   var titleEl = document.getElementById('scc-pd-invtitle-' + charId);
   if (titleEl) titleEl.textContent = renderPlayerInvHeaderTitle(charId);
@@ -18199,8 +18334,16 @@ function sccPlayerSaveChanges(charId) {
   draft.inventory.forEach(function(r) { if (r.id) draftIds[r.id] = true; });
   var toDelete = Object.keys(origIds).filter(function(id) { return !draftIds[id]; });
   var toInsert = draft.inventory.filter(function(r) { return !r.id; });
+  // Quantity edits on rows that already exist. Save used to only diff
+  // deletes and inserts, so a changed quantity (e.g. 18 rations -> 13)
+  // looked saved in this panel but never reached Supabase or the sheet.
+  var origQty = {};
+  origInv.forEach(function(r) { if (r.id) origQty[r.id] = r.quantity || 1; });
+  var toUpdate = draft.inventory.filter(function(r) {
+    return r.id && origQty.hasOwnProperty(r.id) && (r.quantity || 1) !== origQty[r.id];
+  });
 
-  if (!spellsChanged && !toDelete.length && !toInsert.length) {
+  if (!spellsChanged && !toDelete.length && !toInsert.length && !toUpdate.length) {
     showDMToast('No changes to save', 'success');
     return;
   }
@@ -18220,6 +18363,9 @@ function sccPlayerSaveChanges(charId) {
       method: 'DELETE',
       headers: { 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON }
     }));
+  });
+  toUpdate.forEach(function(row) {
+    ops.push(sccPatch('inventory', '?id=eq.' + encodeURIComponent(row.id), { quantity: row.quantity || 1 }));
   });
   toInsert.forEach(function(row) {
     ops.push(sccPostInventory({
