@@ -11395,7 +11395,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
 }
 .scc-shop-price-badges { display: flex; gap: 0.25rem; }
 .scc-shop-price-badge {
-  width: 38px; flex-shrink: 0;
+  width: 44px; flex-shrink: 0;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 0.15rem 0.25rem;
   border-radius: var(--dm-radius-sm);
@@ -11414,6 +11414,10 @@ button.qd-person:hover { border-color: var(--blue-100); }
   letter-spacing: 0.02em; color: var(--blue-800);
 }
 .scc-shop-price-badge--copper .scc-shop-price-label { color: var(--text); }
+/* No spinner arrows: they covered the digits, so "32" read as "3" (requests 758f9654). */
+.scc-shop-price-input { -moz-appearance: textfield; appearance: textfield; }
+.scc-shop-price-input::-webkit-outer-spin-button,
+.scc-shop-price-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .scc-shop-mini-input {
   width: 56px; padding: 0.15rem 0.35rem;
   background: var(--dm-surface); border: 1px solid var(--scc-border-mid);
@@ -11424,6 +11428,28 @@ button.qd-person:hover { border-color: var(--blue-100); }
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; flex-shrink: 0;
 }
 .scc-shop-buy-controls { display: flex; align-items: center; gap: 0.35rem; }
+/* Shop player pick + Buy confirm step (2026-12-21). No player is preselected,
+   so the select is outlined in gold until one is chosen. */
+.scc-shop-player-unset { border-color: var(--dm-gold); }
+.scc-shop-player-hint {
+  font-family: var(--font-body); font-size: 0.75rem; color: var(--dm-gold);
+  margin: -0.3rem 0 0.5rem;
+}
+.scc-shop-row--pending { border-bottom: none; }
+.scc-shop-confirm {
+  margin: 0 0 0.6rem; padding: 0.65rem 0.75rem;
+  border: 1px solid var(--dm-gold); border-radius: var(--dm-radius-sm);
+  background: var(--dm-surface);
+  display: flex; flex-direction: column; gap: 0.45rem;
+  font-family: var(--font-body); font-size: 0.82rem; color: var(--dm-text);
+}
+.scc-shop-confirm-title { font-weight: 700; font-size: 0.85rem; }
+.scc-shop-confirm-line { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.scc-shop-confirm-hint { font-size: 0.72rem; color: var(--text-muted); }
+.scc-shop-confirm-summary { display: flex; flex-direction: column; gap: 0.2rem; }
+.scc-shop-confirm-warn { color: var(--dm-red); font-weight: 600; }
+.scc-shop-confirm-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.scc-shop-section .scc-gold-btn-sm[disabled] { opacity: 0.55; cursor: default; }
 /* Sell-to-shop row (2026-12-20): a player sells one of their own unequipped
    inventory rows to this vendor for coin. */
 .scc-shop-sell {
@@ -18616,6 +18642,22 @@ function sccPostInventory(body) {
   }).catch(function() { return sccPost('inventory', body); });
 }
 
+// Puts a character's live gold into every cached copy on this page AND into
+// the Players tab's Gold/Silver/Copper boxes if they are on screen. Without
+// the boxes, a later blur on them would compare old box values to the new
+// cache and write the old total back, undoing a purchase or award.
+function sccSyncGoldCaches(charId, goldCp) {
+  var v = parseInt(goldCp, 10);
+  if (isNaN(v)) return;
+  if (typeof SCC_SHEETS !== 'undefined' && SCC_SHEETS[charId]) SCC_SHEETS[charId].gold_cp = v;
+  if (typeof PD_SHEETS !== 'undefined' && PD_SHEETS[charId]) PD_SHEETS[charId].gold_cp = v;
+  var parts = { gp: Math.floor(v / 100), sp: Math.floor((v % 100) / 10), cp: v % 10 };
+  Object.keys(parts).forEach(function(k) {
+    var el = document.getElementById('scc-pd-currency-' + k + '-' + charId);
+    if (el && document.activeElement !== el) el.value = parts[k];
+  });
+}
+
 // Adds deltaCp (negative to spend) to a character's gold against the LIVE
 // value in Supabase (adjust_gold()), never this page's cached copy, so a
 // stale SCC_SHEETS/PD_SHEETS total can't overwrite a newer one (Visenya was
@@ -18630,8 +18672,7 @@ function sccAdjustGold(charId, deltaCp) {
     return r.json().then(function(j) {
       if (!r.ok) return { ok: false, error: String((j && j.message) || 'failed') };
       var v = parseInt(j, 10);
-      if (typeof SCC_SHEETS !== 'undefined' && SCC_SHEETS[charId]) SCC_SHEETS[charId].gold_cp = v;
-      if (typeof PD_SHEETS !== 'undefined' && PD_SHEETS[charId]) PD_SHEETS[charId].gold_cp = v;
+      sccSyncGoldCaches(charId, v);
       return { ok: true, gold_cp: v };
     });
   }).catch(function() { return { ok: false, error: 'network' }; });
@@ -29268,6 +29309,82 @@ function sccVendorStockFor(collection, entityId) {
 // mean re-clicking "+ Add item to stock" after each one.
 var SCC_SHOP_ADD_OPEN = {};
 
+// ── Shop state (2026-12-21, requests 0d87f860) ──
+// Session 4 at Mira Pont's shop broke in four ways, all fixed here:
+// 1. Every edit re-rendered the shop and reset the Player select to the first
+//    player, so a haggled Climber's Kit was charged to Kael. The chosen player
+//    now lives in SCC_SHOP_PLAYER and survives every re-render, and nothing is
+//    preselected: the DM must pick who is buying.
+// 2. The lookup drawer and Live Session's Locations card can both show the
+//    same shop, so id-based lookups could read the other copy's inputs. Every
+//    control is now read relative to the clicked element.
+// 3. Haggling meant typing into the shop's list price, which saved it for
+//    good (the Health Potion stayed at 32 gp). Buy now opens a confirm step
+//    with its own price-each fields; the shop's list price is untouched.
+// 4. Gold, inventory and stock were three separate writes from cached values.
+//    Buy and Sell are now one Supabase call each (shop_buy / shop_sell) that
+//    reads live gold and changes everything together or nothing at all.
+var SCC_SHOP_PLAYER = {};     // shop key -> chosen player id
+var SCC_SHOP_PENDING = {};    // shop key -> { stockId, playerId, qty, unitCp, goldCp, busy }
+var SCC_SHOP_SELL = {};       // shop key -> { invId, qty, price }
+var SCC_SHOP_SELL_ROWS = {};  // player id -> that player's unequipped inventory rows
+function sccShopKey(collection, entityId) { return collection + ':' + entityId; }
+function sccShopPlayer(collection, entityId) {
+  var id = SCC_SHOP_PLAYER[sccShopKey(collection, entityId)];
+  return (typeof SCC_PLAYERS !== 'undefined' ? SCC_PLAYERS : []).find(function(p) { return p.id === id; }) || null;
+}
+function sccShopMoney(cp) {
+  cp = Math.max(0, Math.round(cp || 0));
+  var gp = Math.floor(cp / 100), sp = Math.floor((cp % 100) / 10), c = cp % 10;
+  var parts = [];
+  if (gp) parts.push(gp + ' gp');
+  if (sp) parts.push(sp + ' sp');
+  if (c) parts.push(c + ' cp');
+  return parts.length ? parts.join(' ') : '0 gp';
+}
+function sccShopListPriceCp(stock) {
+  var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === stock.item_id; });
+  var p = (stock.price_gp_override != null) ? stock.price_gp_override : (item && item.cost_gp != null ? item.cost_gp : null);
+  return p == null ? null : Math.round(p * 100);
+}
+var SCC_SHOP_ERRORS = {
+  not_enough_gold: 'cannot afford this',
+  not_enough_stock: 'the shop does not have that many',
+  no_price: 'this item has no price',
+  bad_price: 'the price is not valid',
+  bad_quantity: 'the quantity is not valid',
+  stock_not_found: 'this item is no longer in the shop',
+  no_character: 'that character was not found',
+  no_sheet: 'that character has no sheet',
+  item_not_found: 'that item is no longer in their pack',
+  wrong_character: 'that item belongs to someone else',
+  equipped: 'it is equipped: unequip it on the sheet first'
+};
+function sccShopRpc(fn, args) {
+  return fetch(SCC_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON },
+    body: JSON.stringify(args)
+  }).then(function(r) {
+    return r.json().then(function(j) {
+      if (!r.ok) { var code = String((j && j.message) || 'failed'); return { ok: false, code: code, why: SCC_SHOP_ERRORS[code] || 'something went wrong' }; }
+      return { ok: true, data: j };
+    });
+  }).catch(function() { return { ok: false, code: 'network', why: 'the connection failed' }; });
+}
+// After a buy or sell: refresh the Players page's cached copy of that
+// character's inventory (unless it has unsaved edits) so it never shows, or
+// later saves against, the pre-sale rows.
+function sccShopRefreshPlayerCaches(charId) {
+  if (typeof PD_INVENTORY === 'undefined' || !PD_INVENTORY[charId]) return;
+  if (typeof sccPlayerHasUnsavedChanges === 'function' && sccPlayerHasUnsavedChanges(charId)) return;
+  sccFetch('inventory', '&character_id=eq.' + encodeURIComponent(charId) + '&order=sort_order.asc').then(function(rows) {
+    PD_INVENTORY[charId] = Array.isArray(rows) ? rows : [];
+    sccPlayerBuildDraft(charId);
+    if (document.getElementById('scc-pd-invblock-' + charId)) sccPlayerRefreshInventoryBlock(charId);
+  });
+}
+
 // Real, browsable list by default -- every row already in stock renders
 // unconditionally (never gated behind typing a search), each showing the 5
 // things a DM actually needs at a glance: thumbnail, name, a short
@@ -29281,54 +29398,42 @@ function sccVendorShopSectionHtml(collection, entityId) {
   var stock = sccVendorStockFor(collection, entityId);
   var itemsAll = typeof ITEMS !== 'undefined' ? ITEMS : [];
   var players = typeof SCC_PLAYERS !== 'undefined' ? SCC_PLAYERS : [];
-  var buyerSelId = 'scc-shop-buyer-' + collection + '-' + entityId;
-  var buyerOptions = players.map(function(p, i) { return '<option value="' + i + '">' + sccEsc(p.name) + '</option>'; }).join('');
+  var key = sccShopKey(collection, entityId);
+  var c = escQ(collection), e = escQ(entityId);
+  var player = sccShopPlayer(collection, entityId);
+  var pending = SCC_SHOP_PENDING[key];
+  if (pending && (!player || pending.playerId !== player.id)) { delete SCC_SHOP_PENDING[key]; pending = null; }
   var dropId = 'scc-shop-search-drop-' + collection + '-' + entityId;
   var addRowId = 'scc-shop-add-row-' + collection + '-' + entityId;
-  var addOpen = !!SCC_SHOP_ADD_OPEN[collection + ':' + entityId];
+  var addOpen = !!SCC_SHOP_ADD_OPEN[key];
+  var playerOptions = '<option value="">Choose a player&#8230;</option>' + players.map(function(p) {
+    return '<option value="' + sccEsc(p.id) + '"' + (player && player.id === p.id ? ' selected' : '') + '>' + sccEsc(p.name) + '</option>';
+  }).join('');
 
   var rowsHtml = stock.map(function(s) {
     var item = itemsAll.find(function(x) { return x.id === s.item_id; });
     var name = item ? item.name : s.item_id;
     var desc = item && item.summary ? item.summary : '';
     var catalogPrice = item && item.cost_gp != null ? item.cost_gp : null;
-    var effectivePrice = (s.price_gp_override != null) ? s.price_gp_override : catalogPrice;
+    var listCp = sccShopListPriceCp(s);
     var outOfStock = s.quantity != null && s.quantity <= 0;
-    var canBuy = effectivePrice != null && !outOfStock && players.length;
+    var canBuy = listCp != null && !outOfStock && players.length;
     var thumb = (item && item.image)
       ? '<img class="scc-shop-thumb" src="' + sccEsc(item.image) + '" onerror="this.style.display=\'none\'" alt="">'
       : '<div class="scc-shop-thumb-fallback">' + sccEsc((name || '?').charAt(0)) + '</div>';
-    // Price, gp/sp/cp -- same decimal-gp-to-copper conversion
-    // renderPlayerCurrencySection() already uses for a character's own
-    // gold_cp, just applied to this item's own price instead. effectivePrice
-    // is a decimal gp number (catalog cost_gp or an explicit override);
-    // rounding to whole copper before the floor/mod split avoids float
-    // drift on a value like 0.1 + 0.2 that a naive floor() could land a
-    // cent off on.
-    var priceCpTotal = effectivePrice != null ? Math.round(effectivePrice * 100) : 0;
-    var priceGp = Math.floor(priceCpTotal / 100);
-    var priceSp = Math.floor((priceCpTotal % 100) / 10);
-    var priceCp = priceCpTotal % 10;
+    var priceCpTotal = listCp != null ? listCp : 0;
     var catalogCpLiteral = catalogPrice != null ? Math.round(catalogPrice * 100) : 'null';
     var isCatalogDefault = catalogPrice != null && s.price_gp_override == null;
-    var priceBadges = [
-      { key: 'gp', cls: 'gold',   label: 'GP', val: priceGp },
-      { key: 'sp', cls: 'silver', label: 'SP', val: priceSp },
-      { key: 'cp', cls: 'copper', label: 'CP', val: priceCp }
-    ].map(function(c) {
-      return '<div class="scc-shop-price-badge scc-shop-price-badge--' + c.cls + '">'
-        + '<input type="number" min="0" class="scc-shop-price-input" id="scc-shop-price-' + c.key + '-' + s.id + '" value="' + c.val + '" onblur="sccVendorPriceBlur(\'' + escQ(s.id) + '\',' + catalogCpLiteral + ')" aria-label="' + c.label + '">'
-        + '<span class="scc-shop-price-label">' + c.label + '</span>'
-      + '</div>';
-    }).join('');
-    return '<div class="scc-shop-row">'
+    var priceBadges = sccShopCoinInputsHtml(priceCpTotal, 'onblur="sccVendorPriceBlur(this,\'' + escQ(s.id) + '\',' + catalogCpLiteral + ')"');
+    var isPending = pending && pending.stockId === s.id;
+    return '<div class="scc-shop-row' + (isPending ? ' scc-shop-row--pending' : '') + '">'
       + thumb
       + '<div class="scc-shop-row-info">'
         + '<div class="scc-shop-row-name">' + sccEsc(name) + '</div>'
         + (desc ? '<div class="scc-shop-row-desc">' + sccEsc(desc) + '</div>' : '')
         + '<div class="scc-shop-row-stats">'
           + '<div class="scc-shop-price-group">'
-            + '<span class="scc-shop-price-caption">Price' + (isCatalogDefault ? '<span class="scc-shop-catalog-hint">catalog</span>' : '') + '</span>'
+            + '<span class="scc-shop-price-caption">Shop price' + (isCatalogDefault ? '<span class="scc-shop-catalog-hint">catalog</span>' : '') + '</span>'
             + '<div class="scc-shop-price-badges">' + priceBadges + '</div>'
           + '</div>'
           + '<span class="scc-shop-stat">Available <input type="number" step="1" min="0" class="scc-shop-mini-input" placeholder="&#8734;" value="' + (s.quantity != null ? s.quantity : '') + '" onblur="sccVendorSetField(\'' + escQ(s.id) + '\',\'quantity\',this.value===\'\'?null:parseInt(this.value))"></span>'
@@ -29336,131 +29441,298 @@ function sccVendorShopSectionHtml(collection, entityId) {
       + '</div>'
       + '<div class="scc-shop-row-actions">'
         + (canBuy
-          ? '<div class="scc-shop-buy-controls"><input type="number" min="1" value="1" class="scc-shop-qty-input" id="scc-shop-buyqty-' + s.id + '"><button class="scc-btn-sm" onclick="sccVendorBuy(\'' + escQ(s.id) + '\',\'' + escQ(buyerSelId) + '\')">Buy</button></div>'
+          ? '<div class="scc-shop-buy-controls"><input type="number" min="1" value="1" class="scc-shop-qty-input" aria-label="How many"><button class="scc-gold-btn-sm" onclick="sccVendorBuyStart(this,\'' + escQ(s.id) + '\',\'' + c + '\',\'' + e + '\')">Buy</button></div>'
           : '<span class="scc-shop-unavailable">' + (outOfStock ? 'Out of stock' : (!players.length ? 'No players' : 'No price set')) + '</span>')
-        + '<button class="scc-shop-del" title="Remove from stock" onclick="sccVendorRemoveStock(\'' + escQ(s.id) + '\',\'' + escQ(collection) + '\',\'' + escQ(entityId) + '\')">&#10005;</button>'
+        + '<button class="scc-shop-del" title="Remove from stock" onclick="sccVendorRemoveStock(\'' + escQ(s.id) + '\',\'' + c + '\',\'' + e + '\')">&#10005;</button>'
       + '</div>'
-    + '</div>';
+    + '</div>'
+    + (isPending ? sccVendorConfirmHtml(collection, entityId, s, item, player, pending) : '');
   }).join('');
 
-  return '<div class="scc-ql-section scc-shop-section">'
+  return '<div class="scc-ql-section scc-shop-section" data-shop-key="' + sccEsc(key) + '">'
     + '<div class="scc-ql-section-label">Shop</div>'
-    + (players.length ? '<div class="scc-shop-buyer-row"><span class="scc-shop-buyer-label">Player</span><select class="scc-input" id="' + buyerSelId + '" onchange="sccVendorSellReset(\'' + escQ(collection) + '\',\'' + escQ(entityId) + '\')">' + buyerOptions + '</select></div>' : '')
-    + (rowsHtml || '<div class="scc-shop-empty">Nothing in stock yet — add an item below.</div>')
-    + '<button type="button" class="scc-shop-add-toggle" onclick="sccVendorToggleAddRow(\'' + escQ(collection) + '\',\'' + escQ(entityId) + '\')">' + (addOpen ? '&#8722; Hide' : '+ Add item to stock') + '</button>'
+    + (players.length
+      ? '<div class="scc-shop-buyer-row"><span class="scc-shop-buyer-label">Player</span><select class="scc-input' + (player ? '' : ' scc-shop-player-unset') + '" aria-label="Who is buying or selling" onchange="sccVendorPickPlayer(this.value,\'' + c + '\',\'' + e + '\')">' + playerOptions + '</select></div>'
+        + (player ? '' : '<div class="scc-shop-player-hint">Pick who is buying or selling first.</div>')
+      : '')
+    + (rowsHtml || '<div class="scc-shop-empty">Nothing in stock yet. Add an item below.</div>')
+    + '<button type="button" class="scc-shop-add-toggle" onclick="sccVendorToggleAddRow(\'' + c + '\',\'' + e + '\')">' + (addOpen ? '&#8722; Hide' : '+ Add item to stock') + '</button>'
     + '<div class="scc-picker-search-wrap scc-shop-add-row" id="' + addRowId + '" style="display:' + (addOpen ? 'block' : 'none') + ';">'
-      + '<input type="text" class="scc-picker-search" placeholder="Search items to add to stock&#8230;" oninput="sccVendorSearchStock(\'' + escQ(collection) + '\',\'' + escQ(entityId) + '\',this.value)" autocomplete="off">'
+      + '<input type="text" class="scc-picker-search" placeholder="Search items to add to stock&#8230;" oninput="sccVendorSearchStock(\'' + c + '\',\'' + e + '\',this.value)" autocomplete="off">'
       + '<div class="scc-picker-dropdown" id="' + dropId + '"></div>'
     + '</div>'
-    + (players.length ? sccVendorSellHtml(collection, entityId, buyerSelId) : '')
+    + (players.length ? sccVendorSellHtml(collection, entityId, player) : '')
   + '</div>';
 }
 
-// ── Sell to this shop (2026-12-20) ──
-// The selling player is the same Player select the Buy buttons use. Their
-// unequipped inventory rows load into the item select the first time it is
-// opened (inventory isn't kept in memory app-wide), each priced by default at
-// half its catalog cost per unit; the DM can type any other price. Selling
-// removes the row (or lowers its quantity), then adds the coin to gold_cp.
+// gp/sp/cp inputs, same gold/silver/copper badges as the Players tab currency.
+function sccShopCoinInputsHtml(totalCp, attrs) {
+  totalCp = Math.max(0, Math.round(totalCp || 0));
+  return [
+    { key: 'gp', cls: 'gold',   label: 'GP', val: Math.floor(totalCp / 100) },
+    { key: 'sp', cls: 'silver', label: 'SP', val: Math.floor((totalCp % 100) / 10) },
+    { key: 'cp', cls: 'copper', label: 'CP', val: totalCp % 10 }
+  ].map(function(k) {
+    return '<div class="scc-shop-price-badge scc-shop-price-badge--' + k.cls + '">'
+      + '<input type="number" min="0" class="scc-shop-price-input" data-coin="' + k.key + '" value="' + k.val + '" ' + attrs + ' aria-label="' + k.label + '">'
+      + '<span class="scc-shop-price-label">' + k.label + '</span>'
+    + '</div>';
+  }).join('');
+}
+function sccShopReadCoins(wrap) {
+  var v = { gp: 0, sp: 0, cp: 0 };
+  if (wrap) wrap.querySelectorAll('.scc-shop-price-input').forEach(function(i) { v[i.dataset.coin] = Math.max(0, parseInt(i.value) || 0); });
+  return v.gp * 100 + v.sp * 10 + v.cp;
+}
+
+// Redraws every copy of this shop on the page (lookup drawer and/or Live
+// Session's Locations card) in place, so the drawer keeps its scroll
+// position and nothing else on the card is rebuilt.
+function sccVendorRedraw(collection, entityId) {
+  var key = sccShopKey(collection, entityId);
+  var html = null;
+  document.querySelectorAll('.scc-shop-section').forEach(function(sec) {
+    if (sec.getAttribute('data-shop-key') !== key) return;
+    if (html === null) html = sccVendorShopSectionHtml(collection, entityId);
+    sec.outerHTML = html;
+  });
+}
+
+function sccVendorPickPlayer(playerId, collection, entityId) {
+  var key = sccShopKey(collection, entityId);
+  if (playerId) SCC_SHOP_PLAYER[key] = playerId; else delete SCC_SHOP_PLAYER[key];
+  delete SCC_SHOP_PENDING[key];
+  delete SCC_SHOP_SELL[key];
+  sccVendorRedraw(collection, entityId);
+  sccVendorSellLoad(collection, entityId);
+}
+
+// ── Buy: pick qty, press Buy, then confirm (with an optional haggled price) ──
+function sccVendorBuyStart(btn, stockId, collection, entityId) {
+  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit, purchases are read-only here', 'error'); return; }
+  var key = sccShopKey(collection, entityId);
+  var player = sccShopPlayer(collection, entityId);
+  if (!player) {
+    showDMToast('Pick who is buying first', 'error');
+    var sec = btn.closest('.scc-shop-section');
+    var sel = sec && sec.querySelector('.scc-shop-buyer-row select');
+    if (sel) sel.focus();
+    return;
+  }
+  var stock = (typeof VENDOR_STOCK !== 'undefined' ? VENDOR_STOCK : []).find(function(s) { return s.id === stockId; });
+  if (!stock) return;
+  var unitCp = sccShopListPriceCp(stock);
+  if (unitCp == null) { showDMToast('This item has no price set', 'error'); return; }
+  var row = btn.closest('.scc-shop-row');
+  var qtyEl = row && row.querySelector('.scc-shop-qty-input');
+  var qty = Math.max(1, parseInt(qtyEl && qtyEl.value) || 1);
+  if (stock.quantity != null && qty > stock.quantity) { showDMToast('Only ' + stock.quantity + ' in stock', 'error'); return; }
+  var pending = { stockId: stockId, playerId: player.id, qty: qty, unitCp: unitCp, goldCp: null, busy: false };
+  SCC_SHOP_PENDING[key] = pending;
+  sccVendorRedraw(collection, entityId);
+  // Live gold for the "before -> after" line; also refreshes the cached copies.
+  sccFetch('character_sheet', '&character_id=eq.' + encodeURIComponent(player.id)).then(function(rows) {
+    var g = Array.isArray(rows) && rows[0] ? (rows[0].gold_cp || 0) : null;
+    if (g != null) sccSyncGoldCaches(player.id, g);
+    if (SCC_SHOP_PENDING[key] !== pending) return;
+    pending.goldCp = g;
+    sccVendorUpdateConfirmSummary(collection, entityId);
+  });
+}
+
+function sccVendorConfirmHtml(collection, entityId, stock, item, player, pending) {
+  var c = escQ(collection), e = escQ(entityId);
+  var listCp = sccShopListPriceCp(stock);
+  return '<div class="scc-shop-confirm">'
+    + '<div class="scc-shop-confirm-title">' + sccEsc(player.name) + ' buys</div>'
+    + '<div class="scc-shop-confirm-line">'
+      + '<input type="number" min="1" class="scc-shop-qty-input scc-shop-confirm-qty" value="' + pending.qty + '" aria-label="How many" oninput="sccVendorBuyEdit(this,\'' + c + '\',\'' + e + '\')">'
+      + '<span>&times; ' + sccEsc(item ? item.name : stock.item_id) + '</span>'
+    + '</div>'
+    + '<div class="scc-shop-confirm-line">'
+      + '<span class="scc-shop-price-caption">Price each</span>'
+      + '<div class="scc-shop-price-badges scc-shop-confirm-price">' + sccShopCoinInputsHtml(pending.unitCp, 'oninput="sccVendorBuyEdit(this,\'' + c + '\',\'' + e + '\')"') + '</div>'
+    + '</div>'
+    + '<div class="scc-shop-confirm-hint">Haggled? Change the price here. It applies to this sale only; the shop keeps ' + sccShopMoney(listCp) + '.</div>'
+    + '<div class="scc-shop-confirm-summary">' + sccVendorConfirmSummaryHtml(stock, player, pending) + '</div>'
+    + '<div class="scc-shop-confirm-actions">'
+      + '<button class="scc-gold-btn-sm" onclick="sccVendorBuyConfirm(this,\'' + c + '\',\'' + e + '\')"' + (pending.busy ? ' disabled' : '') + '>' + (pending.busy ? 'Buying&#8230;' : 'Confirm purchase') + '</button>'
+      + '<button class="scc-btn-sm" onclick="sccVendorBuyCancel(\'' + c + '\',\'' + e + '\')">Cancel</button>'
+    + '</div>'
+  + '</div>';
+}
+function sccVendorConfirmSummaryHtml(stock, player, pending) {
+  var total = pending.unitCp * pending.qty;
+  var html = '<div>Total: <strong>' + sccShopMoney(total) + '</strong></div>';
+  if (stock.quantity != null && pending.qty > stock.quantity) html += '<div class="scc-shop-confirm-warn">Only ' + stock.quantity + ' in stock.</div>';
+  if (pending.goldCp == null) return html + '<div class="scc-shop-confirm-gold">Checking ' + sccEsc(player.name) + '&#8217;s gold&#8230;</div>';
+  if (total > pending.goldCp) return html + '<div class="scc-shop-confirm-warn">' + sccEsc(player.name) + ' has only ' + sccShopMoney(pending.goldCp) + '.</div>';
+  return html + '<div class="scc-shop-confirm-gold">' + sccEsc(player.name) + '&#8217;s gold: ' + sccShopMoney(pending.goldCp) + ' &#8594; <strong>' + sccShopMoney(pending.goldCp - total) + '</strong></div>';
+}
+function sccVendorUpdateConfirmSummary(collection, entityId) {
+  var key = sccShopKey(collection, entityId);
+  var pending = SCC_SHOP_PENDING[key];
+  var player = sccShopPlayer(collection, entityId);
+  var stock = pending && (typeof VENDOR_STOCK !== 'undefined' ? VENDOR_STOCK : []).find(function(s) { return s.id === pending.stockId; });
+  if (!pending || !player || !stock) return;
+  var html = sccVendorConfirmSummaryHtml(stock, player, pending);
+  document.querySelectorAll('.scc-shop-section').forEach(function(sec) {
+    if (sec.getAttribute('data-shop-key') !== key) return;
+    var box = sec.querySelector('.scc-shop-confirm-summary');
+    if (box) box.innerHTML = html;
+  });
+}
+function sccVendorBuyEdit(el, collection, entityId) {
+  var pending = SCC_SHOP_PENDING[sccShopKey(collection, entityId)];
+  var box = el.closest('.scc-shop-confirm');
+  if (!pending || !box) return;
+  var q = box.querySelector('.scc-shop-confirm-qty');
+  pending.qty = Math.max(1, parseInt(q && q.value) || 1);
+  pending.unitCp = sccShopReadCoins(box.querySelector('.scc-shop-confirm-price'));
+  sccVendorUpdateConfirmSummary(collection, entityId);
+}
+function sccVendorBuyCancel(collection, entityId) {
+  delete SCC_SHOP_PENDING[sccShopKey(collection, entityId)];
+  sccVendorRedraw(collection, entityId);
+}
+function sccVendorBuyConfirm(btn, collection, entityId) {
+  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit, purchases are read-only here', 'error'); return; }
+  var key = sccShopKey(collection, entityId);
+  var pending = SCC_SHOP_PENDING[key];
+  var player = sccShopPlayer(collection, entityId);
+  if (!pending || pending.busy || !player || pending.playerId !== player.id) return;
+  var box = btn.closest('.scc-shop-confirm');
+  if (box) {
+    var q = box.querySelector('.scc-shop-confirm-qty');
+    pending.qty = Math.max(1, parseInt(q && q.value) || 1);
+    pending.unitCp = sccShopReadCoins(box.querySelector('.scc-shop-confirm-price'));
+  }
+  var stock = (typeof VENDOR_STOCK !== 'undefined' ? VENDOR_STOCK : []).find(function(s) { return s.id === pending.stockId; });
+  if (!stock) { sccVendorBuyCancel(collection, entityId); return; }
+  var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === stock.item_id; });
+  var name = item ? item.name : 'Item';
+  var listCp = sccShopListPriceCp(stock);
+  var haggled = listCp != null && pending.unitCp !== listCp;
+  var note = 'Bought at ' + sccVendorDisplayName(stock)
+    + (haggled ? ' for ' + sccShopMoney(pending.unitCp) + (pending.qty > 1 ? ' each' : '') + ' after haggling' : '')
+    + (SCC_SESSION ? ' (Session ' + SCC_SESSION.session_number + ')' : '');
+  pending.busy = true;
+  btn.disabled = true; btn.innerHTML = 'Buying&#8230;';
+  sccShopRpc('shop_buy', { p_stock_id: stock.id, p_character: player.id, p_qty: pending.qty, p_unit_cp: pending.unitCp, p_note: note }).then(function(res) {
+    if (!res.ok) {
+      pending.busy = false;
+      showDMToast('Nothing changed: ' + (res.code === 'not_enough_gold' ? player.name + ' ' : '') + res.why, 'error');
+      sccVendorRedraw(collection, entityId);
+      return;
+    }
+    var d = res.data || {};
+    sccSyncGoldCaches(player.id, d.gold_cp);
+    if (d.stock_left != null) stock.quantity = d.stock_left;
+    delete SCC_SHOP_PENDING[key];
+    showDMToast(player.name + ' bought ' + (pending.qty > 1 ? pending.qty + ' \u00d7 ' : '') + name + ' for ' + sccShopMoney(d.total_cp) + '. Gold left: ' + sccShopMoney(d.gold_cp), 'success');
+    sccVendorRedraw(collection, entityId);
+    sccShopRefreshPlayerCaches(player.id);
+  });
+}
+
+// ── Sell to this shop ──
+// The selling player is the shop's Player select. Their unequipped inventory
+// rows load into the item select the first time it is opened, each priced by
+// default at half its catalog cost per unit; the DM can type any other price.
 // Equipped rows are left out so the sheet's equipped map never points at a
 // row that no longer exists.
-var SCC_SHOP_SELL_ROWS = {};
-function sccVendorSellIds(collection, entityId) {
-  var k = collection + '-' + entityId;
-  return { item: 'scc-shop-sell-item-' + k, qty: 'scc-shop-sell-qty-' + k, price: 'scc-shop-sell-price-' + k };
-}
-function sccVendorSellHtml(collection, entityId, buyerSelId) {
-  var ids = sccVendorSellIds(collection, entityId);
+function sccVendorSellHtml(collection, entityId, player) {
   var c = escQ(collection), e = escQ(entityId);
+  var st = SCC_SHOP_SELL[sccShopKey(collection, entityId)] || {};
+  var rows = player ? SCC_SHOP_SELL_ROWS[player.id] : null;
+  var itemsAll = typeof ITEMS !== 'undefined' ? ITEMS : [];
+  var opts = '<option value="">' + (!player ? 'Pick a player above first' : (rows && !rows.length ? 'Nothing unequipped to sell' : 'Choose an item to sell&#8230;')) + '</option>';
+  (rows || []).forEach(function(r) {
+    var item = itemsAll.find(function(x) { return x.id === r.item_id; });
+    var name = r.custom_name || (item ? item.name : r.item_id) || 'Item';
+    opts += '<option value="' + sccEsc(r.id) + '"' + (st.invId === r.id ? ' selected' : '') + '>' + sccEsc(name) + (r.quantity > 1 ? ' (x' + r.quantity + ')' : '') + '</option>';
+  });
   return '<div class="scc-shop-sell">'
-    + '<div class="scc-ql-section-label">Sell to this shop</div>'
+    + '<div class="scc-ql-section-label">Sell to this shop' + (player ? ' as ' + sccEsc(player.name) : '') + '</div>'
     + '<div class="scc-shop-sell-row">'
-      + '<select class="scc-input" id="' + ids.item + '" onfocus="sccVendorSellLoad(\'' + c + '\',\'' + e + '\',\'' + escQ(buyerSelId) + '\')" onmousedown="sccVendorSellLoad(\'' + c + '\',\'' + e + '\',\'' + escQ(buyerSelId) + '\')" onchange="sccVendorSellPick(\'' + c + '\',\'' + e + '\')"><option value="">Choose an item to sell&#8230;</option></select>'
-      + '<input type="number" min="1" value="1" class="scc-shop-qty-input" id="' + ids.qty + '" aria-label="Quantity">'
-      + '<input type="number" min="0" step="0.01" class="scc-shop-sell-price" id="' + ids.price + '" placeholder="gp each" aria-label="Price per item in gp">'
-      + '<button class="scc-btn-sm" onclick="sccVendorSell(\'' + c + '\',\'' + e + '\',\'' + escQ(buyerSelId) + '\')">Sell</button>'
+      + '<select class="scc-input scc-shop-sell-item"' + (player ? '' : ' disabled') + ' onfocus="sccVendorSellLoad(\'' + c + '\',\'' + e + '\')" onmousedown="sccVendorSellLoad(\'' + c + '\',\'' + e + '\')" onchange="sccVendorSellPick(this,\'' + c + '\',\'' + e + '\')">' + opts + '</select>'
+      + '<input type="number" min="1" value="' + (st.qty || 1) + '" class="scc-shop-qty-input scc-shop-sell-qty" aria-label="Quantity" oninput="sccVendorSellEdit(this,\'' + c + '\',\'' + e + '\')">'
+      + '<input type="number" min="0" step="0.01" class="scc-shop-sell-price" value="' + (st.price != null ? st.price : '') + '" placeholder="gp each" aria-label="Price per item in gp" oninput="sccVendorSellEdit(this,\'' + c + '\',\'' + e + '\')">'
+      + '<button class="scc-gold-btn-sm"' + (player ? '' : ' disabled') + ' onclick="sccVendorSell(this,\'' + c + '\',\'' + e + '\')">Sell</button>'
     + '</div>'
     + '<div class="scc-shop-sell-hint">Pays half the catalog price each by default; type any other price in gp. Equipped items are not listed: unequip on the sheet first.</div>'
   + '</div>';
 }
-function sccVendorSellReset(collection, entityId) {
-  var ids = sccVendorSellIds(collection, entityId);
-  var sel = document.getElementById(ids.item);
-  if (sel) { sel.innerHTML = '<option value="">Choose an item to sell&#8230;</option>'; sel.dataset.loadedFor = ''; }
-  var pr = document.getElementById(ids.price); if (pr) pr.value = '';
-  var q = document.getElementById(ids.qty); if (q) q.value = 1;
-}
-function sccVendorSellLoad(collection, entityId, buyerSelId) {
-  var ids = sccVendorSellIds(collection, entityId);
-  var sel = document.getElementById(ids.item);
-  var buyerSel = document.getElementById(buyerSelId);
-  var player = SCC_PLAYERS[buyerSel ? parseInt(buyerSel.value) : 0];
-  if (!sel || !player || sel.dataset.loadedFor === player.id) return;
-  sel.dataset.loadedFor = player.id;
+function sccVendorSellLoad(collection, entityId) {
+  var player = sccShopPlayer(collection, entityId);
+  if (!player || SCC_SHOP_SELL_ROWS.hasOwnProperty(player.id)) return;
+  SCC_SHOP_SELL_ROWS[player.id] = null; // loading; blocks a second fetch
   sccFetch('inventory', '&character_id=eq.' + encodeURIComponent(player.id) + '&order=sort_order.asc').then(function(rows) {
-    var itemsAll = typeof ITEMS !== 'undefined' ? ITEMS : [];
-    var list = (Array.isArray(rows) ? rows : []).filter(function(r) { return !r.equipped_slot && (r.quantity || 0) > 0; });
-    var opts = '<option value="">' + (list.length ? 'Choose an item to sell&#8230;' : 'Nothing unequipped to sell') + '</option>';
-    list.forEach(function(r) {
-      SCC_SHOP_SELL_ROWS[r.id] = r;
-      var item = itemsAll.find(function(x) { return x.id === r.item_id; });
-      var name = r.custom_name || (item ? item.name : r.item_id) || 'Item';
-      opts += '<option value="' + sccEsc(r.id) + '">' + sccEsc(name) + (r.quantity > 1 ? ' (x' + r.quantity + ')' : '') + '</option>';
-    });
-    sel.innerHTML = opts;
-  }).catch(function() { sel.dataset.loadedFor = ''; showDMToast('Could not load ' + player.name + '\'s inventory', 'error'); });
+    SCC_SHOP_SELL_ROWS[player.id] = (Array.isArray(rows) ? rows : []).filter(function(r) { return !r.equipped_slot && (r.quantity || 0) > 0; });
+    sccVendorRedraw(collection, entityId);
+  }).catch(function() { delete SCC_SHOP_SELL_ROWS[player.id]; showDMToast('Could not load ' + player.name + '\'s inventory', 'error'); });
 }
-function sccVendorSellPick(collection, entityId) {
-  var ids = sccVendorSellIds(collection, entityId);
-  var sel = document.getElementById(ids.item);
-  var row = sel ? SCC_SHOP_SELL_ROWS[sel.value] : null;
-  var pr = document.getElementById(ids.price);
-  if (!pr) return;
+function sccVendorSellPick(sel, collection, entityId) {
+  var key = sccShopKey(collection, entityId);
+  var player = sccShopPlayer(collection, entityId);
+  var row = player ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === sel.value; }) : null;
   var item = row ? (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === row.item_id; }) : null;
-  pr.value = (item && item.cost_gp != null) ? (Math.floor(Math.round(item.cost_gp * 100) / 2) / 100) : '';
+  var price = (item && item.cost_gp != null) ? (Math.floor(Math.round(item.cost_gp * 100) / 2) / 100) : null;
+  SCC_SHOP_SELL[key] = { invId: row ? row.id : null, qty: 1, price: price };
+  var wrap = sel.closest('.scc-shop-sell-row');
+  if (wrap) {
+    wrap.querySelector('.scc-shop-sell-price').value = price != null ? price : '';
+    wrap.querySelector('.scc-shop-sell-qty').value = 1;
+  }
 }
-function sccVendorSell(collection, entityId, buyerSelId) {
+function sccVendorSellEdit(el, collection, entityId) {
+  var key = sccShopKey(collection, entityId);
+  var st = SCC_SHOP_SELL[key] = SCC_SHOP_SELL[key] || {};
+  var wrap = el.closest('.scc-shop-sell-row');
+  if (!wrap) return;
+  st.qty = Math.max(1, parseInt(wrap.querySelector('.scc-shop-sell-qty').value) || 1);
+  var p = wrap.querySelector('.scc-shop-sell-price').value;
+  st.price = p === '' ? null : p;
+}
+function sccVendorSell(btn, collection, entityId) {
   if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit, sales are read-only here', 'error'); return; }
-  var ids = sccVendorSellIds(collection, entityId);
-  var sel = document.getElementById(ids.item);
-  var row = sel ? SCC_SHOP_SELL_ROWS[sel.value] : null;
+  var key = sccShopKey(collection, entityId);
+  var player = sccShopPlayer(collection, entityId);
+  if (!player) { showDMToast('Pick who is selling first', 'error'); return; }
+  var wrap = btn.closest('.scc-shop-sell-row');
+  var sel = wrap && wrap.querySelector('.scc-shop-sell-item');
+  var row = sel ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === sel.value; }) : null;
   if (!row) { showDMToast('Choose an item to sell first', 'error'); return; }
-  var buyerSel = document.getElementById(buyerSelId);
-  var player = SCC_PLAYERS[buyerSel ? parseInt(buyerSel.value) : 0];
-  if (!player || player.id !== row.character_id) { showDMToast('Pick the item again for this player', 'error'); sccVendorSellReset(collection, entityId); return; }
-  var sheet = SCC_SHEETS[player.id];
-  if (!sheet) { showDMToast('No character sheet found for ' + player.name, 'error'); return; }
-  var qtyEl = document.getElementById(ids.qty), prEl = document.getElementById(ids.price);
-  var qty = Math.max(1, parseInt(qtyEl && qtyEl.value) || 1);
+  var qty = Math.max(1, parseInt(wrap.querySelector('.scc-shop-sell-qty').value) || 1);
   var have = row.quantity || 1;
   if (qty > have) { showDMToast(player.name + ' only has ' + have, 'error'); return; }
-  var unit = parseFloat(prEl && prEl.value);
+  var unit = parseFloat(wrap.querySelector('.scc-shop-sell-price').value);
   if (!(unit >= 0)) { showDMToast('Type a price first', 'error'); return; }
-  var payCP = Math.round(unit * 100) * qty;
+  var unitCp = Math.round(unit * 100);
   var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === row.item_id; });
   var name = row.custom_name || (item ? item.name : 'Item');
-  var invOp = qty >= have
-    ? fetch(SCC_URL + '/rest/v1/inventory?id=eq.' + encodeURIComponent(row.id), { method: 'DELETE', headers: { 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON } })
-    : sccPatch('inventory', '?id=eq.' + encodeURIComponent(row.id), { quantity: have - qty });
-  invOp.then(function(r) {
-    if (!r.ok) { showDMToast('Sale failed, nothing changed', 'error'); return null; }
-    // Live gold (adjust_gold RPC), same as buying, so a stale cached sheet never overwrites the player's real total.
-    return sccAdjustGold(player.id, payCP).then(function(g) {
-      if (!g.ok) { showDMToast('Item removed but payment failed: give ' + (payCP / 100) + ' gp by hand', 'error'); return null; }
-      return true;
-    });
-  }).then(function(ok) {
-    if (!ok) return;
-    // Restock: if this shop already stocks the item with a counted quantity, it goes up.
-    var stock = sccVendorStockFor(collection, entityId).find(function(s) { return s.item_id && s.item_id === row.item_id; });
-    if (stock && stock.quantity != null) {
-      stock.quantity = stock.quantity + qty;
-      sccPatch('vendor_stock', '?id=eq.' + encodeURIComponent(stock.id), { quantity: stock.quantity });
+  btn.disabled = true; btn.innerHTML = 'Selling&#8230;';
+  sccShopRpc('shop_sell', { p_inv_id: row.id, p_character: player.id, p_qty: qty, p_unit_cp: unitCp, p_entity_collection: collection, p_entity_id: entityId }).then(function(res) {
+    if (!res.ok) {
+      showDMToast('Nothing changed: ' + res.why, 'error');
+      delete SCC_SHOP_SELL_ROWS[player.id];
+      sccVendorRedraw(collection, entityId);
+      sccVendorSellLoad(collection, entityId);
+      return;
     }
-    delete SCC_SHOP_SELL_ROWS[row.id];
-    showDMToast(player.name + ' sold ' + (qty > 1 ? qty + ' x ' : '') + name + ' for ' + (payCP / 100) + ' gp', 'success');
-    sccVendorRefreshLookup(collection, entityId);
-  }).catch(function() { showDMToast('Sale failed', 'error'); });
+    var d = res.data || {};
+    sccSyncGoldCaches(player.id, d.gold_cp);
+    if (d.stock_left != null) {
+      var stock = sccVendorStockFor(collection, entityId).find(function(s) { return s.item_id === row.item_id && s.quantity != null; });
+      if (stock) stock.quantity = d.stock_left;
+    }
+    delete SCC_SHOP_SELL[key];
+    delete SCC_SHOP_SELL_ROWS[player.id];
+    sccVendorSellLoad(collection, entityId);
+    showDMToast(player.name + ' sold ' + (qty > 1 ? qty + ' \u00d7 ' : '') + name + ' for ' + sccShopMoney(d.total_cp) + '. Gold now: ' + sccShopMoney(d.gold_cp), 'success');
+    sccVendorRedraw(collection, entityId);
+    sccShopRefreshPlayerCaches(player.id);
+  });
 }
 
 function sccVendorToggleAddRow(collection, entityId) {
@@ -29517,11 +29789,10 @@ function sccVendorSearchStock(collection, entityId, query) {
 // (e.g. "Nothing in stock yet." right after adding real stock) until
 // manually collapsed and reopened.
 function sccVendorRefreshLookup(collection, entityId) {
-  var lookupType = collection === 'pois' ? 'city' : 'organization';
-  if (SCC_LOOKUP_TYPE === lookupType && SCC_LOOKUP_ID === entityId) {
-    sccOpenLookup(lookupType, entityId);
-  }
-  sccRenderLocationPanel();
+  // Redraws just this shop's section(s) in place (sccVendorRedraw), which
+  // covers both surfaces without force-opening the drawer or resetting the
+  // drawer's scroll position.
+  sccVendorRedraw(collection, entityId);
 }
 
 function sccVendorAddStock(collection, entityId, itemId) {
@@ -29555,28 +29826,19 @@ function sccVendorSetField(stockId, field, value) {
   });
 }
 
-// Price is edited as 3 separate gp/sp/cp integer inputs, same shape as
-// renderPlayerCurrencySection()/sccPlayerCurrencyBlur() already use for a
-// character's own gold_cp -- whichever of the 3 fields just blurred is
-// combined with its two (possibly-just-typed) siblings into one total,
-// converted back to the decimal-gp shape price_gp_override already stores.
-// catalogCp is passed in as a real JS literal baked in at render time
-// (not re-derived from the DOM) since there's no reliable way to tell "the
-// field still shows the untouched catalog default" from "the DM retyped
-// the exact same number" by inspecting the inputs alone -- comparing
-// against it means retyping the catalog price reverts to null (so the row
-// keeps tracking a future catalog price change live) instead of freezing
-// it as a redundant explicit override the instant a DM blurs the field.
-function sccVendorPriceBlur(stockId, catalogCp) {
+// The shop's list price is edited as 3 gp/sp/cp inputs, read relative to
+// the edited input (the same shop can be on screen twice). catalogCp is the
+// catalog price baked in at render time: typing it back clears the override
+// so the row keeps tracking the catalog. Haggling never comes through here;
+// it is a per-sale price in the Buy confirm step.
+function sccVendorPriceBlur(el, stockId, catalogCp) {
   if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — shop stock is read-only here', 'error'); return; }
-  var gpEl = document.getElementById('scc-shop-price-gp-' + stockId);
-  var spEl = document.getElementById('scc-shop-price-sp-' + stockId);
-  var cpEl = document.getElementById('scc-shop-price-cp-' + stockId);
-  if (!gpEl || !spEl || !cpEl) return;
-  var gp = Math.max(0, parseInt(gpEl.value) || 0);
-  var sp = Math.max(0, parseInt(spEl.value) || 0);
-  var cp = Math.max(0, parseInt(cpEl.value) || 0);
-  var totalCp = gp * 100 + sp * 10 + cp;
+  var wrap = el && el.closest('.scc-shop-price-badges');
+  if (!wrap) return;
+  var stock = (typeof VENDOR_STOCK !== 'undefined' ? VENDOR_STOCK : []).find(function(s) { return s.id === stockId; });
+  if (!stock) return;
+  var totalCp = sccShopReadCoins(wrap);
+  if (totalCp === sccShopListPriceCp(stock)) return; // unchanged, no write
   var override = (catalogCp != null && totalCp === catalogCp) ? null : (totalCp / 100);
   sccVendorSetField(stockId, 'price_gp_override', override);
 }
@@ -29592,39 +29854,6 @@ function sccVendorRemoveStock(stockId, collection, entityId) {
     sccVendorRefreshLookup(collection, entityId);
     showDMToast('Removed from shop stock', 'success');
   }).catch(function() { showDMToast('Remove failed', 'error'); });
-}
-
-function sccVendorBuy(stockId, buyerSelId) {
-  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — purchases are read-only here', 'error'); return; }
-  var stock = (typeof VENDOR_STOCK !== 'undefined' ? VENDOR_STOCK : []).find(function(s) { return s.id === stockId; });
-  if (!stock) return;
-  var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === stock.item_id; });
-  var price = (stock.price_gp_override != null) ? stock.price_gp_override : (item && item.cost_gp != null ? item.cost_gp : null);
-  if (price == null) { showDMToast('This item has no price set', 'error'); return; }
-  var buyerSel = document.getElementById(buyerSelId);
-  var buyerIdx = buyerSel ? parseInt(buyerSel.value) : 0;
-  var player = SCC_PLAYERS[buyerIdx];
-  if (!player) { showDMToast('No player selected', 'error'); return; }
-  var sheet = SCC_SHEETS[player.id];
-  if (!sheet) { showDMToast('No character sheet found for ' + player.name, 'error'); return; }
-  var qtyInput = document.getElementById('scc-shop-buyqty-' + stockId);
-  var qty = qtyInput ? Math.max(1, parseInt(qtyInput.value) || 1) : 1;
-  if (stock.quantity != null && qty > stock.quantity) { showDMToast('Only ' + stock.quantity + ' in stock', 'error'); return; }
-  var totalCP = Math.round(price * 100) * qty;
-  sccAdjustGold(player.id, -totalCP).then(function(g) {
-    if (!g.ok) { showDMToast(g.error === 'not_enough_gold' ? player.name + ' cannot afford this (' + (totalCP / 100) + ' gp needed)' : 'Purchase failed, nothing changed', 'error'); return null; }
-    return sccPostInventory({ character_id: player.id, token: player.token || '', item_id: stock.item_id, quantity: qty, is_favorite: false, sort_order: 999, dm_granted: false, notes: 'Bought at ' + sccVendorDisplayName(stock) + (SCC_SESSION ? ' (Session ' + SCC_SESSION.session_number + ')' : '') });
-  }).then(function(r2) {
-    if (!r2) return;
-    if (!r2.ok) { showDMToast('Gold deducted but item grant failed', 'error'); return; }
-    if (stock.quantity != null) {
-      var newQty = stock.quantity - qty;
-      stock.quantity = newQty;
-      sccPatch('vendor_stock', '?id=eq.' + encodeURIComponent(stock.id), { quantity: newQty });
-    }
-    showDMToast((item ? item.name : 'Item') + ' purchased for ' + player.name, 'success');
-    sccVendorRefreshLookup(stock.entity_collection, stock.entity_id);
-  }).catch(function() { showDMToast('Purchase failed', 'error'); });
 }
 
 function sccAwardCoins(combatantIdx) {
