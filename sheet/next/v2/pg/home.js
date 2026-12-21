@@ -26,13 +26,66 @@
       return {q:q,st:st,total:beats.length,done:st==='done'?beats.length:done.length,last:last&&last.title,mine:!!q.personal_pc};
     }).filter(Boolean).sort(function(a,b){var r={active:0,hold:1,done:2};return r[a.st]-r[b.st]||(b.mine-a.mine)||(b.done/(b.total||1))-(a.done/(a.total||1))||String(a.q.name).localeCompare(b.q.name)});
   }
-  function questCard(x){
-    var q=x.q,S=QST[x.st];
+  // Names in quest text link to the player-facing wiki entity: hover shows a small card, a click opens a quick look.
+  // Only player_facing people and places (plus the party) are linked, so nothing hidden leaks.
+  function qEnts(D){
+    var W=window.R6ROOT||'../',E={},add=function(n,img,type,d,u){n=String(n||'').trim();if(n.length<3||E[n])return;E[n]={n:n,img:img||'',type:type,d:String(d||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),u:u||''}};
+    (D.entCities||[]).forEach(function(c){add(c.name,c.image,'Place',c.summary,W+'index.html#city/'+c.id)});
+    (D.entPois||[]).forEach(function(c){add(c.name,c.image,'Place',c.summary,W+'index.html#poi/'+c.id)});
+    (D.entPeople||[]).forEach(function(c){add(c.name,c.image,'Person',c.summary||c.role,W+'index.html#character/'+c.id)});
+    (D.entOrgs||[]).forEach(function(c){add(c.name,c.image,'Group',c.summary,W+'index.html#org/'+c.id)});
+    // short names: "The Forres Brothers Inn" also as "Forres Brothers Inn"; a person or group also by the first word of
+    // their name no other entry uses ("Gerald" for Gobblewump Gerald, "Conclave" for The Gigglegloom Conclave)
+    var STOP={the:1,and:1,old:1,little:1,mother:1,father:1,brother:1,sister:1,captain:1,lord:1,lady:1},cnt={};
+    var words=function(n){return n.split(/[^A-Za-z'-]+/).filter(function(w){return w.length>=4&&/^[A-Z]/.test(w)&&!STOP[w.toLowerCase()]})};
+    Object.keys(E).forEach(function(n){var seen={};words(n).forEach(function(w){if(!seen[w]){seen[w]=1;cnt[w]=(cnt[w]||0)+1}})});
+    Object.keys(E).forEach(function(n){var e=E[n],m=n.match(/^The (.{3,})$/);if(m&&!E[m[1]])E[m[1]]=Object.assign({},e,{full:n});
+      if(e.type!=='Person'&&e.type!=='Group')return;var w=words(n).filter(function(x){return cnt[x]===1&&x!==n})[e.type==='Group'?'pop':'shift']();if(w&&!E[w])E[w]=Object.assign({},e,{full:n})});
+    (D.party||[]).concat(D.ch?[D.ch]:[]).forEach(function(p){var ph=(D.partyPhotos&&D.partyPhotos[p.id])||'',d='Level '+(p.level||1)+' '+cap(p.class_id)+'. One of your party.';add(p.name,ph,'Party',d);add(String(p.name).split(' ')[0],ph,'Party',d)});
+    return E;
+  }
+  function qLink(t,E){
+    var names=Object.keys(E).sort(function(a,b){return b.length-a.length});
+    if(!names.length)return esc(t);
+    var re=new RegExp('(^|[^A-Za-z0-9])('+names.map(function(n){return n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|')+')(?![A-Za-z0-9])','g'),out='',last=0,m;
+    while((m=re.exec(t))){var i=m.index+m[1].length,n=m[2],e=E[n];out+=esc(t.slice(last,i));last=i+n.length;
+      out+='<span class="h6-ent r4-tipwrap" role="button" tabindex="0" data-r6ent="'+esc(n)+'">'+esc(n)+'<span class="r4-tip r4-left h6-enttip">'+(e.img?'<img src="'+esc(H.img(e.img))+'" alt="">':'')+'<span><b>'+esc(e.full||e.n)+'</b><span class="ty">'+esc(e.type)+'</span>'+(e.d?'<span class="dd">'+esc(e.d.length>140?e.d.slice(0,140).replace(/\s+\S*$/,'')+'...':e.d)+'</span>':'')+'<span class="hint">Click for a quick look</span></span></span></span>'}
+    return out+esc(t.slice(last));
+  }
+  function qlOpen(n){
+    var E=window.R6qEnts||{},e=E[n];if(!e)return;qlClose();
+    var o=document.createElement('div');o.id='r6-qql';o.className='r6-qql-ov';
+    o.innerHTML='<div class="h6-ql r6-qql" role="dialog" aria-label="Quick look: '+esc(e.full||e.n)+'">'+(e.img?'<div class="im"><img src="'+esc(H.img(e.img))+'" alt=""><button type="button" class="x" aria-label="Close">&#215;</button></div>':'<div style="height: 48px; position: relative"><button type="button" class="x" aria-label="Close">&#215;</button></div>')
+      +'<div class="bd"><div class="r4-eyebrow" style="color: '+MUT+'">'+esc(e.type.toUpperCase())+'</div><b style="font-size: 22px">'+esc(e.full||e.n)+'</b>'+(e.d?'<div style="font-size: 14.5px; line-height: 1.5; color: #c3cadb">'+esc(e.d)+'</div>':'')
+      +(e.u?'<div class="acts"><a href="'+esc(e.u)+'" target="_blank" rel="noopener">Open in the wiki</a></div>':'')+'</div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('mousedown',function(ev){if(ev.target===o)qlClose()});
+    o.querySelector('.x').addEventListener('click',qlClose);
+    document.addEventListener('keydown',qlKey,true);
+  }
+  function qlClose(){var o=document.getElementById('r6-qql');if(o)o.remove();document.removeEventListener('keydown',qlKey,true)}
+  function qlKey(e){if(e.key==='Escape'){e.preventDefault();qlClose()}}
+  if(!window.R6qlWired){window.R6qlWired=1;
+    document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-r6ent]');if(!t)return;e.preventDefault();qlOpen(t.getAttribute('data-r6ent'))});
+    document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('data-r6ent')){e.preventDefault();qlOpen(e.target.getAttribute('data-r6ent'))}});
+    var st=document.createElement('style');st.id='r6-qql-css';
+    st.textContent='.h6-ent{color:#e8e8f0;text-decoration:underline dotted #9aa5c2;text-underline-offset:3px;cursor:pointer}.h6-ent:hover,.h6-ent:focus-visible{color:#fff;text-decoration-color:#e8e8f0;outline:none}'
+      +'.h6-ent>.h6-enttip{display:flex;gap:10px;align-items:flex-start;width:280px;top:calc(100% + 6px);visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}'
+      +'.r4-tipwrap.h6-ent:hover>.h6-enttip{display:flex;visibility:visible;opacity:1;transition:opacity .15s .6s,visibility 0s .6s}'
+      +'.h6-enttip img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}.h6-enttip>span{display:flex;flex-direction:column;gap:2px}.h6-enttip .ty{font-size:11px;font-weight:700;letter-spacing:.06em;color:#9aa5c2;text-transform:uppercase}.h6-enttip .dd{color:#c3cadb}.h6-enttip .hint{margin-top:4px;font-size:11.5px;color:#9aa5c2}'
+      +'.r6-qql-ov{position:fixed;inset:0;z-index:99000;background:rgba(5,7,14,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Roboto,system-ui,sans-serif;color:#e8e8f0}'
+      +'.r6-qql-ov .h6-ql.r6-qql{position:relative;right:auto;top:auto;transform:none}.r6-qql-ov .h6-ql.r6-qql .im img{object-position:50% 20%}';
+    document.head.appendChild(st)}
+  function questCard(x,E,D){
+    var q=x.q,S=QST[x.st],loc=null,ol=q.origin_location;
+    if(ol&&ol.id){var pool=ol.collection==='pois'?(D.entPois||[]):(D.entCities||[]);loc=pool.filter(function(c){return c.id===ol.id})[0]||null}
     return '<div class="h6-q'+(x.st==='done'?' is-done':'')+'">'+(q.thumbnail?'<img src="'+esc(H.img(q.thumbnail))+'" alt="">':'<span class="h6-qph" aria-hidden="true">'+svg(C.I.scroll,34,2)+'</span>')
-      +'<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1"><div style="display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center"><b style="font-size: 17px">'+esc(q.name)+'</b>'
-      +'<span style="padding: 1px 9px; border-radius: 999px; border: 1px solid '+S.c+'; color: '+S.c+'; font-size: 11px; font-weight: 700; letter-spacing: .04em">'+S.t.toUpperCase()+'</span>'
+      +'<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1">'
+      +(loc?'<span class="h6-qloc">'+svg(C.I.pin,12,2.4)+qLink(loc.name,E)+'</span>':'')
+      +'<div style="display: flex; gap: 10px; align-items: flex-start"><div style="flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center"><b style="font-size: 17px">'+esc(q.name)+'</b>'
       +(x.mine?'<span style="padding: 1px 9px; border-radius: 999px; background: #28304a; color: #e8e8f0; font-size: 11px; font-weight: 700; letter-spacing: .04em">YOUR STORY</span>':'')+'</div>'
-      +'<span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+esc(q.short_description||'')+'</span></div></div>';
+      +'<span style="flex: none; margin-left: auto; padding: 1px 9px; border-radius: 999px; border: 1px solid '+S.c+'; color: '+S.c+'; font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap">'+S.t.toUpperCase()+'</span></div>'
+      +'<span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+qLink(q.short_description||'',E)+'</span></div></div>';
   }
   // ---- rename a companion (players pick their own names) ----
   var PEN='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
@@ -138,9 +191,11 @@
     var hero='<div class="h6-hero"><div class="pic"><img src="'+photo+'" alt="'+esc(M.name)+'"></div></div>';
     var compcard='<div class="h-card h6-compcard"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR COMPANIONS</span>'+(comps?'<div class="r6-rn-hint">'+PEN+'Tap a companion\'s name to give them a new name.</div><div class="h6-comps">'+comps+'</div>':'<div style="font-size:14px;color:'+MUT+'">No companions travelling with you yet.</div>')+'</div>';
     // quests
-    var QL=questList(D),qOpen=QL.filter(function(q){return q.st!=='done'}),qDone=QL.filter(function(q){return q.st==='done'});
-    var qs=qOpen.map(questCard).join('')
-      +(qDone.length?'<div class="h6-qdone"><span class="r4-eyebrow" style="color: '+MUT+'">COMPLETED</span>'+qDone.map(questCard).join('')+'</div>':'');
+    var QL=questList(D),qOpen=QL.filter(function(q){return q.st!=='done'}),qDone=QL.filter(function(q){return q.st==='done'}),QE=qEnts(D);window.R6qEnts=QE;
+    var card=function(x){return questCard(x,QE,D)};
+    // Completed starts closed; open/closed lives in the page state (qDoneOpen) so re-renders keep it
+    var qs=qOpen.map(card).join('')
+      +(qDone.length?'<div class="h6-qdone"><button type="button" onClick="{{toggleQDone}}" class="h6-qdtog" aria-expanded="{{qDoneExp}}"><span class="h6-qchev {{qDoneCls}}">'+svg(C.I.chev,14,3)+'</span><span class="r4-eyebrow" style="color: '+MUT+'">COMPLETED ('+qDone.length+')</span></button><sc-if value="{{qDoneOpen}}" hint-placeholder-val="{{ false }}"><div class="h6-qdl">'+qDone.map(card).join('')+'</div></sc-if></div>':'');
     var quests='<div class="h-card" style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: baseline; gap: 10px"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR QUESTS</span>'+(qOpen.length?'<span style="font-size: 12px; color: '+MUT+'">'+qOpen.length+' in progress</span>':'')+'</div>'+(qs||'<div style="font-size:14px;color:'+MUT+'">Your DM will share your quests here as you uncover them.</div>')+'</div>';
     var nItems=(D.inv||[]).reduce(function(a,r){return a+(r.quantity||1)},0);
     var pack='<a href="#inv" class="h6-pack" aria-label="Open your inventory"><img src="'+U('backpack')+'" alt=""><div class="lab"><b>Inventory</b><div style="margin-top: 2px; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 2px 8px #000">'+nItems+' item'+(nItems===1?'':'s')+'</div></div></a>';
