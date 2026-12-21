@@ -10,10 +10,10 @@
   // a new PC turns the whole scene back into portrait cards; a new companion gets a small round badge.
   var PARTY_SCENE={
     img:function(){return R6BASE+'assets/party-camp.webp'},
-    pcs:{'hana-sable-9fb5b3':[22,60],'visenya-oryn-d961fb':[41,59.5],'kael-evander-a2382a':[68.5,57]},
-    pets:{'meeko-raccoon':[15,51.5,'hana-sable-9fb5b3'],'drogon-tinywing':[11,65.5,'hana-sable-9fb5b3'],'giggie-draft-horse':[22,29,'hana-sable-9fb5b3'],
-      'pseudodragon-visenya':[52.5,48.5,'visenya-oryn-d961fb'],'evie-hawk':[87,41,'kael-evander-a2382a'],'fibi-cat':[84,60,'kael-evander-a2382a']},
-    fire:[49,59]
+    pcs:{'hana-sable-9fb5b3':[23,62],'visenya-oryn-d961fb':[41,59.5],'kael-evander-a2382a':[70,60]},
+    pets:{'meeko-raccoon':[19.5,46,'hana-sable-9fb5b3'],'drogon-tinywing':[34,54.5,'hana-sable-9fb5b3'],'giggie-draft-horse':[19,22,'hana-sable-9fb5b3'],
+      'pseudodragon-visenya':[51,42.5,'visenya-oryn-d961fb'],'evie-hawk':[91,39.5,'kael-evander-a2382a'],'fibi-cat':[87,58,'kael-evander-a2382a']},
+    fire:[50,62]
   };
   function partyScene(D,ch){
     var S=PARTY_SCENE,all=[ch].concat(D.party||[]);
@@ -39,12 +39,12 @@
     if(document.getElementById('c5-party-css'))return;
     var st=document.createElement('style');st.id='c5-party-css';
     st.textContent=[
-      '.c5-scene.c5-party{background:#0a0a0f}',
-      '.c5-party>.bg,.c5-party>.c5-pl{inset:auto;left:0;top:-30px;width:100%;height:auto;aspect-ratio:16/9;background-size:100% 100%;background-position:0 0}',
+      '.c5-scene.c5-party{background:#0a0a0f;height:780px}',
+      '.c5-party>.bg,.c5-party>.c5-pl{inset:auto;left:0;top:12px;width:100%;height:auto;aspect-ratio:16/9;background-size:100% 100%;background-position:0 0}',
       '.c5-party>.bg{-webkit-mask-image:linear-gradient(180deg,#000 88%,transparent);mask-image:linear-gradient(180deg,#000 88%,transparent)}',
       '.c5-party>.r4-fglow,.c5-party>.r4-spark,.c5-party .r4-star{display:none}',
       '.c5-party>.c5-night{filter:brightness(.62) saturate(.75) contrast(1.06)}',
-      '.c5-party>.c5-nightwash{background:radial-gradient(ellipse 30% 30% at 49% 59%,transparent,rgba(12,18,52,.35) 60%),linear-gradient(180deg,rgba(20,28,84,.62),rgba(28,36,92,.42) 55%,rgba(14,16,40,.5));mix-blend-mode:multiply}',
+      '.c5-party>.c5-nightwash{background:radial-gradient(ellipse 30% 30% at 50% 62%,transparent,rgba(12,18,52,.35) 60%),linear-gradient(180deg,rgba(20,28,84,.62),rgba(28,36,92,.42) 55%,rgba(14,16,40,.5));mix-blend-mode:multiply}',
       '.c5-pl{position:absolute;z-index:2;pointer-events:none}',
       '.c5-pl>*{pointer-events:auto}',
       '.c5-pfire{position:absolute;width:30%;aspect-ratio:16/9;transform:translate(-50%,-55%);border-radius:50%;pointer-events:none !important;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,50,.32),rgba(255,90,20,.1) 45%,transparent 70%);mix-blend-mode:screen;animation:c5flick 2.6s ease-in-out infinite alternate}',
@@ -57,8 +57,8 @@
       '.c5-ppet .r4-tip{top:14px}',
       '.c5-pnew{width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #121829;box-shadow:0 0 0 2px #4ade80,0 6px 12px rgba(0,0,0,.6);background-size:cover;background-position:center}',
       '.c5-pnew .t{left:50%;top:100%;transform:translateX(-50%);margin-top:3px}',
-      '@media (max-width: 1000px){.c5-party>.bg,.c5-party>.c5-pl{top:var(--c5top)}.c5-scene.c5-party{--c5top:64px}.c5-scene.c5-party .c5-panel{margin-top:calc(56.25% + var(--c5top) - 40px)}}',
-      '@media (max-width: 700px){.c5-scene.c5-party{--c5top:52px}}',
+      '@media (max-width: 1000px){.c5-scene.c5-party{height:auto}.c5-party>.bg,.c5-party>.c5-pl{top:var(--c5top)}.c5-scene.c5-party{--c5top:64px}.c5-scene.c5-party .c5-panel{margin-top:calc(56.25% + var(--c5top) - 40px)}}',
+      '@media (max-width: 700px){.c5-scene.c5-party{--c5top:92px}}',
       '@media (max-width: 700px){.c5-ptag{font-size:10px;padding:2px 7px}.c5-ppet .t{font-size:9px;padding:0 5px}}'
     ].join('\n');
     document.head.appendChild(st);
