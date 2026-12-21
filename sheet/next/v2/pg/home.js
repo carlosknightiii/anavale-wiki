@@ -10,7 +10,7 @@
   // Shown: active or completed quests, plus any quest the party has already played a beat of
   // (a beat in progress or done), so a quest the DM forgot to flip to active still appears.
   // Hidden: untouched available/blocked quests, and another player's personal quest.
-  // State colours follow the quest colour rule: in progress gold, on hold red, done green.
+  // State colours follow the quest colour rule: on hold red, done green. In-progress quests show no badge (Carlos 2026-12-21).
   // No step counts or beat names on the card (DM call 2026-12-21).
   var QST={active:{t:'In progress',c:'#f0b429'},hold:{t:'On hold',c:'#f87171'},done:{t:'Done',c:'#4ade80'}};
   function questList(D){
@@ -84,7 +84,7 @@
       +(loc?'<span class="h6-qloc">'+svg(C.I.pin,12,2.4)+qLink(loc.name,E)+'</span>':'')
       +'<div style="display: flex; gap: 10px; align-items: flex-start"><div style="flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center"><b style="font-size: 17px">'+esc(q.name)+'</b>'
       +(x.mine?'<span style="padding: 1px 9px; border-radius: 999px; background: #28304a; color: #e8e8f0; font-size: 11px; font-weight: 700; letter-spacing: .04em">YOUR STORY</span>':'')+'</div>'
-      +'<span style="flex: none; margin-left: auto; padding: 1px 9px; border-radius: 999px; border: 1px solid '+S.c+'; color: '+S.c+'; font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap">'+S.t.toUpperCase()+'</span></div>'
+      +(x.st==='active'?'':'<span style="flex: none; margin-left: auto; padding: 1px 9px; border-radius: 999px; border: 1px solid '+S.c+'; color: '+S.c+'; font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap">'+S.t.toUpperCase()+'</span>')+'</div>'
       +'<span style="font-size: 14px; line-height: 1.4; color: #c3cadb">'+qLink(q.short_description||'',E)+'</span></div></div>';
   }
   // ---- rename a companion (players pick their own names) ----
