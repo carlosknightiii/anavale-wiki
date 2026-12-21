@@ -80,6 +80,8 @@
   function isLocal(h) { return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'; }
   function gate(then) {
     if (isLocal(location.hostname)) { try { sessionStorage.setItem('dm_auth', '1'); } catch (e) {} }
+    // Remembered sign-in shared with dm.html (localStorage dm_auth).
+    try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_auth', '1'); } catch (e) {}
     var ok = false;
     try { ok = sessionStorage.getItem('dm_auth') === '1'; } catch (e) {}
     if (ok) return then();
@@ -90,7 +92,7 @@
     document.getElementById('hub-gate-form').addEventListener('submit', function (e) {
       e.preventDefault();
       if (inp.value === 'anavale-dm') {
-        try { sessionStorage.setItem('dm_auth', '1'); } catch (err) {}
+        try { sessionStorage.setItem('dm_auth', '1'); localStorage.setItem('dm_auth', '1'); } catch (err) {}
         g.hidden = true; then();
       } else {
         document.getElementById('hub-gate-error').hidden = false;

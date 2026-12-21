@@ -90,6 +90,8 @@
       document.documentElement.style.setProperty('--sf-banner-h', b.offsetHeight + 'px');
     }
     if (isLocal(location.hostname)) { try { sessionStorage.setItem('dm_auth', '1'); } catch (e) {} }
+    // Remembered sign-in shared with dm.html (localStorage dm_auth).
+    try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_auth', '1'); } catch (e) {}
     var authed = false;
     try { authed = sessionStorage.getItem('dm_auth') === '1'; } catch (e) {}
     if (authed) return start();
@@ -100,7 +102,7 @@
       e.preventDefault();
       var inp = document.getElementById('sf-gate-input');
       if (inp.value === 'anavale-dm') {
-        try { sessionStorage.setItem('dm_auth', '1'); } catch (err) {}
+        try { sessionStorage.setItem('dm_auth', '1'); localStorage.setItem('dm_auth', '1'); } catch (err) {}
         gate.hidden = true;
         start();
       } else {

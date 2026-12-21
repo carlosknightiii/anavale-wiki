@@ -1283,6 +1283,12 @@ function dmIsLocalHost(hostname) {
 if (dmIsLocalHost(location.hostname)) {
   try { sessionStorage.setItem('dm_auth', '1'); } catch (e) {}
 }
+/* Remembered sign-in (2026-12-21, DM ask: "don't force me to sign in again"):
+   a correct password on dm.html, hub.html or session-flow.html also sets
+   localStorage dm_auth, so every DM page in this browser opens without
+   asking again, in any tab, after a restart too. Copied into the session
+   flag here so every existing sessionStorage dm_auth check works as is. */
+try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_auth', '1'); } catch (e) {}
 </script>
 
 <!-- ══════════════════════════════════════════
@@ -13141,6 +13147,7 @@ function checkPassword() {
   var error = document.getElementById('gate-error');
   if (input.value === 'anavale-dm') {
     sessionStorage.setItem('dm_auth', '1');
+    try { localStorage.setItem('dm_auth', '1'); } catch (e) {} // remembered sign-in, see the top-of-page gate script
     var overlay = document.getElementById('gate');
     overlay.classList.add('fade-out');
     setTimeout(function() {
