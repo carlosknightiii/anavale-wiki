@@ -29323,10 +29323,9 @@ function sccVendorSell(collection, entityId, buyerSelId) {
     : sccPatch('inventory', '?id=eq.' + encodeURIComponent(row.id), { quantity: have - qty });
   invOp.then(function(r) {
     if (!r.ok) { showDMToast('Sale failed, nothing changed', 'error'); return null; }
-    var newGold = (sheet.gold_cp || 0) + payCP;
-    return sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(player.id), { gold_cp: newGold }).then(function(r2) {
-      if (!r2.ok) { showDMToast('Item removed but payment failed: give ' + (payCP / 100) + ' gp by hand', 'error'); return null; }
-      sheet.gold_cp = newGold;
+    // Live gold (adjust_gold RPC), same as buying, so a stale cached sheet never overwrites the player's real total.
+    return sccAdjustGold(player.id, payCP).then(function(g) {
+      if (!g.ok) { showDMToast('Item removed but payment failed: give ' + (payCP / 100) + ' gp by hand', 'error'); return null; }
       return true;
     });
   }).then(function(ok) {
