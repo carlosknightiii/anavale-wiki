@@ -2507,7 +2507,7 @@ function plMapHtml(row) {
   var x = row.extra_data || {};
   var url = x.town_map_url || '';
   var img = x.map_image
-    ? '<button type="button" class="plc-ib-map-zoom" data-full="' + esc(x.map_image) + '" data-url="' + esc(url) + '" aria-label="Enlarge the map of ' + esc(row.name) + '">'
+    ? '<button type="button" class="plc-ib-map-zoom" data-full="' + esc(x.map_image_full || x.map_image) + '" data-url="' + esc(url) + '" aria-label="Enlarge the map of ' + esc(row.name) + '">'
       + '<img class="plc-ib-map-img" src="' + esc(x.map_image) + '" alt="Map of ' + esc(row.name) + '" loading="lazy"></button>'
     : '';
   if (!img && !url) return '';
@@ -2517,27 +2517,122 @@ function plMapHtml(row) {
     + '</div>';
 }
 
-// Enlarged image view. Closes on the X, a click outside the image, or Escape.
+// Enlarged image view with zoom and pan. Wheel or pinch to zoom at the pointer,
+// drag to pan, double-click to zoom in or reset, +/- and Fit buttons. Closes on
+// the X, Escape, or a click on the dark area outside the image.
 function plOpenLightbox(src, alt, url) {
   plCloseLightbox();
   var box = document.createElement('div');
   box.className = 'plc-lightbox';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
-  box.innerHTML = '<button type="button" class="plc-lightbox-close" aria-label="Close">&#10005;</button>'
-    + '<img src="' + esc(src) + '" alt="' + esc(alt || '') + '">'
+  box.innerHTML = '<div class="plc-lb-stage"><img src="' + esc(src) + '" alt="' + esc(alt || '') + '" draggable="false"></div>'
+    + '<div class="plc-lb-tools">'
+      + '<button type="button" data-z="out" aria-label="Zoom out">&#8722;</button>'
+      + '<button type="button" data-z="fit" aria-label="Fit to screen">Fit</button>'
+      + '<button type="button" data-z="in" aria-label="Zoom in">+</button>'
+    + '</div>'
+    + '<button type="button" class="plc-lightbox-close" aria-label="Close">&#10005;</button>'
     + (url ? '<a class="plc-lightbox-link" href="' + esc(url) + '" target="_blank" rel="noopener">Open the interactive town map</a>' : '');
-  box.addEventListener('click', function(e) { if (e.target.tagName !== 'IMG' && e.target.tagName !== 'A') plCloseLightbox(); });
   document.body.appendChild(box);
+  var stage = box.querySelector('.plc-lb-stage'), img = stage.querySelector('img');
+  var st = { s: 1, x: 0, y: 0, base: 1 }, MAX = 6;
+  function fit() {
+    var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+    var r = stage.getBoundingClientRect();
+    st.base = Math.min((r.width - 48) / w, (r.height - 140) / h);
+    st.s = 1; st.x = (r.width - w * st.base) / 2; st.y = (r.height - h * st.base) / 2;
+    draw();
+  }
+  function clamp() {
+    var r = stage.getBoundingClientRect(), k = st.base * st.s;
+    var w = img.naturalWidth * k, h = img.naturalHeight * k;
+    st.x = w <= r.width ? (r.width - w) / 2 : Math.min(0, Math.max(r.width - w, st.x));
+    st.y = h <= r.height ? (r.height - h) / 2 : Math.min(0, Math.max(r.height - h, st.y));
+  }
+  function draw() {
+    clamp();
+    img.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + (st.base * st.s) + ')';
+    box.classList.toggle('is-zoomed', st.s > 1.01);
+  }
+  function zoomAt(factor, cx, cy) {
+    var r = stage.getBoundingClientRect();
+    if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+    var ns = Math.min(MAX, Math.max(1, st.s * factor));
+    var f = ns / st.s;
+    st.x = cx - (cx - st.x) * f; st.y = cy - (cy - st.y) * f; st.s = ns;
+    draw();
+  }
+  if (img.complete && img.naturalWidth) fit(); else img.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  box._plcCleanup = function() { window.removeEventListener('resize', fit); };
+
+  stage.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var r = stage.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025)), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  stage.addEventListener('dblclick', function(e) {
+    var r = stage.getBoundingClientRect();
+    if (st.s > 1.01) fit(); else zoomAt(2.5, e.clientX - r.left, e.clientY - r.top);
+  });
+  var pts = {}, last = null, pinch = null, moved = false;
+  stage.addEventListener('pointerdown', function(e) {
+    stage.setPointerCapture(e.pointerId);
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    moved = false; last = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pts);
+    if (ids.length === 2) {
+      var a = pts[ids[0]], b = pts[ids[1]];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) };
+    }
+  });
+  stage.addEventListener('pointermove', function(e) {
+    if (!pts[e.pointerId]) return;
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pts), r = stage.getBoundingClientRect();
+    if (ids.length === 2 && pinch) {
+      var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+      zoomAt(d / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      pinch.d = d; moved = true;
+    } else if (ids.length === 1 && last) {
+      var dx = e.clientX - last.x, dy = e.clientY - last.y;
+      if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+      st.x += dx; st.y += dy; last = { x: e.clientX, y: e.clientY };
+      draw();
+    }
+  });
+  function up(e) {
+    delete pts[e.pointerId];
+    if (Object.keys(pts).length < 2) pinch = null;
+    last = null;
+  }
+  stage.addEventListener('pointerup', function(e) {
+    var wasMoved = moved;
+    up(e);
+    // A plain click on the dark area outside the picture closes the view.
+    if (!wasMoved && e.target === stage) {
+      var r = img.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) plCloseLightbox();
+    }
+  });
+  stage.addEventListener('pointercancel', up);
+  box.querySelector('.plc-lb-tools').addEventListener('click', function(e) {
+    var z = e.target.getAttribute('data-z');
+    if (z === 'in') zoomAt(1.5); else if (z === 'out') zoomAt(1 / 1.5); else if (z === 'fit') fit();
+  });
+  box.querySelector('.plc-lightbox-close').addEventListener('click', plCloseLightbox);
   document.addEventListener('keydown', plLightboxKey);
   box.querySelector('.plc-lightbox-close').focus();
 }
 function plCloseLightbox() {
   var box = document.querySelector('.plc-lightbox');
-  if (box) box.parentNode.removeChild(box);
+  if (box) { if (box._plcCleanup) box._plcCleanup(); box.parentNode.removeChild(box); }
   document.removeEventListener('keydown', plLightboxKey);
 }
-function plLightboxKey(e) { if (e.key === 'Escape') plCloseLightbox(); }
+function plLightboxKey(e) {
+  if (e.key === 'Escape') plCloseLightbox();
+}
 window.addEventListener('hashchange', plCloseLightbox);
 
 function renderCity(id, el) { renderPlace('city', id, el); }
