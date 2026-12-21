@@ -22,9 +22,9 @@
     var STOP={the:1,and:1,mother:1,father:1,old:1,little:1,brother:1,sister:1,captain:1,lord:1,lady:1},cnt={};
     var words=function(n){return n.split(/[^A-Za-z'-]+/).filter(function(w){return w.length>=4&&/^[A-Z]/.test(w)&&!STOP[w.toLowerCase()]})};
     Object.keys(E).forEach(function(n){var seen={};words(n).forEach(function(w){var k=w.toLowerCase();if(!seen[k]){seen[k]=1;cnt[k]=(cnt[k]||0)+1}})});
-    Object.keys(E).forEach(function(n){if(E[n].type!=='People'||n.indexOf(' ')<0)return;var w=words(n).filter(function(x){return cnt[x.toLowerCase()]===1})[0];if(w&&!E[w])E[w]={img:E[n].img,type:'People'}});
+    Object.keys(E).forEach(function(n){if(E[n].type!=='People'||n.indexOf(' ')<0)return;var w=words(n).filter(function(x){return cnt[x.toLowerCase()]===1})[0];if(w&&!E[w])E[w]={img:E[n].img,type:'People',alias:1}});
     // "The Forres Brothers Inn" also links as "Forres Brothers Inn"
-    Object.keys(E).forEach(function(n){var m=n.match(/^The (.{3,})$/);if(m&&!E[m[1]])E[m[1]]={img:E[n].img,type:E[n].type}});
+    Object.keys(E).forEach(function(n){var m=n.match(/^The (.{3,})$/);if(m&&!E[m[1]])E[m[1]]={img:E[n].img,type:E[n].type,alias:1}});
     return E;
   }
   // Note text from the editable box: one newline per line break or new line, never the extra blank lines innerText adds.
@@ -44,17 +44,21 @@
     var m=meta(D),cl=cols(D),ids={},del={};(m.del||[]).forEach(function(i){del[i]=1});
     var ck={};cl.forEach(function(c){ck[c.id]=1});
     var rows=(D.notes||[]).filter(function(r){return !del[r.id]});
+    // Old saves turned every name link into one or two line breaks ("gave the pendant to <br><br>Hana"). Undo that on load:
+    // a break right after "word + space" and right before a known name is removed. The note saves clean on its next edit.
+    var E0=entities(D),nmRe=Object.keys(E0).concat([String(D.ch.name||''),String(D.ch.name||'').split(' ')[0]].filter(function(x){return x.length>=3})).sort(function(a,b){return b.length-a.length}).map(function(n){return n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|');
+    var unbreak=function(t){return nmRe?t.replace(new RegExp('([A-Za-z]) \\n+(?=(?:'+nmRe+')(?![A-Za-z0-9]))','gi'),'$1 '):t};
     var nts=rows.map(function(r,i){var mm=(m.n||{})[r.id]||{},col=ck[mm.col]?mm.col:(ck[r.tab]?r.tab:'general');ids[i+1]=r.id;
-      return {id:i+1,col:col,color:mm.color||'grey',ts:Date.parse(r.updated_at)||0,pin:!!r.is_favorite,pic:mm.pic||null,title:r.title||'Untitled note',body:htmlToText(r.content)}});
+      return {id:i+1,col:col,color:mm.color||'grey',ts:Date.parse(r.updated_at)||0,pin:!!r.is_favorite,pic:mm.pic||null,title:r.title||'Untitled note',body:unbreak(htmlToText(r.content))}});
     D._nids=ids;
     var first=nts.slice().sort(function(a,b){return b.ts-a.ts})[0];
-    var E=entities(D),out=raw;
+    var E=E0,out=raw;window.R6notesE=E;
     out=out.replace(/notes: \[\{"id": 1[\s\S]*?\], cols: \[[\s\S]*?\], sel: 1,/,function(){return 'notes: '+JSON.stringify(nts)+', cols: '+JSON.stringify(cl)+', sel: '+(first?first.id:'null')+','});
     out=out.replace(/nextId: 8,/,'nextId: '+(nts.length+1)+',');
     out=out.replace(/E = \{"Gerald":[\s\S]*?\}, C = \{"grey"/,function(){return 'E = '+JSON.stringify(E)+', C = {"grey"'});
     out=out.split("c.id !== 'c0'").join("c.id !== 'general'").split("{ col: 'c0' }").join("{ col: 'general' }").split('ts: 100 + id').join('ts: Date.now()');
     out=out.split('s.toLowerCase().indexOf(x.toLowerCase())').join('window.R6fi(s, x)').split('t.toLowerCase().indexOf(x.toLowerCase())').join('window.R6fi(t, x)');
-    var ex=Object.keys(E).slice(0,3);out=out.replace('Type a name like Gerald, Marvok or the prism and it becomes a link.',ex.length?'Type a name like '+ex.map(esc).join(', ')+' and it becomes a link.':'Type a name you know and it becomes a link.');
+    var ex=Object.keys(E).slice(0,3);out=out.replace('Type a name like Gerald, Marvok or the prism and it becomes a link.','Type @ to pick a person, place or item, or just type a name you know. It becomes a link.');
     // Autosave while typing: the design only committed the note text on blur, so any re-render or reload before
     // clicking away lost it. Keep state in step with every keystroke (no re-render) and save through the normal path.
     out=out.replace('onBlur="{{onBodyBlur}}"','onBlur="{{onBodyBlur}}" onInput="{{onBodyInput}}"');
@@ -66,6 +70,49 @@
     var prev=l.state,next=Object.assign({},prev,{notes:prev.notes.map(function(x){return x.id===id?Object.assign({},x,{body:text,ts:Date.now()}):x})});
     l.state=next;if(l.__host&&l.__host.hooks.onState)l.__host.hooks.onState(prev,next);
   };
+  // ---- @ suggestions: typing @ in a note lists matching people, places, companions and items; pick one to insert it ----
+  (function(){
+    var box=null,list=[],sel=0,ctx=null,ORDER={People:1,Companions:2,Places:3,Items:4};
+    function close(){if(box){box.remove();box=null}ctx=null}
+    function editor(){var a=document.activeElement;return a&&a.classList&&a.classList.contains('j-edit')?a:null}
+    function query(){
+      var ed=editor(),s=window.getSelection();if(!ed||!s.rangeCount||!s.isCollapsed)return null;
+      var r=s.getRangeAt(0),n=r.startContainer;if(n.nodeType!==3||!ed.contains(n))return null;
+      var before=n.nodeValue.slice(0,r.startOffset),m=before.match(/(^|[\s(])@([^\s@]{0,24}(?: [^\s@]{0,24})?)$/);
+      if(!m)return null;return {node:n,start:r.startOffset-m[2].length-1,end:r.startOffset,q:m[2].toLowerCase(),rect:r.getBoundingClientRect()};
+    }
+    function matches(q){
+      var E=window.R6notesE||{},out=[];
+      Object.keys(E).forEach(function(n){if(E[n].alias)return;var l=n.toLowerCase(),sc=!q?2:(l.indexOf(q)===0?0:(l.split(/[^a-z0-9']+/).some(function(w){return w.indexOf(q)===0})?1:(l.indexOf(q)>=0?2:-1)));if(sc>=0)out.push({n:n,e:E[n],sc:sc})});
+      out.sort(function(a,b){return a.sc-b.sc||(ORDER[a.e.type]||9)-(ORDER[b.e.type]||9)||a.n.localeCompare(b.n)});
+      return out.slice(0,8);
+    }
+    function esc2(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+    function render(){
+      if(!box){box=document.createElement('div');box.className='r6-at';box.setAttribute('role','listbox');document.body.appendChild(box);
+        box.addEventListener('pointerdown',function(e){e.preventDefault();var it=e.target.closest('[data-i]');if(it)pick(+it.getAttribute('data-i'))})}
+      box.innerHTML=list.length?list.map(function(x,i){var img=x.e.img&&x.e.img.indexOf('/_blob/')!==0?'<img src="'+esc2(x.e.img)+'" alt="">':'<span class="r6-atl">'+esc2(x.n.charAt(0))+'</span>';
+        return '<div class="r6-ati'+(i===sel?' on':'')+'" role="option" data-i="'+i+'">'+img+'<span class="r6-atn">'+esc2(x.n)+'</span><span class="r6-att">'+esc2(x.e.type==='People'?'Person':x.e.type.replace(/s$/,''))+'</span></div>'}).join('')
+        :'<div class="r6-ate">No match yet. Keep typing, or press Esc.</div>';
+      var r=ctx.rect,w=300,x=Math.max(8,Math.min(r.left,window.innerWidth-w-8)),y=r.bottom+6;
+      box.style.left=x+'px';box.style.top=(y+box.offsetHeight>window.innerHeight-8?Math.max(8,r.top-box.offsetHeight-6):y)+'px';
+    }
+    function update(){ctx=query();if(!ctx){close();return}list=matches(ctx.q);sel=0;render()}
+    function pick(i){
+      var x=list[i];if(!x||!ctx)return;var ed=editor();if(!ed)return close();
+      var r=document.createRange();r.setStart(ctx.node,ctx.start);r.setEnd(ctx.node,ctx.end);r.deleteContents();
+      var t=document.createTextNode(x.n+' ');r.insertNode(t);var s=window.getSelection(),c=document.createRange();c.setStart(t,t.nodeValue.length);c.collapse(true);s.removeAllRanges();s.addRange(c);
+      close();ed.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('j-edit'))update()},true);
+    document.addEventListener('keydown',function(e){if(!box||!ctx)return;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:list.length-1))%Math.max(1,list.length);render()}
+      else if((e.key==='Enter'||e.key==='Tab')&&list.length){e.preventDefault();e.stopPropagation();pick(sel)}
+      else if(e.key==='Escape'){e.preventDefault();close()}},true);
+    document.addEventListener('selectionchange',function(){if(box&&!query())close()});
+    document.addEventListener('focusout',function(e){if(box&&e.target&&e.target.classList&&e.target.classList.contains('j-edit'))setTimeout(function(){if(!editor())close()},0)},true);
+    window.addEventListener('scroll',function(){if(box)close()},true);
+  })();
   // ---- saving ----
   window.R6persist.notes=function(D,prev,next){
     if(prev.notes===next.notes&&prev.cols===next.cols)return;
