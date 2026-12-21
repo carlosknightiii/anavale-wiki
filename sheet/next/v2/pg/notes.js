@@ -3,7 +3,8 @@
   var QUILL='/_blob/d8422af15b38c31d458c285e5c2d3628';
   var DEF=[{id:'general',name:'General',icon:'scroll',color:'#f0b429',pin:false},{id:'places',name:'Places',icon:'pin',color:'#60a5fa',pin:false},{id:'names',name:'Names',icon:'heart',color:'#4ade80',pin:false},{id:'things',name:'Things',icon:'coins',color:'#fb923c',pin:false},{id:'misc',name:'Misc',icon:'folder',color:'#8b93a7',pin:false}];
   // first whole-word match of x in s (case-insensitive), or -1
-  window.R6fi=function(s,x){var l=s.toLowerCase(),t=x.toLowerCase(),i=-1,from=0;for(;;){i=l.indexOf(t,from);if(i<0)return -1;var a=i>0?l.charAt(i-1):' ',b=i+t.length<l.length?l.charAt(i+t.length):' ';if(!/[a-z0-9]/.test(a)&&!/[a-z0-9]/.test(b))return i;from=i+1}};
+  var fiS=null,fiL='',fiX={};
+  window.R6fi=function(s,x){if(s!==fiS){fiS=s;fiL=s.toLowerCase()}var l=fiL,t=fiX[x]||(fiX[x]=x.toLowerCase()),i=-1,from=0;for(;;){i=l.indexOf(t,from);if(i<0)return -1;var a=i>0?l.charAt(i-1):' ',b=i+t.length<l.length?l.charAt(i+t.length):' ';if(!/[a-z0-9]/.test(a)&&!/[a-z0-9]/.test(b))return i;from=i+1}};
   function htmlToText(h){var d=document.createElement('div');d.innerHTML=String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li)>/gi,'\n').replace(/<(div|p|li)[^>]*>/gi,'');return d.textContent.replace(/\n{3,}/g,'\n\n').replace(/\n+$/,'')}
   function textToHtml(t){return esc(t).replace(/\n/g,'<br>')}
   function meta(D){var cc=D.sh.class_choices||{};return cc.notes_meta||{}}
@@ -59,6 +60,10 @@
     out=out.replace(/nextId: 8,/,'nextId: '+(nts.length+1)+',');
     out=out.replace(/E = \{"Gerald":[\s\S]*?\}, C = \{"grey"/,function(){return 'E = '+JSON.stringify(E)+', C = {"grey"'});
     out=out.split("c.id !== 'c0'").join("c.id !== 'general'").split("{ col: 'c0' }").join("{ col: 'general' }").split('ts: 100 + id').join('ts: Date.now()');
+    // Speed: which names a note links is worked out once per note text, not again on every redraw (it ran for every note,
+    // several times per redraw, and made the Notes tab slow).
+    out=out.replace('const linksIn = t => {','const linksIn0 = t => {');
+    out=out.replace('const pic = n =>',"const nk = names.join('|'), lc = (window.R6lc && window.R6lc.k === nk) ? window.R6lc : (window.R6lc = { k: nk, m: new Map() }); const linksIn = t => { let r = lc.m.get(t); if (!r) { r = linksIn0(t); if (lc.m.size > 500) lc.m.clear(); lc.m.set(t, r); } return r; };\n    const pic = n =>");
     out=out.split('s.toLowerCase().indexOf(x.toLowerCase())').join('window.R6fi(s, x)').split('t.toLowerCase().indexOf(x.toLowerCase())').join('window.R6fi(t, x)');
     var ex=Object.keys(E).slice(0,3);out=out.replace('Type a name like Gerald, Marvok or the prism and it becomes a link.','Type @ to pick a person, place or item, or just type a name you know. It becomes a link.');
     // Autosave while typing: the design only committed the note text on blur, so any re-render or reload before
