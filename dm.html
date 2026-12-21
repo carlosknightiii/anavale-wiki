@@ -22429,7 +22429,7 @@ function sccLootDefaultWhere(num) {
   var session = typeof sccFgFindSession === 'function' ? sccFgFindSession(num) : null;
   var ref = session ? session.opening_location_ref : null;
   if (!ref || !ref.id || typeof SCC_FG_LINK_TYPES === 'undefined') return '';
-  var def = SCC_FG_LINK_TYPES[ref.type || 'city'];
+  var def = SCC_FG_LINK_TYPES[(typeof SCC_FG_FEATURED_TYPE_ALIASES !== 'undefined' && SCC_FG_FEATURED_TYPE_ALIASES[ref.type]) || ref.type || 'city'];
   var e = def ? def.arr().find(function(x) { return x.id === ref.id; }) : null;
   return e && e.name ? 'In ' + e.name : '';
 }
@@ -23624,9 +23624,26 @@ function sccFgPlainTextHtml(text) {
   return sccLinkifyEscaped(sccEsc(text)).replace(/\n/g, '<br>');
 }
 
+// The entities a recap box's own [[type:id|Label]] links name, in order,
+// once each, as featured thumbnails (same {type,id} shape block.featured
+// uses). Recap fields are plain text with no featured array of their own,
+// so the links are the single source: link a name, get its thumbnail.
+function sccFgFeaturedFromLinks(text) {
+  var out = [], seen = {};
+  String(text || '').replace(/\[\[([a-z_]+):([\w.-]+)(?:\|[^\]]*)?\]\]/g, function(m, type, id) {
+    if (type === 'block' || seen[type + ':' + id]) return m;
+    seen[type + ':' + id] = true;
+    out.push({ type: type, id: id });
+    return m;
+  });
+  return out;
+}
+
 function sccFgOpeningLocationHtml(ref) {
   if (!ref || !ref.id) return '';
-  var type = ref.type || 'city';
+  // 'poi' (and 'npc'/'nation') aren't SCC_FG_LINK_TYPES keys, so a poi
+  // ref (Session 4's bridge, Session 5's inn) used to show "Not set".
+  var type = SCC_FG_FEATURED_TYPE_ALIASES[ref.type] || ref.type || 'city';
   var def = SCC_FG_LINK_TYPES[type];
   if (!def) return '';
   var e = def.arr().find(function(x) { return x.id === ref.id; });
@@ -23779,8 +23796,8 @@ function sccFgRenderOpeningSection(num) {
   return '<div class="scc-fg-opening" id="scc-fg-opening">'
     + '<div class="scc-fg-doc-h1">Session Recap</div>'
     + (locHtml || (session ? sccFgOpeningEmptyHtml('location', 'Location') : ''))
-    + (readAloud ? '<div class="scc-fg-box scc-fg-box--green"><div class="scc-fg-box-label">Read Aloud</div>' + sccFgPlainTextHtml(readAloud) + '</div>' : (session ? sccFgOpeningEmptyHtml('read_aloud', 'Read Aloud') : ''))
-    + (dmNotes ? '<div class="scc-fg-box scc-fg-box--magenta"><div class="scc-fg-box-cat-badge">&#9888; DM Only</div>' + sccFgPlainTextHtml(dmNotes) + '</div>' : (session ? sccFgOpeningEmptyHtml('dm_notes', 'DM Notes') : ''))
+    + (readAloud ? '<div class="scc-fg-box scc-fg-box--green">' + sccFgRenderFeatured(sccFgFeaturedFromLinks(readAloud)) + '<div class="scc-fg-box-label">Read Aloud</div>' + sccFgPlainTextHtml(readAloud) + '</div>' : (session ? sccFgOpeningEmptyHtml('read_aloud', 'Read Aloud') : ''))
+    + (dmNotes ? '<div class="scc-fg-box scc-fg-box--magenta">' + sccFgRenderFeatured(sccFgFeaturedFromLinks(dmNotes)) + '<div class="scc-fg-box-cat-badge">&#9888; DM Only</div>' + sccFgPlainTextHtml(dmNotes) + '</div>' : (session ? sccFgOpeningEmptyHtml('dm_notes', 'DM Notes') : ''))
     + ctxHtml
   + '</div>';
 }
