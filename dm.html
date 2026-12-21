@@ -6705,6 +6705,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
   color: var(--scc-dm-only-text);
   line-height: 1.55;
 }
+/* Entity dm_notes are multi-paragraph table guidance: keep their paragraph breaks. */
+.scc-notes-text { white-space: pre-line; }
 /* Linked quests on NPC cards */
 .scc-npc-quests {
   display: flex;
@@ -17047,7 +17049,9 @@ function qdMoreHtml(q) {
           return '<div class="quest-reveal-item scc-dm-text">' + trigger + sccLinkifyEscaped(escQ(typeof r === 'string' ? r : (r.text || ''))) + '</div>';
         }).join('') + '</div>');
   }
-  // quests.dm_notes is an internal build/decision log, not table reference: not shown here (DM, 2026-12-21).
+  // quests.dm_notes holds table guidance only (build-log lines were stripped 2026-12-21, requests a70b4521),
+  // so it shows again. Never put dates, ids or process notes in it; history lives in canon_decisions.
+  if (q.dm_notes) parts.push('<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text scc-notes-text">' + sccLinkifyEscaped(escQ(q.dm_notes)) + '</div></div>');
   if (q.related && q.related.length) {
     parts.push('<div class="quest-section-label">Related entries</div><div class="quest-related-list">' + q.related.map(function(r) {
       var info = sccRelatedCollectionInfo(r.collection);
@@ -26322,7 +26326,7 @@ function sccBuildNpcCardBodyHtml(c) {
       body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128274;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Secret</div><div class="scc-npc2-section-body">' + sccEsc(c.secret) + '</div></div></div>';
     }
     if (c.dm_notes) {
-      body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128203;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Notes</div><div class="scc-npc2-section-body">' + sccEsc(c.dm_notes) + '</div></div></div>';
+      body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128203;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Notes</div><div class="scc-npc2-section-body scc-notes-text">' + sccEsc(c.dm_notes) + '</div></div></div>';
     }
     if (linkedQuests.length) {
       // Was sccSwitchPanel('quests') -- dead since Phase 3a removed that
@@ -26557,7 +26561,7 @@ function sccBuildLocationCardBodyHtml(loc) {
       body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#9888;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Vareth Presence</div><div class="scc-npc2-section-body">The Vareth is active in this location.</div></div></div>';
     }
     if (loc.dm_notes) {
-      body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128203;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Notes</div><div class="scc-npc2-section-body">' + sccEsc(loc.dm_notes) + '</div></div></div>';
+      body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128203;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Notes</div><div class="scc-npc2-section-body scc-notes-text">' + sccEsc(loc.dm_notes) + '</div></div></div>';
     }
     body += '</div></div>';
   }
@@ -31794,7 +31798,7 @@ function sccOpenLookup(type, id) {
         + (cr.languages?'<div class="scc-pk-block"><div class="scc-pk-label">Languages</div><div class="scc-pk-text">'+sccEsc(cr.languages)+'</div></div>':'')
         + (cr.traits&&cr.traits.length?'<div class="scc-pk-block"><div class="scc-pk-label">Traits</div><div class="scc-trait-list">'+cr.traits.map(function(t){return '<div class="scc-trait-item"><span class="scc-trait-name">'+sccEsc(t.name||'')+'.</span> '+sccEsc(t.description||'')+'</div>';}).join('')+'</div></div>':'')
         + (cr.actions&&cr.actions.length?'<div class="scc-pk-block"><div class="scc-pk-label">Actions</div><div class="scc-trait-list">'+cr.actions.map(function(a){return '<div class="scc-trait-item"><span class="scc-trait-name">'+sccEsc(a.name||'')+'.</span> '+sccEsc(a.description||'')+'</div>';}).join('')+'</div></div>':'')
-        + (cr.dm_notes?'<div class="scc-dm-block"><div class="scc-dm-label">⚠ DM Notes</div><div class="scc-dm-text">'+sccEsc(cr.dm_notes)+'</div></div>':'')
+        + (cr.dm_notes?'<div class="scc-dm-block"><div class="scc-dm-label">⚠ DM Notes</div><div class="scc-dm-text scc-notes-text">'+sccEsc(cr.dm_notes)+'</div></div>':'')
       + '</div></div>'
       + (cr.description?'<div class="scc-pk-block" style="margin-top:0.5rem;"><div class="scc-pk-label">Description</div><div class="scc-pk-text">'+sccEsc(cr.description)+'</div></div>':'')
       + (cr.behavior?'<div class="scc-pk-block"><div class="scc-pk-label">Behavior</div><div class="scc-pk-text">'+sccEsc(cr.behavior)+'</div></div>':'');
@@ -31869,7 +31873,7 @@ function sccOpenLookup(type, id) {
       + (org.public_perception       ? '<div class="scc-ql-section"><div class="scc-ql-section-label">Public Perception</div><div class="scc-ql-section-body">' + sccEsc(org.public_perception) + '</div></div>' : '')
       // ── DM-ONLY ──
       + (org.secret    ? '<div class="scc-dm-block"><div class="scc-dm-label">&#9888; Secret</div><div class="scc-dm-text">' + sccEsc(org.secret) + '</div></div>' : '')
-      + (org.dm_notes  ? '<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text">' + sccEsc(org.dm_notes) + '</div></div>' : '')
+      + (org.dm_notes  ? '<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text scc-notes-text">' + sccEsc(org.dm_notes) + '</div></div>' : '')
       // ── TAGS ──
       + '';
   } else if (type === 'item') {
@@ -31918,7 +31922,7 @@ function sccOpenLookup(type, id) {
       + (it.history                 ? '<div class="scc-ql-section"><div class="scc-ql-section-label">Background</div><div class="scc-ql-section-body">' + sccEsc(it.history) + '</div></div>' : '')
       + (it.gigglegloom_relationship ? '<div class="scc-ql-section"><div class="scc-ql-section-label">Gigglegloom Relationship</div><div class="scc-ql-section-body">' + sccEsc(it.gigglegloom_relationship) + '</div></div>' : '')
       // ── DM-ONLY ──
-      + (it.dm_notes ? '<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text">' + sccEsc(it.dm_notes) + '</div></div>' : '')
+      + (it.dm_notes ? '<div class="scc-dm-block" style="margin-top:0.75rem;"><div class="scc-dm-label">&#9888; DM Notes</div><div class="scc-dm-text scc-notes-text">' + sccEsc(it.dm_notes) + '</div></div>' : '')
       // ── TAGS ──
       + '';
   } else if (type === 'region') {
