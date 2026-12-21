@@ -48,6 +48,7 @@
     gem: '<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 18 3-18"/>',
     mountain: '<path d="m3 20 6-11 4 6 3-4 5 9z"/>',
     temple: '<path d="M3 9 12 4l9 5"/><path d="M5 9v10M9.5 9v10M14.5 9v10M19 9v10M3 21h18"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/><path d="m15 8 2 2"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
   };
   function icon(name, size) {
@@ -79,6 +80,8 @@
   function isLocal(h) { return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'; }
   function gate(then) {
     if (isLocal(location.hostname)) { try { sessionStorage.setItem('dm_auth', '1'); } catch (e) {} }
+    // Remembered sign-in shared with dm.html (localStorage dm_auth).
+    try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_auth', '1'); } catch (e) {}
     var ok = false;
     try { ok = sessionStorage.getItem('dm_auth') === '1'; } catch (e) {}
     if (ok) return then();
@@ -89,7 +92,7 @@
     document.getElementById('hub-gate-form').addEventListener('submit', function (e) {
       e.preventDefault();
       if (inp.value === 'anavale-dm') {
-        try { sessionStorage.setItem('dm_auth', '1'); } catch (err) {}
+        try { sessionStorage.setItem('dm_auth', '1'); localStorage.setItem('dm_auth', '1'); } catch (err) {}
         g.hidden = true; then();
       } else {
         document.getElementById('hub-gate-error').hidden = false;
@@ -240,11 +243,61 @@
     var done = sessions.filter(function (s) { return s.session_status === 'completed'; }).length;
     if (next) {
       var live = next.session_status === 'in_progress';
-      bits.push('<span class="hub-pill' + (live ? ' hub-pill--live' : '') + '">' + (live ? 'Playing now: ' : 'Up next: ') + 'Session ' + next.session_number + '</span>');
+      if (!next.session_date) bits.push('<span class="hub-pill' + (live ? ' hub-pill--live' : '') + '">' + (live ? 'Playing now: ' : 'Up next: ') + 'Session ' + next.session_number + '</span>');
       document.getElementById('hub-run-label').textContent = (live ? 'Back to Session ' : 'Run Session ') + next.session_number;
     }
+    startCountdown(next);
     if (done) bits.push('<span class="hub-when-dim">' + done + ' session' + (done === 1 ? '' : 's') + ' played</span>');
     document.getElementById('hub-when').innerHTML = bits.join('') || '<span class="hub-when-dim">Campaign clock unavailable</span>';
+  }
+
+  // ── Countdown to the next session ────────────────────────────────────
+  // session_notes.session_date is a plain date (no start time is stored),
+  // so the countdown runs to the start of that day in the DM's own time
+  // zone. On the day itself it says so; a passed date asks for a new one.
+  var countTimer = null;
+  function startCountdown(next) {
+    var box = document.getElementById('hub-count');
+    clearInterval(countTimer);
+    if (!next || !next.session_date) { box.hidden = true; return; }
+    var d = String(next.session_date).split('-').map(Number);
+    var target = new Date(d[0], d[1] - 1, d[2]);
+    var dayEnd = new Date(d[0], d[1] - 1, d[2] + 1);
+    var nice = target.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    var live = next.session_status === 'in_progress';
+    var label = document.getElementById('hub-count-label');
+    var tiles = document.getElementById('hub-count-tiles');
+    document.getElementById('hub-count-date').textContent = nice;
+    box.hidden = false;
+    function tile(n, l) { return '<span class="hub-count-tile"><b>' + n + '</b><span>' + l + '</span></span>'; }
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function tick() {
+      var now = new Date();
+      var ms = target - now;
+      box.classList.remove('hub-count--today', 'hub-count--late');
+      if (live) {
+        label.textContent = 'Session ' + next.session_number + ' is being played';
+        tiles.innerHTML = '<span class="hub-count-msg">' + icon('play', 20) + 'Playing now</span>';
+        box.classList.add('hub-count--today'); clearInterval(countTimer); return;
+      }
+      if (ms <= 0 && now < dayEnd) {
+        label.textContent = 'Session ' + next.session_number + ' is today';
+        tiles.innerHTML = '<span class="hub-count-msg">' + icon('spark', 20) + 'Game day!</span>';
+        box.classList.add('hub-count--today'); return;
+      }
+      if (ms <= 0) {
+        label.textContent = 'Session ' + next.session_number + ' date has passed';
+        tiles.innerHTML = '<a class="hub-btn hub-btn--dark" href="dm.html#sessions" target="_blank" rel="opener">' + icon('cards', 16) + 'Set a new date</a>';
+        box.classList.add('hub-count--late'); clearInterval(countTimer); return;
+      }
+      var s = Math.floor(ms / 1000);
+      var days = Math.floor(s / 86400), hrs = Math.floor(s % 86400 / 3600), min = Math.floor(s % 3600 / 60), sec = s % 60;
+      label.textContent = 'Session ' + next.session_number + ' starts in';
+      tiles.innerHTML = tile(days, days === 1 ? 'day' : 'days') + tile(pad(hrs), 'hrs') + tile(pad(min), 'min') + tile(pad(sec), 'sec');
+      box.setAttribute('aria-label', 'Session ' + next.session_number + ' in ' + days + ' days, ' + hrs + ' hours and ' + min + ' minutes');
+    }
+    tick();
+    countTimer = setInterval(tick, 1000);
   }
 
   function renderLocation(clock, regions) {
@@ -301,7 +354,9 @@
 
   function renderTools() {
     document.getElementById('hub-tools').innerHTML = TOOLS.map(function (t) {
-      return '<a class="hub-panel hub-tool hub-tone--' + t.tone + '" href="' + t.href + '" target="_blank" rel="noopener">'
+      // rel="opener": the new tab copies this tab's sessionStorage, so the
+      // DM password entered here carries over and DM Tools doesn't ask again.
+      return '<a class="hub-panel hub-tool hub-tone--' + t.tone + '" href="' + t.href + '" target="_blank" rel="opener">'
         + '<span class="hub-tool-ic">' + icon(t.icon, 24) + '</span>'
         + '<span class="hub-tool-body"><span class="hub-tool-name">' + esc(t.name) + '</span><span class="hub-tool-desc">' + esc(t.desc) + '</span></span>'
         + '<span class="hub-tool-go">' + icon('arrow', 18) + '</span></a>';
@@ -317,7 +372,7 @@
     function row(href, name, note, ic) {
       var abs = new URL(href, location.href.split('#')[0]).href;
       return '<div class="hub-link">' + '<span class="hub-link-ic">' + icon(ic, 18) + '</span>'
-        + '<a href="' + esc(href) + '" target="_blank" rel="noopener" class="hub-link-main"><span class="hub-link-name">' + esc(name) + '</span><span class="hub-link-note">' + esc(note) + '</span></a>'
+        + '<a href="' + esc(href) + '" target="_blank" rel="' + (/^https?:/.test(href) ? 'noopener' : 'opener') + '" class="hub-link-main"><span class="hub-link-name">' + esc(name) + '</span><span class="hub-link-note">' + esc(note) + '</span></a>'
         + '<button type="button" class="hub-icon-btn" data-copy="' + esc(abs) + '" data-who="' + esc(name) + '" aria-label="Copy link to ' + esc(name) + '">' + icon('copy', 16) + '</button></div>';
     }
     var groups = [
@@ -397,7 +452,7 @@
     var C = window.AnavaleCal;
     var calReady = C && C.loadConcept ? C.loadConcept(function (t, q) { return rows(t, 'select=*' + q); }) : Promise.resolve();
     var clockP = safe(rows('campaign_clock', 'select=minutes,party_location_collection,party_location_id,region&id=eq.1'));
-    var sessP = safe(rows('session_notes', 'select=session_number,session_status&order=session_number'));
+    var sessP = safe(rows('session_notes', 'select=session_number,session_status,session_date&order=session_number'));
     var regP = safe(rows('regions', 'select=id,name'));
 
     Promise.all([clockP, sessP, regP, calReady]).then(function (r) {
