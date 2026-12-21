@@ -500,7 +500,7 @@ function buildSearchIndex() {
     if (vis === 'hidden') return;
     var text = c.name + ' ' + (c.summary||'');
     if (vis === 'visible') text += ' ' + (c.player_knowledge||'');
-    allData.push({ hash: 'gods', title: c.name, text: text, player_facing: c.player_facing });
+    allData.push({ hash: 'character/' + c.id, title: c.name, text: text, player_facing: c.player_facing });
   });
   items.forEach(function(it) {
     var vis = getVisibility(it);
@@ -554,19 +554,36 @@ function doSearch(query) {
   var ql = q.toLowerCase();
   _searchResults = [];
 
+  var words = ql.split(/\s+/).filter(Boolean);
+  function wordStart(hay, needle) {
+    return new RegExp('(^|[^a-z0-9])' + escapeRegex(needle)).test(hay);
+  }
   Object.values(_searchIndex).forEach(function(entry) {
+    var title = String(entry.title || '').toLowerCase();
     var lower = entry.text.toLowerCase();
-    var pos   = lower.indexOf(ql);
-    if (pos !== -1) {
-      var start   = Math.max(0, pos - 60);
-      var end     = Math.min(entry.text.length, pos + ql.length + 60);
-      var excerpt = entry.text.slice(start, end).replace(/\s+/g, ' ').trim();
-      if (start > 0) excerpt = '…' + excerpt;
-      if (end < entry.text.length) excerpt += '…';
-      var re      = new RegExp('(' + escapeRegex(q) + ')', 'gi');
-      excerpt     = excerpt.replace(re, '<mark>$1</mark>');
-      _searchResults.push({ hash: entry.hash, title: entry.title, excerpt: excerpt, player_facing: entry.player_facing });
-    }
+    // Rank: exact name, name starts with, a word in the name starts with,
+    // name contains, then body text (word start beats mid-word), then all words.
+    var score;
+    if (title === ql || title.replace(/^the\s+/, '') === ql) score = 0;
+    else if (title.indexOf(ql) === 0 || title.replace(/^the\s+/, '').indexOf(ql) === 0) score = 1;
+    else if (wordStart(title, ql)) score = 2;
+    else if (title.indexOf(ql) !== -1) score = 3;
+    else if (wordStart(lower, ql)) score = 4;
+    else if (lower.indexOf(ql) !== -1) score = 5;
+    else if (words.length > 1 && words.every(function(w) { return lower.indexOf(w) !== -1 || title.indexOf(w) !== -1; })) score = 6;
+    else return;
+    // Excerpt: for a name match, the start of the summary; otherwise the text around the hit.
+    var body = entry.text.slice(entry.text.toLowerCase().indexOf(title) === 0 ? entry.title.length : 0).trim();
+    var pos = score <= 3 ? 0 : body.toLowerCase().indexOf(score === 6 ? words[0] : ql);
+    if (pos < 0) pos = 0;
+    var start = Math.max(0, pos - 60);
+    var end   = Math.min(body.length, pos + ql.length + 90);
+    var excerpt = esc(body.slice(start, end).replace(/\s+/g, ' ').trim());
+    if (start > 0) excerpt = '\u2026' + excerpt;
+    if (end < body.length) excerpt += '\u2026';
+    var re = new RegExp('(' + (score === 6 ? words : [q]).map(escapeRegex).join('|') + ')', 'gi');
+    excerpt = excerpt.replace(re, '<mark>$1</mark>');
+    _searchResults.push({ hash: entry.hash, title: entry.title, excerpt: excerpt, player_facing: entry.player_facing, score: score });
   });
 
   // SECURITY: Secondary filter — remove any hidden entry that somehow reached results.
@@ -576,11 +593,9 @@ function doSearch(query) {
     return r.player_facing === true || r.player_facing === 'teaser';
   });
 
-  // Sort: exact title match first, then alphabetical
+  // Sort by rank, then shorter names (closer matches), then A to Z
   _searchResults.sort(function(a, b) {
-    var aExact = a.title.toLowerCase() === ql ? -1 : 0;
-    var bExact = b.title.toLowerCase() === ql ? -1 : 0;
-    return aExact - bExact || a.title.localeCompare(b.title);
+    return (a.score - b.score) || (a.title.length - b.title.length) || a.title.localeCompare(b.title);
   });
 
   renderSearchResults();
@@ -594,13 +609,16 @@ function renderSearchResults() {
   } else {
     container.innerHTML = _searchResults.map(function(r, i) {
       return '<button class="search-result" onclick="navigateToResult(' + i + ')">'
-           + '<div class="search-result-title">' + esc(r.title) + '</div>'
+           + '<div class="search-result-title">' + esc(r.title) + '<span class="search-result-type">' + esc(searchTypeLabel(r.hash)) + '</span></div>'
            + '<div class="search-result-excerpt">' + r.excerpt + '</div>'
            + '</button>';
     }).join('');
   }
   container.style.display = 'block';
 }
+
+var SEARCH_TYPE_LABELS = { region: 'Region', nation: 'Nation', city: 'Settlement', creature: 'Creature', org: 'Organization', character: 'Character', item: 'Item', poi: 'Place', lore: 'Lore', species: 'People', religion: 'Faith' };
+function searchTypeLabel(hash) { return SEARCH_TYPE_LABELS[String(hash).split('/')[0]] || 'Page'; }
 
 function navigateToResult(idx) {
   var r = _searchResults[idx];
@@ -2461,11 +2479,21 @@ function renderPlace(kind, id, el) {
       ['Color health', colorHealthGauge(row.color_health, true)],
       ['Most known for', known.length ? '<ul class="plc-known">' + known.map(function(k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ul>' : '']
     ],
-    extra: id === 'gobblewump-crossing'
-      ? '<a class="nx-ib-action" href="maps/gobblewump-crossing.html" target="_blank" rel="noopener">&#128506; View Town Map</a>' : ''
+    extra: plMapHtml(row)
   };
   renderMagazine(el, base);
   plWire(el);
+}
+
+// Infobox map: extra_data.map_image (a crop of the world map around the place)
+// and extra_data.town_map_url (the interactive town map). Both optional.
+function plMapHtml(row) {
+  var x = row.extra_data || {};
+  var url = x.town_map_url || '';
+  var img = x.map_image ? '<img class="plc-ib-map-img" src="' + esc(x.map_image) + '" alt="Map showing ' + esc(row.name) + '" loading="lazy">' : '';
+  if (!img && !url) return '';
+  return (url ? '<a class="plc-ib-map" href="' + esc(url) + '" target="_blank" rel="noopener">' : '<div class="plc-ib-map">')
+    + img + (url ? '<span class="nx-ib-action">&#128506; View Town Map</span></a>' : '</div>');
 }
 
 function renderCity(id, el) { renderPlace('city', id, el); }
