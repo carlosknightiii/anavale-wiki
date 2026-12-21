@@ -104,7 +104,9 @@
         if(ci.length)side.push(s.from('creatures').select('*').in('id',ci).then(function(x){(x.data||[]).forEach(function(r){D.attEnt[r.id]=r})}))})();
       side.push(s.from('cities').select('id,name,image,summary').eq('player_facing',true).then(function(x){D.entCities=x.data||[]}));
       side.push(s.from('pois').select('id,name,image,summary').eq('player_facing',true).then(function(x){D.entPois=x.data||[]}));
-      side.push(s.from('quests').select('id,name,thumbnail,short_description,status').eq('status','active').then(function(x){D.quests=x.data||[]}));
+      // Your Quests: every quest plus its beat progress; home.js decides what this PC sees (status, personal_pc, beats played)
+      side.push(s.from('quests').select('id,name,thumbnail,short_description,status,personal_pc,beats').then(function(x){D.questRows=x.data||[]}));
+      side.push(s.from('quest_progress').select('quest_id,beat_order,status,completed_in_session').then(function(x){D.questProg=x.data||[]}));
       var iids=D.inv.map(function(r){return r.item_id}).filter(Boolean),eq=D.sh.equipped||{};D.eq=eq;
       D.invItems={};D.inv.forEach(function(r){if(!r.item_id)D.invItems[r.id]={name:r.custom_name||'Item',category:r.item_type,weight_lb:r.weight_lb}});
       var all=iids.concat([eq.armor,eq.shield,eq.hand_right,eq.hand_left].filter(Boolean));

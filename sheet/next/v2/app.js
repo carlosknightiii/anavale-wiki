@@ -73,6 +73,14 @@
   window.R6refresh=function(){
     return R6M.load(TOKEN).then(function(d){D=d;var st=host.logic.state;M=R6M.buildModel(D);M.hp=st.cur;M.temp=st.temp;return buildDoc(cur)}).then(function(pd){host.logic.HPMAX=M.hpMax;host.setTpl(pd.tpl)});
   };
+  // Home shows live data (quests, party HP): coming back to the tab after a minute or more reloads it,
+  // so a quest the DM moves during the session shows without a manual reload.
+  var hidAt=0;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){hidAt=Date.now();return}
+    if(!hidAt||Date.now()-hidAt<60000||cur!=='home'||!host||document.getElementById('r6-rn'))return;hidAt=0;
+    window.R6refresh().catch(function(e){console.error(e)});
+  });
   function sendView(){var f=document.querySelector('iframe[title="Your inventory"]');if(!f||!f.contentWindow)return;f.contentWindow.postMessage({r6view:{top:Math.max(0,Math.round(-f.getBoundingClientRect().top)),h:Math.max(300,window.innerHeight-Math.max(0,Math.round(f.getBoundingClientRect().top)))}},'*')}
   // Keep the page from jumping when the top bar shrinks: hold its full height as a spacer while it is shrunk.
   // Top bar shrink: hold its full height as a spacer and release it in step with the scroll position (not a timer),
