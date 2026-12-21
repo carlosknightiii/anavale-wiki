@@ -10097,9 +10097,13 @@ button.qd-person:hover { border-color: var(--blue-100); }
   cursor: pointer; transition: background 0.1s;
 }
 .scc-fg-beat-row:first-of-type { border-top: none; }
-.scc-fg-beat-moment { font-family: var(--font-body); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dm-gold); border: 1px solid var(--gold-border); border-radius: 999px; padding: 0.05rem 0.45rem; white-space: nowrap; }
-.scc-fg-beats-more > summary { cursor: pointer; font-family: var(--font-body); font-size: 0.75rem; color: var(--dm-text-muted); padding: 0.35rem 0.75rem; border-top: 1px solid var(--scc-border); }
-.scc-fg-beats-more > summary:hover { color: var(--dm-gold); }
+.scc-fg-qcard { margin: 0.75rem 0 1rem; padding: 18px 20px; background: var(--surface-1); border: 1px solid var(--surface-3); border-radius: 14px; display: flex; flex-direction: column; gap: 14px; }
+.scc-fg-qcard .qd-panel { padding: 0; background: none; border: 0; }
+.scc-fg-qcard-moment { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; color: var(--dm-gold); text-transform: uppercase; letter-spacing: 0.06em; }
+.scc-fg-qcard-moment b { text-transform: none; letter-spacing: 0; color: var(--text); }
+.scc-fg-qcard-img { width: 96px; height: 96px; }
+.scc-fg-qcard-title { font-size: 1.5rem !important; margin: 0 !important; }
+.scc-fg-qcard-status { margin-left: auto; align-self: flex-start; cursor: default; }
 .scc-fg-beat-row:hover { background: rgba(255,255,255,0.02); }
 .scc-fg-beat-num {
   width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
@@ -16701,9 +16705,11 @@ function selectQuest(id) {
 }
 
 // ── Detail ──
+var QD_CURRENT_ID = null; // quest shown in the Quests tab detail right now
 function renderQuestDetail(id) {
   var el = document.getElementById('quests-detail');
   if (!el) return;
+  QD_CURRENT_ID = id;
   var all = typeof QUESTS !== 'undefined' ? QUESTS : [];
   var q = all.find(function(x) { return x.id === id; });
   if (!q) { el.innerHTML = '<div class="quests-detail-empty">Select a quest to view details.</div>'; return; }
@@ -16792,7 +16798,10 @@ function qdLocationsHtml(q) {
   + '</div>';
 }
 
-function qdProgressHtml(q, st) {
+// fg (optional, Field Guide trackers 2026-12-21): { domId, sel } renders the
+// same panel inside a guide; beat clicks select within that one tracker
+// instead of switching the Quests tab.
+function qdProgressHtml(q, st, fg) {
   var b = qdBeats(q);
   var lastSess = b.list.filter(function(x) { return x.st === 'completed' && x.sess; }).map(function(x) { return x.sess; });
   var line = !b.total ? 'No beats written yet'
@@ -16802,7 +16811,7 @@ function qdProgressHtml(q, st) {
   if (!b.total) return html + '</div>';
   var firstOpen = -1;
   b.list.some(function(x, i) { if (x.st !== 'completed') { firstOpen = i; return true; } return false; });
-  var sel = QD_STATE.beatSel[q.id];
+  var sel = fg ? fg.sel : QD_STATE.beatSel[q.id];
   if (sel == null || sel >= b.total) sel = firstOpen === -1 ? b.total - 1 : firstOpen;
   function state(x, i) {
     if (x.st === 'completed') return { t: x.sess ? 'Done, Session ' + x.sess : 'Done', c: 'done' };
@@ -16815,7 +16824,7 @@ function qdProgressHtml(q, st) {
     + '<span class="qd-xp">' + b.xpDone + ' / ' + b.xpAll + ' XP</span></div>';
   html += '<div class="qd-beats">' + b.list.map(function(x, i) {
     var s = state(x, i);
-    return '<button class="qd-beat' + (i === sel ? ' is-selected' : '') + '" onclick="qdPickBeat(\'' + escQ(q.id) + '\',' + i + ')">'
+    return '<button class="qd-beat' + (i === sel ? ' is-selected' : '') + '" onclick="' + (fg ? 'sccFgQdPick(\'' + escQ(fg.domId) + '\',' + i + ')' : 'qdPickBeat(\'' + escQ(q.id) + '\',' + i + ')') + '">'
       + '<span class="qd-beat-top"><span class="qd-beat-node' + (s.c === 'later' ? '' : ' qd-beat-node--' + s.c) + '">' + (x.st === 'completed' ? '&#10003;' : (i + 1)) + '</span>'
       + '<span class="qd-beat-state qd-beat-state--' + s.c + '">' + s.t + '</span>'
       + '<span class="qd-beat-xp">' + x.xp + ' XP</span></span>'
@@ -16833,6 +16842,13 @@ function qdProgressHtml(q, st) {
     + '</div></div>';
   return html + '</div>';
 }
+// One beat change refreshes every view of that quest: the Quests tab (only
+// if it is showing this quest), its list, and every Field Guide tracker.
+function qdRefreshAfterBeat(qid) {
+  if (!QD_CURRENT_ID || QD_CURRENT_ID === qid) renderQuestDetail(qid);
+  renderQuestsList();
+  if (typeof sccFgRefreshQuestCards === 'function') sccFgRefreshQuestCards(qid);
+}
 function qdPickBeat(qid, i) { QD_STATE.beatSel[qid] = i; renderQuestDetail(qid); }
 
 // Upserts (some quests have no quest_progress rows yet, so a plain PATCH
@@ -16845,8 +16861,7 @@ function qdSetBeat(qid, order, status) {
   var prevSt = SCC_PROGRESS[qid][order], prevSess = SCC_PROGRESS_SESSION[qid][order];
   SCC_PROGRESS[qid][order] = status;
   SCC_PROGRESS_SESSION[qid][order] = status === 'completed' ? sessionNum : null;
-  renderQuestDetail(qid);
-  renderQuestsList();
+  qdRefreshAfterBeat(qid);
   var SB_URL  = 'https://ebppsgaftzyvftemfeom.supabase.co';
   var SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVicHBzZ2FmdHp5dmZ0ZW1mZW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MTA3ODIsImV4cCI6MjA5ODE4Njc4Mn0.C0q7wPpNjXrFPWzCzXcPuR_4n8txumOxxSvzWZkVAFg';
   fetch(SB_URL + '/rest/v1/quest_progress?on_conflict=quest_id,beat_order', {
@@ -16859,8 +16874,7 @@ function qdSetBeat(qid, order, status) {
   }).catch(function() {
     SCC_PROGRESS[qid][order] = prevSt;
     SCC_PROGRESS_SESSION[qid][order] = prevSess;
-    renderQuestDetail(qid);
-    renderQuestsList();
+    qdRefreshAfterBeat(qid);
     showDMToast('Beat save failed, nothing changed', 'error');
   });
 }
@@ -20633,40 +20647,54 @@ function sccFgRenderSpokenDialogue(b) {
 // toggle so trackers never read as a wall of rows mid-scene.
 function sccFgOneQuestBeatsHtml(q, instanceKey, opts) {
   opts = opts || {};
+  var beats = (q.beats || []).slice().sort(function(x, y) { return (x.order || 0) - (y.order || 0); });
   var focus = parseInt(opts.beat, 10) || null;
-  var moment = opts.moment === 'start' || opts.moment === 'end' ? opts.moment : '';
-  var beats = q.beats || [];
-  if (focus && !beats.some(function(bt) { return bt.order === focus; })) focus = null;
-  var prog = (typeof SCC_PROGRESS !== 'undefined' && SCC_PROGRESS[q.id]) || {};
-  var auditLocked = !!SCC_VIEWING_HISTORY;
-  var rows = beats.map(function(bt) {
-    var st = prog[bt.order] || 'not_started';
-    var statusLabelText = st === 'completed' ? '&#10003; Done' : st === 'in_progress' ? '&#9654; In Progress' : 'Available';
-    return '<div class="scc-fg-beat-row scc-fg-beat-row--' + st + '"'
-      + (auditLocked ? '' : ' onclick="sccFgToggleBeat(\'' + sccEsc(q.id) + '\',' + bt.order + ')" title="Click to advance status"')
-      + '>'
-        + '<span class="scc-fg-beat-num">' + bt.order + '</span>'
-        + '<span class="scc-fg-beat-title">' + sccEsc(bt.title || 'Beat ' + bt.order) + '</span>'
-        + (bt.xp ? '<span class="scc-fg-beat-xp">+' + bt.xp + ' XP</span>' : '')
-        + (focus && bt.order === focus && moment ? '<span class="scc-fg-beat-moment">' + (moment === 'start' ? 'Starts here' : 'Ends here') + '</span>' : '')
-        + '<span class="scc-fg-beat-status scc-fg-beat-status--' + st + '">' + statusLabelText + '</span>'
-      + '</div>';
-  });
-  var body;
-  if (focus) {
-    var fi = beats.findIndex(function(bt) { return bt.order === focus; });
-    var others = rows.filter(function(r, i) { return i !== fi; }).join('');
-    body = rows[fi] + (others
-      ? '<details class="scc-fg-beats-more"' + (opts.open ? ' open' : '') + ' ontoggle="this.closest(\'.scc-fg-quest-beats-instance\').dataset.open=this.open?\'1\':\'\'"><summary>Show all beats</summary>' + others + '</details>'
-      : '');
-  } else {
-    body = rows.join('');
-  }
-  return '<div class="scc-fg-quest-beats scc-fg-quest-beats-instance" id="scc-fg-quest-beats-' + sccEsc(q.id) + '-' + sccEsc(String(instanceKey)) + '" data-quest-id="' + sccEsc(q.id) + '"'
-      + ' data-beat="' + (focus || '') + '" data-moment="' + moment + '" data-open="' + (opts.open ? '1' : '') + '">'
-    + '<div class="scc-fg-quest-beats-header"><span class="scc-fg-quest-beats-header-icon">&#128276;</span><span class="scc-fg-link" onclick="sccOpenLookup(\'quest\',\'' + sccEsc(q.id) + '\')">' + sccEsc(q.name) + '</span></div>'
-    + body
+  var fi = focus ? beats.findIndex(function(bt) { return bt.order === focus; }) : -1;
+  if (fi < 0) focus = null;
+  var moment = focus && (opts.moment === 'start' || opts.moment === 'end') ? opts.moment : '';
+  var domId = 'scc-fg-quest-beats-' + q.id + '-' + instanceKey;
+  // 2026-12-21 (DM): looks like the Quests tab -- the quest's own graphic,
+  // title and summary, then the same "Where the party is" beat panel with
+  // Mark in progress / Mark done. The beat this tracker sits at is the one
+  // selected when it first shows.
+  var sel = SCC_FG_QD_SEL[domId];
+  if (sel == null && fi >= 0) sel = fi;
+  var st = typeof qdStatusOf === 'function' ? qdStatusOf(q) : 'available';
+  var desc = q.short_description || q.hook || '';
+  var banner = moment
+    ? '<div class="scc-fg-qcard-moment">&#128276; Beat ' + focus + ' ' + (moment === 'start' ? 'starts' : 'ends') + ' here: <b>' + sccEsc(beats[fi].title || '') + '</b></div>'
+    : '';
+  return '<div class="scc-fg-quest-beats-instance scc-fg-qcard" id="' + sccEsc(domId) + '" data-quest-id="' + sccEsc(q.id) + '"'
+      + ' data-beat="' + (focus || '') + '" data-moment="' + moment + '">'
+    + banner
+    + '<div class="qd-hero scc-fg-qcard-hero">'
+      + qdImgHtml(qdThumb(q), 'qd-hero-img scc-fg-qcard-img', q.name)
+      + '<div class="qd-hero-text">'
+        + (q.scope ? '<div class="qd-hero-meta"><b>' + sccEsc(q.scope) + ' quest</b></div>' : '')
+        + '<h3 class="qd-hero-title scc-fg-qcard-title"><span class="scc-fg-link" onclick="sccOpenLookup(\'quest\',\'' + escQ(q.id) + '\')">' + sccEsc(q.name) + '</span></h3>'
+        + (desc ? '<p class="qd-hero-desc scc-fg-qcard-desc">' + qdLinkify(desc, q) + '</p>' : '')
+      + '</div>'
+      + '<span class="qd-status-btn qd-bg-' + st + ' scc-fg-qcard-status">' + qdIcon(st, 16) + '<span>' + QD_NAMES[st] + '</span></span>'
+    + '</div>'
+    + qdProgressHtml(q, st, { domId: domId, sel: sel })
   + '</div>';
+}
+var SCC_FG_QD_SEL = {}; // tracker dom id -> selected beat index
+function sccFgQdPick(domId, i) {
+  SCC_FG_QD_SEL[domId] = i;
+  var el = document.getElementById(domId);
+  if (el) sccFgRedrawQuestCard(el);
+}
+function sccFgRedrawQuestCard(el) {
+  var qid = el.getAttribute('data-quest-id');
+  var q = (typeof QUESTS !== 'undefined' ? QUESTS : []).find(function(x) { return x.id === qid; });
+  if (!q) return;
+  var prefix = 'scc-fg-quest-beats-' + qid + '-';
+  var key = el.id.indexOf(prefix) === 0 ? el.id.slice(prefix.length) : el.id;
+  el.outerHTML = sccFgOneQuestBeatsHtml(q, key, { beat: el.dataset.beat, moment: el.dataset.moment });
+}
+function sccFgRefreshQuestCards(qid) {
+  Array.prototype.forEach.call(document.querySelectorAll('.scc-fg-quest-beats-instance[data-quest-id="' + CSS.escape(qid) + '"]'), sccFgRedrawQuestCard);
 }
 
 function sccFgRenderQuestBeatsBlock(b, idx) {
@@ -20713,7 +20741,7 @@ function sccFgToggleBeat(questId, beatOrder) {
   var instances = document.querySelectorAll('.scc-fg-quest-beats-instance[data-quest-id="' + CSS.escape(questId) + '"]');
   Array.prototype.forEach.call(instances, function(el) {
     var instanceKey = el.id.indexOf(idPrefix) === 0 ? el.id.slice(idPrefix.length) : el.id;
-    el.outerHTML = sccFgOneQuestBeatsHtml(q, instanceKey, { beat: el.dataset.beat, moment: el.dataset.moment, open: el.dataset.open === '1' });
+    el.outerHTML = sccFgOneQuestBeatsHtml(q, instanceKey, { beat: el.dataset.beat, moment: el.dataset.moment });
   });
 }
 
