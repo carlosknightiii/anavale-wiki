@@ -2723,6 +2723,13 @@
     .cs-sell-arrow { margin: 0 0.25rem; }
     .cs-sell-warn { font-family: var(--font-sans); font-size: 0.72rem; color: var(--char-text-faint); text-align: center; margin: 0.5rem 0 0; }
     .cs-sell-actions { display: flex; gap: 0.6rem; justify-content: flex-end; }
+    /* Give to a Party Member popup: reuses the Sell popup's layout, plus a
+       row of party member choices. */
+    .cs-give-to-label { display: block; margin-bottom: 0.4rem; }
+    .cs-give-to { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .cs-give-pc { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid var(--blue-200); background: var(--blue-600); color: var(--white); font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .cs-give-pc:has(input:checked) { border-color: var(--gold); background: var(--gold-dim); }
+    .cs-give-pc input { accent-color: var(--gold); margin: 0; }
     .cs-modal-btn-primary.cs-sell-confirm { display: block; width: 100%; font-size: 0.95rem; padding: 0.7rem 1.2rem; }
     .cs-inv-empty {
       font-family: var(--font-sans);
@@ -8382,6 +8389,7 @@
       + '<td class="cs-inv-td cs-inv-td-actions">'
         + '<div class="cs-inv-row-actions">'
           + '<button type="button" class="cs-inv-action-btn cs-inv-sell" onclick="openSellModal(\'' + item.id + '\')" title="Sell this item to a trader for coin"><span class="cs-inv-action-icon" aria-hidden="true">&#128176;</span>Sell</button>'
+          + '<button type="button" class="cs-inv-action-btn cs-inv-sell" onclick="openGiveModal(\'' + item.id + '\')" title="Give this item to another party member"><span class="cs-inv-action-icon" aria-hidden="true">&#127873;</span>Give</button>'
           + '<button type="button" class="cs-inv-action-btn cs-inv-del" onclick="confirmDeleteItem(\'' + item.id + '\')" title="Remove this item from your inventory"><span class="cs-inv-action-icon" aria-hidden="true">&#128465;</span>Remove</button>'
         + '</div>'
       + '</td>'
@@ -8620,6 +8628,104 @@
       showToast('Sold ' + invRowName(item) + ' for ' + Math.floor(total / 100) + 'g ' + Math.floor((total % 100) / 10) + 's ' + (total % 10) + 'c');
     });
   }
+  // ── Give to a party member ───────────────────────────────────────────
+  // Moves all or part of a stack to another player character in one step
+  // through Supabase give_inventory_item() (same function DM Tools uses):
+  // it stacks onto a matching item they already have, notes "Given by ...",
+  // and refuses an equipped item.
+  var GIVE_ITEM_ID = null;
+  var PARTY_PCS = null;
+  function loadPartyPcs() {
+    if (PARTY_PCS) return Promise.resolve(PARTY_PCS);
+    return sb.from('player_characters').select('id,name').eq('pc', true).neq('id', CHAR_ID).order('name').then(function(res) {
+      PARTY_PCS = (res && res.data) || [];
+      return PARTY_PCS;
+    });
+  }
+  function openGiveModal(id) {
+    var item = INVENTORY.filter(function(i) { return i.id === id; })[0];
+    if (!item) return;
+    if (invRowEquippedLabel(item)) { showToast('Unequip this item before giving it away', true); return; }
+    loadPartyPcs().then(function(pcs) {
+      if (!pcs.length) { showToast('No one in the party to give it to', true); return; }
+      GIVE_ITEM_ID = id;
+      var owned = parseInt(item.quantity) || 1;
+      var cat = item.item_id ? CATALOG_CACHE[item.item_id] : null;
+      var category = cat ? cat.category : (item.item_type || 'other');
+      document.getElementById('cs-give-thumb').innerHTML = (cat && cat.image)
+        ? '<img class="cs-sell-thumb-img" src="' + escHtml(cat.image) + '" alt="">'
+        : '<div class="cs-sell-thumb-img cs-inv-thumb-icon">' + (TYPE_ICONS[category] || '&#128230;') + '</div>';
+      document.getElementById('cs-give-name').textContent = invRowName(item);
+      document.getElementById('cs-give-owned').textContent = cap(category) + (owned > 1 ? ' \u00b7 you have ' + owned : '');
+      document.getElementById('cs-give-to').innerHTML = pcs.map(function(pc, n) {
+        return '<label class="cs-give-pc"><input type="radio" name="cs-give-to" value="' + escHtml(pc.id) + '"' + (n === 0 ? ' checked' : '') + ' onchange="updateGiveBtn()"><span>' + escHtml(pc.name) + '</span></label>';
+      }).join('');
+      var qty = document.getElementById('cs-give-qty');
+      qty.max = owned; qty.value = 1;
+      document.getElementById('cs-give-qty-row').style.display = owned > 1 ? '' : 'none';
+      updateGiveBtn();
+      document.getElementById('cs-give-overlay').style.display = 'flex';
+    });
+  }
+  function giveQty() {
+    var item = INVENTORY.filter(function(i) { return i.id === GIVE_ITEM_ID; })[0];
+    if (!item) return 0;
+    return Math.max(1, Math.min(parseInt(item.quantity) || 1, parseInt(document.getElementById('cs-give-qty').value) || 1));
+  }
+  function stepGiveQty(delta) {
+    var item = INVENTORY.filter(function(i) { return i.id === GIVE_ITEM_ID; })[0];
+    if (!item) return;
+    var input = document.getElementById('cs-give-qty');
+    var owned = parseInt(item.quantity) || 1;
+    var cur = parseInt(input.value) || 1;
+    input.value = delta === 'all' ? owned : Math.max(1, Math.min(owned, cur + delta));
+    updateGiveBtn();
+  }
+  function giveToPc() {
+    var el = document.querySelector('input[name="cs-give-to"]:checked');
+    return el ? (PARTY_PCS || []).filter(function(p) { return p.id === el.value; })[0] : null;
+  }
+  function updateGiveBtn() {
+    var item = INVENTORY.filter(function(i) { return i.id === GIVE_ITEM_ID; })[0];
+    if (!item) return;
+    var q = giveQty(), owned = parseInt(item.quantity) || 1, pc = giveToPc();
+    document.getElementById('cs-give-qty-minus').disabled = q <= 1;
+    document.getElementById('cs-give-qty-plus').disabled = q >= owned;
+    document.getElementById('cs-give-left').textContent = owned > 1 ? (owned - q) + ' left in your pack' : '';
+    document.getElementById('cs-give-confirm-btn').textContent = 'Give ' + (q > 1 ? q + ' ' : '') + 'to ' + (pc ? pc.name.split(' ')[0] : '...');
+  }
+  function closeGiveModal() {
+    GIVE_ITEM_ID = null;
+    document.getElementById('cs-give-overlay').style.display = 'none';
+  }
+  function confirmGive() {
+    var id = GIVE_ITEM_ID;
+    var item = INVENTORY.filter(function(i) { return i.id === id; })[0];
+    var pc = giveToPc();
+    if (!item || !pc) { closeGiveModal(); return; }
+    var qty = giveQty();
+    var owned = parseInt(item.quantity) || 1;
+    var name = invRowName(item);
+    var btn = document.getElementById('cs-give-confirm-btn');
+    btn.disabled = true;
+    sb.rpc('give_inventory_item', { p_inv_id: id, p_to_character: pc.id, p_qty: qty }).then(function(res) {
+      btn.disabled = false;
+      if (res.error) {
+        showToast(/equipped/.test(res.error.message || '') ? 'Unequip this item before giving it away' : 'Could not give the item, nothing changed', true);
+        return;
+      }
+      if (qty >= owned) { INVENTORY = INVENTORY.filter(function(i) { return i.id !== id; }); delete SELECTED_INV_IDS[id]; }
+      else item.quantity = owned - qty;
+      closeGiveModal();
+      renderInventory();
+      if (typeof renderOverviewWeight === 'function') { try { renderOverviewWeight(); } catch(e) {} }
+      showToast('Gave ' + (qty > 1 ? qty + ' \u00d7 ' : '') + name + ' to ' + pc.name.split(' ')[0]);
+    });
+  }
+  document.addEventListener('keydown', function(e) {
+    var ov = document.getElementById('cs-give-overlay');
+    if (e.key === 'Escape' && ov && ov.style.display !== 'none') closeGiveModal();
+  });
   function toggleInvSelect(id, checked) {
     if (checked) SELECTED_INV_IDS[id] = true; else delete SELECTED_INV_IDS[id];
     var row = document.getElementById('inv-row-' + id);
@@ -9495,6 +9601,36 @@
               + '<div class="cs-sell-total" id="cs-sell-total"></div>'
               + '<button class="cs-modal-btn-primary cs-sell-confirm" id="cs-sell-confirm-btn" onclick="confirmSell()">Sell</button>'
               + '<p class="cs-sell-warn">Sold items are gone for good.</p>'
+            + '</div>'
+          + '</div>'
+        + '</div>'
+        + '<div class="cs-modal-overlay" id="cs-give-overlay" style="display:none" onclick="if(event.target===this)closeGiveModal()">'
+          + '<div class="cs-modal cs-modal-sm cs-sell-modal" role="dialog" aria-labelledby="cs-give-title">'
+            + '<div class="cs-modal-head">'
+              + '<div class="cs-modal-title" id="cs-give-title">Give to a Party Member</div>'
+              + '<button type="button" class="cs-modal-x" onclick="closeGiveModal()" aria-label="Close">&#10005;</button>'
+            + '</div>'
+            + '<div class="cs-modal-body">'
+              + '<div class="cs-sell-item">'
+                + '<div id="cs-give-thumb"></div>'
+                + '<div class="cs-sell-item-info">'
+                  + '<div class="cs-sell-name" id="cs-give-name"></div>'
+                  + '<div class="cs-sell-owned" id="cs-give-owned"></div>'
+                + '</div>'
+              + '</div>'
+              + '<div class="cs-sell-qty-label cs-give-to-label">Give it to</div>'
+              + '<div class="cs-give-to" id="cs-give-to"></div>'
+              + '<div class="cs-sell-qty-row" id="cs-give-qty-row">'
+                + '<label class="cs-sell-qty-label" for="cs-give-qty">How many?</label>'
+                + '<div class="cs-inv-qty-stepper cs-sell-stepper">'
+                  + '<button type="button" class="cs-inv-qty-btn" id="cs-give-qty-minus" onclick="stepGiveQty(-1)" aria-label="One fewer">&#8722;</button>'
+                  + '<input class="cs-inv-qty-input" id="cs-give-qty" type="number" min="1" value="1" oninput="updateGiveBtn()" onkeydown="if(event.key===\'Enter\')confirmGive()">'
+                  + '<button type="button" class="cs-inv-qty-btn" id="cs-give-qty-plus" onclick="stepGiveQty(1)" aria-label="One more">&#43;</button>'
+                + '</div>'
+                + '<button type="button" class="cs-sell-all-btn" onclick="stepGiveQty(\'all\')">All</button>'
+                + '<div class="cs-sell-left" id="cs-give-left"></div>'
+              + '</div>'
+              + '<button class="cs-modal-btn-primary cs-sell-confirm" id="cs-give-confirm-btn" onclick="confirmGive()">Give</button>'
             + '</div>'
           + '</div>'
         + '</div>'
