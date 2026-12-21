@@ -11542,6 +11542,17 @@ button.qd-person:hover { border-color: var(--blue-100); }
 }
 .scc-shop-add-toggle:hover { text-decoration: underline; }
 .scc-shop-add-row { margin-top: 0.4rem; }
+/* Town card: one-click list of the town's shops (requests 5fb4cfb6). */
+.scc-town-shops-hint { font-family: var(--font-body); font-size: 0.76rem; color: var(--dm-text-muted); margin-bottom: 0.4rem; }
+.scc-town-shops-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.scc-struct-link { font-weight: 700; color: var(--dm-gold); text-decoration: none; cursor: pointer; }
+.scc-struct-link:hover { text-decoration: underline; }
+.scc-struct-shop-tag {
+  display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem;
+  border: 1px solid var(--scc-border); border-radius: 6px;
+  font-family: var(--font-body); font-size: 0.62rem; font-weight: 700;
+  color: var(--dm-text-muted); text-transform: uppercase; letter-spacing: 0.06em;
+}
 
 .scc-lookup-loading {
   color: var(--dm-text-muted);
@@ -26191,6 +26202,37 @@ function sccBuildNpcCardBodyHtml(c) {
 // is NOT relied on here -- a shared function has to work correctly
 // regardless of caller, so type detection always uses the same real
 // array-membership check sccOpenLookup's city branch already established.
+// Town shops (2026-12-21, requests 5fb4cfb6): every structure entry that
+// links to a POI with stock in vendor_stock is a shop. Listed at the top of
+// a town's card so the DM can open any shop's Buy/Sell in one click instead
+// of hunting for the POI by name.
+function sccTownShopIds(loc) {
+  var seen = {}, ids = [];
+  (loc.structures || []).forEach(function(cat) {
+    (cat.entries || []).forEach(function(e) {
+      if (!e.entry_id || seen[e.entry_id]) return;
+      if (e.entry_type && e.entry_type !== 'poi') return;
+      if (!sccVendorStockFor('pois', e.entry_id).length) return;
+      seen[e.entry_id] = true;
+      ids.push(e.entry_id);
+    });
+  });
+  return ids;
+}
+function sccTownShopsHtml(loc) {
+  var ids = sccTownShopIds(loc);
+  if (!ids.length) return '';
+  var pois = typeof POIS !== 'undefined' ? POIS : [];
+  var btns = ids.map(function(id) {
+    var p = pois.find(function(x) { return x.id === id; });
+    return '<button type="button" class="scc-gold-btn-sm scc-town-shop-btn" onclick="event.stopPropagation();sccOpenLookup(\'city\',\'' + escQ(id) + '\')">' + sccEsc(p ? p.name : id) + '</button>';
+  }).join('');
+  return '<div class="scc-ql-section scc-town-shops">'
+    + '<div class="scc-ql-section-label">Shops here (' + ids.length + ')</div>'
+    + '<div class="scc-town-shops-hint">Open a shop to buy or sell with a player.</div>'
+    + '<div class="scc-town-shops-list">' + btns + '</div>'
+  + '</div>';
+}
 function sccLocationTypeInfo(loc) {
   var isNationEntry = (typeof NATIONS !== 'undefined' ? NATIONS : []).some(function(n){ return n.id === loc.id; });
   var isPoiEntry     = (typeof POIS    !== 'undefined' ? POIS    : []).some(function(p){ return p.id === loc.id; });
@@ -26241,6 +26283,8 @@ function sccBuildLocationCardBodyHtml(loc) {
   // card to make a sale.
   if (info.isPoiEntry) {
     body += sccVendorShopSectionHtml('pois', loc.id);
+  } else {
+    body += sccTownShopsHtml(loc);
   }
   if (loc.read_aloud) {
     body += '<div class="scc-npc2-section scc-npc2-quote">'
@@ -26335,8 +26379,10 @@ function sccBuildLocationCardBodyHtml(loc) {
       body += '<div style="margin-bottom:0.5rem;"><div style="font-family:var(--font-body);font-size:0.72rem;font-weight:700;color:var(--dm-text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.2rem;">' + sccEsc(cat.category) + '</div>';
       (cat.entries || []).forEach(function(e) {
         body += '<div style="padding:0.2rem 0;border-bottom:1px solid var(--scc-border);font-family:var(--font-body);font-size:0.8rem;">'
-          + '<span style="font-weight:700;color:var(--dm-text);">' + sccEsc(e.name) + '</span>'
-          + (e.entry_id ? ' <span style="font-size:0.68rem;color:var(--dm-gold);">&#128279;</span>' : '')
+          + (e.entry_id
+            ? '<a href="#" class="scc-struct-link" onclick="event.preventDefault();event.stopPropagation();sccOpenLookup(\'city\',\'' + escQ(e.entry_id) + '\')">' + sccEsc(e.name) + '</a>'
+              + (sccVendorStockFor('pois', e.entry_id).length ? ' <span class="scc-struct-shop-tag">Shop</span>' : '')
+            : '<span style="font-weight:700;color:var(--dm-text);">' + sccEsc(e.name) + '</span>')
           + (e.description ? '<div style="color:var(--dm-text-muted);font-size:0.76rem;line-height:1.4;margin-top:0.1rem;">' + sccEsc(e.description) + '</div>' : '')
         + '</div>';
       });
