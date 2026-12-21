@@ -111,12 +111,12 @@
     { href: 'session-flow.html', icon: 'flow', tone: 'orange', name: 'Session flow', desc: 'The session as a map of choices and paths.' }
   ];
   var PLAYER_PAGES = [
-    { href: WIKI + '#home', img: 'assets/images/regions/img-caparia-landscape.webp', name: 'Player Wiki', desc: 'The Traveller\'s Compendium: the world as the players know it.' },
-    { href: 'maps/gobblewump-crossing.html?dm=1', img: 'assets/images/calendar/gobblewump-map.jpg', name: 'Gobblewump Crossing map', desc: 'Zoomable town map with clickable pins. Opens in DM view.' },
-    { href: WIKI + '#calendar', img: 'assets/images/calendar/solenveil-map.jpg', name: 'Calendar and weather', desc: 'Today\'s date, seasons and weather by region.' },
-    { href: WIKI + '#spells', img: 'assets/images/calendar/partition-scar.jpg', name: 'Spellbook', desc: 'Every spell allowed in Anavale.' },
-    { href: 'character.html', img: 'assets/images/regions/img-caparia-Sillywiggles-Meadows.png', name: 'Character Creator', desc: 'The five-stage story-first character builder.' },
-    { href: 'session-zero.html', img: 'assets/images/regions/img-caparia-Goober-Bounce-Meadows.png', name: 'Session Zero', desc: 'The opening presentation for new players.' }
+    { href: WIKI + '#home', img: 'assets/images/hub/player-wiki.webp', name: 'Player Wiki', desc: 'The Traveller\'s Compendium: the world as the players know it.' },
+    { href: 'maps/gobblewump-crossing.html?dm=1', img: 'assets/images/hub/town-map.webp', pos: 'center 30%', name: 'Gobblewump Crossing map', desc: 'Zoomable town map with clickable pins. Opens in DM view.' },
+    { href: WIKI + '#calendar', img: 'assets/images/hub/calendar-weather.webp', name: 'Calendar and weather', desc: 'Today\'s date, seasons and weather by region.' },
+    { href: WIKI + '#spells', img: 'assets/images/hub/spellbook.webp', name: 'Spellbook', desc: 'Every spell allowed in Anavale.' },
+    { href: 'character.html', img: 'assets/images/hub/character-creator.webp', name: 'Character Creator', desc: 'The five-stage story-first character builder.' },
+    { href: 'session-zero.html', img: 'assets/images/hub/session-zero.webp', name: 'Session Zero', desc: 'The opening presentation for new players.' }
   ];
 
   // ── World catalog ────────────────────────────────────────────────────
@@ -308,7 +308,7 @@
     }).join('');
     document.getElementById('hub-player-pages').innerHTML = PLAYER_PAGES.map(function (t) {
       return '<a class="hub-card" href="' + t.href + '" target="_blank" rel="noopener">'
-        + '<span class="hub-card-img" style="background-image:url(\'' + t.img + '\')"></span>'
+        + '<span class="hub-card-img" style="background-image:url(\'' + t.img + '\')' + (t.pos ? ';background-position:' + t.pos : '') + '"></span>'
         + '<span class="hub-card-body"><span class="hub-card-name">' + esc(t.name) + icon('ext', 15) + '</span><span class="hub-card-desc">' + esc(t.desc) + '</span></span></a>';
     }).join('');
   }
