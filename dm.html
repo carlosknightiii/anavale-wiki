@@ -6489,6 +6489,18 @@ button.qd-person:hover { border-color: var(--blue-100); }
   line-height: 1.6;
   font-weight: 400;
 }
+/* Glanceable NPC card (world_characters.glance) */
+.scc-glance-facts { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-family: var(--font-sans); font-size: 0.9rem; color: var(--dm-text); }
+.scc-glance-fact { display: inline-flex; align-items: baseline; gap: 0.4rem; }
+.scc-glance-label { font-family: var(--font-sans); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); }
+.scc-glance { background: var(--dm-card-inset); border-radius: 16px; padding: 0.75rem 1rem; display: flex; flex-direction: column; }
+.scc-glance .scc-glance-row { display: grid; grid-template-columns: 3.6rem 1fr; gap: 0.6rem; align-items: baseline; padding: 0.55rem 0; border-bottom: 1px solid var(--dm-border); }
+.scc-glance .scc-glance-row:last-child { border-bottom: none; }
+.scc-glance-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.scc-glance-chip { font-family: var(--font-sans); font-size: 0.9rem; line-height: 1.3; color: var(--dm-text); border: 1px solid var(--dm-border); border-radius: 8px; padding: 0.2rem 0.55rem; }
+.scc-glance-more summary { cursor: pointer; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; color: var(--dm-gold); padding: 0.35rem 0; }
+.scc-glance-more-body { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem; }
+
 /* A [Voice: ...] note authored directly inside read_aloud -- see
    sccNpcReadAloudHtml(). Pulled out of the flowing narration and rendered
    as its own block, right where it sat in the source text (immediately
@@ -26588,51 +26600,50 @@ function sccTalkCalloutHtml(entity) {
     + '<div class="scc-talk-hint">' + sccEsc(t.hint) + '</div>'
   + '</div>';
 }
+// Glanceable NPC card (DM, 2026-12-23): short phrases from
+// world_characters.glance instead of paragraphs. The full sentences stay one
+// tap away, and show as before for any NPC with no glance yet. Visualization
+// (read_aloud) and appearance are one section, "Appearance".
+var SCC_GLANCE_ROWS = [
+  ['who', 'Who'], ['looks', 'Looks'], ['acts', 'Acts'], ['voice', 'Voice'],
+  ['wants', 'Wants'], ['twist', 'Twist'], ['knows', 'Knows']
+];
+function sccGlanceRowHtml(label, items) {
+  if (!items || !items.length) return '';
+  return '<div class="scc-glance-row"><span class="scc-glance-label">' + label + '</span><span class="scc-glance-chips">'
+    + items.map(function(t) { return '<span class="scc-glance-chip">' + sccEsc(t) + '</span>'; }).join('')
+    + '</span></div>';
+}
+function sccNpcSectionHtml(icon, title, bodyHtml) {
+  return '<div class="scc-npc2-section"><div class="scc-npc2-icon">' + icon + '</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">' + title + '</div><div class="scc-npc2-section-body">' + bodyHtml + '</div></div></div>';
+}
 function sccBuildNpcCardBodyHtml(c) {
   var body = '';
+  var glance = c.glance || {};
+  // Quick facts first.
+  var factsHtml = [['Pronouns', c.pronouns], ['Status', c.status], ['Affiliation', c.affiliation], ['Category', c.category]]
+    .filter(function(f) { return f[1]; })
+    .map(function(f) { return '<span class="scc-glance-fact"><span class="scc-glance-label">' + f[0] + '</span>' + sccEsc(f[1]) + '</span>'; })
+    .join('');
+  if (factsHtml) body += '<div class="scc-glance-facts">' + factsHtml + '</div>';
   body += sccTalkCalloutHtml(c);
-  if (c.read_aloud) {
-    body += '<div class="scc-npc2-section scc-npc2-quote">'
-      + '<span class="scc-npc2-quote-mark">“</span>'
-      + '<div class="scc-npc2-section-txt">'
-        + '<div class="scc-npc2-section-title">Visualization</div>'
-        + '<div class="scc-npc2-section-body">' + sccNpcReadAloudHtml(c.read_aloud) + '</div>'
-      + '</div>'
-      + '<span class="scc-npc2-quote-mark">”</span>'
-    + '</div>';
+  var rows = SCC_GLANCE_ROWS.map(function(r) { return sccGlanceRowHtml(r[1], glance[r[0]]); }).join('');
+  if (rows) body += '<div class="scc-glance">' + rows + '</div>';
+
+  var full = '';
+  var lookHtml = c.read_aloud ? sccNpcReadAloudHtml(c.read_aloud) : (c.appearance ? sccEsc(c.appearance) : '');
+  if (lookHtml) full += sccNpcSectionHtml('&#128065;', 'Appearance', lookHtml);
+  if (c.personality) full += sccNpcSectionHtml('&#127917;', 'Personality', sccEsc(c.personality));
+  if (c.summary) full += sccNpcSectionHtml('&#128214;', 'Summary', sccEsc(c.summary));
+  if (c.motivation) full += sccNpcSectionHtml('&#127919;', 'Motivation', sccEsc(c.motivation));
+  if (c.contradiction) full += sccNpcSectionHtml('&#9878;', 'Contradiction', sccEsc(c.contradiction));
+  if (c.player_knowledge) full += sccNpcSectionHtml('&#128161;', 'What They Know', sccEsc(c.player_knowledge));
+  if (c.gigglegloom_relationship) full += sccNpcSectionHtml('&#127775;', 'Gigglegloom Relationship', sccEsc(c.gigglegloom_relationship));
+  if (full) {
+    body += rows
+      ? '<details class="scc-glance-more"><summary>Full text and read aloud</summary><div class="scc-glance-more-body">' + full + '</div></details>'
+      : full;
   }
-  if (c.personality) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#127917;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">Personality</div><div class="scc-npc2-section-body">' + sccEsc(c.personality) + '</div></div></div>';
-  }
-  if (c.summary) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#128214;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">Summary</div><div class="scc-npc2-section-body">' + sccEsc(c.summary) + '</div></div></div>';
-  }
-  if (c.appearance) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#128065;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">Appearance</div><div class="scc-npc2-section-body">' + sccEsc(c.appearance) + '</div></div></div>';
-  }
-  if (c.motivation) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#127919;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">Motivation</div><div class="scc-npc2-section-body">' + sccEsc(c.motivation) + '</div></div></div>';
-  }
-  if (c.contradiction) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#9878;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">Contradiction</div><div class="scc-npc2-section-body">' + sccEsc(c.contradiction) + '</div></div></div>';
-  }
-  if (c.player_knowledge) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#128161;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">What They Know</div><div class="scc-npc2-section-body">' + sccEsc(c.player_knowledge) + '</div></div></div>';
-  }
-  if (c.gigglegloom_relationship) {
-    body += '<div class="scc-npc2-section"><div class="scc-npc2-icon">&#127775;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title">Gigglegloom Relationship</div><div class="scc-npc2-section-body">' + sccEsc(c.gigglegloom_relationship) + '</div></div></div>';
-  }
-  // Fields row -- pronouns/status/affiliation only ever existed at the
-  // lookup drawer before this merge; category is shown both here (plain
-  // text, matches the drawer's original field list) and as a header badge
-  // (god only) -- not redundant, the badge is a visual flag, this row is
-  // the complete record.
-  var fieldsHtml = ''
-    + (c.category     ? '<div class="scc-ql-row"><span class="scc-ql-label">Category</span><span class="scc-ql-value">' + sccEsc(c.category) + '</span></div>' : '')
-    + (c.pronouns     ? '<div class="scc-ql-row"><span class="scc-ql-label">Pronouns</span><span class="scc-ql-value">' + sccEsc(c.pronouns) + '</span></div>' : '')
-    + (c.status       ? '<div class="scc-ql-row"><span class="scc-ql-label">Status</span><span class="scc-ql-value">' + sccEsc(c.status) + '</span></div>' : '')
-    + (c.affiliation  ? '<div class="scc-ql-row"><span class="scc-ql-label">Affiliation</span><span class="scc-ql-value">' + sccEsc(c.affiliation) + '</span></div>' : '');
-  if (fieldsHtml) body += '<div class="scc-ql-fields">' + fieldsHtml + '</div>';
   // World associations
   if (c.associated && c.associated.length) {
     var allWorld = []
@@ -26664,7 +26675,11 @@ function sccBuildNpcCardBodyHtml(c) {
       + '<div class="scc-npc2-dm-title"><span class="scc-npc2-dm-icon">&#9888;</span>DM Only — Do Not Read Aloud</div>'
       + '<div class="scc-npc2-dm-rows">';
     if (c.secret) {
-      body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128274;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Secret</div><div class="scc-npc2-section-body">' + sccEsc(c.secret) + '</div></div></div>';
+      var secretChips = sccGlanceRowHtml('', glance.secret).replace('<span class="scc-glance-label"></span>', '');
+      var secretHtml = secretChips
+        ? secretChips + '<details class="scc-glance-more"><summary>Full secret</summary><div class="scc-npc2-section-body">' + sccEsc(c.secret) + '</div></details>'
+        : '<div class="scc-npc2-section-body">' + sccEsc(c.secret) + '</div>';
+      body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128274;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Secret</div>' + secretHtml + '</div></div>';
     }
     if (c.dm_notes) {
       body += '<div class="scc-npc2-dm-row"><div class="scc-npc2-icon scc-npc2-icon-red">&#128203;</div><div class="scc-npc2-section-txt"><div class="scc-npc2-section-title scc-npc2-red">Notes</div><div class="scc-npc2-section-body scc-notes-text">' + sccEsc(c.dm_notes) + '</div></div></div>';
