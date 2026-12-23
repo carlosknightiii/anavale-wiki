@@ -6,6 +6,11 @@
 
 ---
 
+**2026-12-23 (project thread "Make NPC details glanceable", PRs 107, 111, 115, 119) - Glanceable NPC card (`dm.html`), DM approved.**
+- The DM does not scan sentences mid-session. Order: portrait hero with companions, voice console (pitch, pace, volume, concrete sound words, a line to try), race/gender/age/height cells, round personality icons (green kind, red angry or mean, neutral otherwise), then expandable rows. Picked from three mockups as a mix of two.
+- Data is `world_characters.glance` (jsonb); icons are a Lucide subset in `js/npc-icons.js`. Rules in `canon_decisions` ("NPC card is glanceable"). Voice settings and sample lines are Claude drafts.
+- What did not work: abstract phrases ("Never asks"), a volume icon for voice, a height gauge that read as volume, status/affiliation chips.
+
 **2026-12-23 (project thread "Name and illustrate Gobblewump stable", `e0038f8`) - Wiki page headers scale down for long titles.** Titles over 10 characters get `is-long`, over 20 get `is-xlong` (`titleSizeClass` in `js/wiki.js`, sizes in `css/wiki.css`). Covers the place and nation hero titles and the plain page title.
 
 **2026-12-23 (cloud project thread, PRs 109 and this one) - Shop dropdown rows show picture, quantity and price (`dm.html`).** The sell and add-to-stock lists draw each row with `sccShopOptionHtml()`: item art, name over "Has N" (or the category), price right-aligned under a sticky header. The sell list's price is the default sale price (half catalog); the catalog price shows in the line under the picked item. Carlos asked to see quantities and default prices without guessing, then for a friendlier layout.
