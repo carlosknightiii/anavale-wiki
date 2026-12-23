@@ -8,7 +8,7 @@
 
 ## 2026-12-23: DC check redesign
 
-The DM asked for DC checks to look more modern and stand out. Each check is now a purple card (no box category uses purple) with a large d20-shaped DC badge and separate Pass and Fail rows. Fail is neutral grey because red is kept for evil, angry or mean. Also fixed: the passed/failed status border never showed, because the card's own border rule overrode it.
+The DM asked for DC checks to look more modern and stand out. Each check is now a black card with a large gold d20-shaped DC badge (first shipped purple; the DM chose black and gold the same night) and separate Pass and Fail rows. Fail is neutral grey because red is kept for evil, angry or mean. Also fixed: the passed/failed status border never showed, because the card's own border rule overrode it.
 
 **2026-10-28 (ANV-42, branch `anv-42-status-dropdown-position`, commit `4e7e91c`, merged to `main` at `f8dc546`; `requests` row not looked up this pass, tracked by `active_work` `f626239f`) — Field Guide status dropdown moved to the container's top right, plus a shared select-arrow rule — `dm.html` (CSS only).**
 *Logged retroactively from the commit and the task text; the original session wrote no entry. The task text supplied for this entry was cut off mid-sentence after "and full-width"; the full-width description below is taken from the diff, not the text.*
