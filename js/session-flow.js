@@ -1103,7 +1103,7 @@
       var inner = P.stack ? (P.cw + P.off * (n - 1)) * cs : n * P.cw + (n - 1) * P.cgap;
       var est = g.name.length * 1.0 * tf, longest = Math.max.apply(null, g.name.split(' ').map(function (w) { return w.length; })) * 0.98 * tf, lw = Math.max(inner, Math.min(P.lab, est), longest) + g.padL * U;
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
-      g.head = 340 * U + g.lines * tf * 1.1;
+      g.head = 340 * U + g.lines * tf * 1.1 + (P.stack && n > 1 ? n * 330 * U + 60 * U : 0);
       g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk] * cs; }));
       g.gw = lw + 2 * P.pad;
     });
@@ -1235,6 +1235,7 @@
       var n = g.stops.length;
       ph += '<div class="sf-grp sf-grp--' + g.kind + (g.combat ? ' has-shield' : '') + (g.qimg ? ' has-badge' : '') + '" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.gw + 'px;height:' + g.gh + 'px">' +
         '<div class="sf-grp-k" style="left:' + P.pad + 'px">' + esc(g.kicker) + '</div><div class="sf-grp-t" style="left:' + P.pad + 'px;width:' + (g.lw - g.padL * U - 20 * U) + 'px">' + esc(g.name) + '</div>' +
+        (n > 1 && P.stack ? '<div class="sf-grp-ls" style="left:' + P.pad + 'px;top:calc(var(--sf-s) * ' + Math.round(300 + g.lines * 280 * 1.08) + ');width:' + (g.lw - g.padL * U - 20 * U) + 'px">' + g.stops.map(function (s) { return '<div><b>' + s.num + '</b>' + esc(s.n.title) + '</div>'; }).join('') + '</div>' : '') +
         (n > 1 && P.stack ? '<i class="sf-grp-n">' + n + '</i>' : '') + (g.combat ? SHIELD_SVG : '') + (g.qimg ? '<img class="sf-grp-q' + (g.kind === 'quest' ? '' : ' is-place') + '" src="' + esc(g.qimg) + '" alt="">' : '') + '</div>';
     });
     d.gates.forEach(function (gt) {
