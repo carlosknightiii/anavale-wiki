@@ -9433,6 +9433,20 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   background: rgba(255,255,255,0.03); border-radius: var(--dm-radius-sm); padding: 0.3rem 0.55rem;
 }
 .scc-fg-spoken-tone-icon { flex-shrink: 0; }
+/* Tone as trait chips and voice sliders (DM, 2026-12-23): tone_glance on the
+   box. The plain sentence above is the fallback for a box without it. */
+.scc-fg-tone { display: flow-root; background: var(--dm-card-inset); border-radius: 12px; padding: 0.6rem 0.75rem; margin-bottom: 0.6rem; font-family: var(--font-sans); }
+.scc-fg-tone-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.scc-fg-tone-chips > span { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.9rem; font-weight: 700; color: var(--dm-text); background: var(--dm-surface-mid); }
+.scc-fg-tone-chips .scc-icon { width: 1.05rem; height: 1.05rem; }
+.scc-fg-tone-chips > .scc-fg-tone-chip--g { color: var(--dm-green); background: color-mix(in srgb, var(--dm-green) 16%, transparent); }
+.scc-fg-tone-chips > .scc-fg-tone-chip--b { color: var(--dm-red); background: color-mix(in srgb, var(--dm-red) 16%, transparent); }
+.scc-fg-tone-chips > .scc-fg-tone-cue { color: var(--dm-only); background: transparent; border: 1px solid var(--dm-only); }
+.scc-fg-tone-voice { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.35rem 1.5rem; margin-top: 0.5rem; }
+.scc-fg-tone-voice .scc-npc3-slider { margin: 0; }
+.scc-fg-tone-full summary { cursor: pointer; margin-top: 0.4rem; font-size: 0.75rem; color: var(--dm-text-muted); }
+.scc-fg-tone-full div { margin-top: 0.25rem; font-size: 0.9rem; font-style: italic; color: var(--dm-text); }
+@media (max-width: 700px) { .scc-fg-tone { clear: both; } .scc-fg-tone-voice { grid-template-columns: 1fr; } }
 /* ── Inline DM-only aside, generalized (item 11, 2026-08-26) -- marks a
    note that isn't part of the container's own real content (a stage
    direction, a branching instruction, a parenthetical like "He does not."
@@ -20513,6 +20527,28 @@ function sccFgRenderStagingCue(b) {
   + '</p>';
 }
 
+// How this one line is delivered: trait chips, a DM warning if the note had
+// one, and the three voice sliders. The original sentence stays one tap away.
+function sccFgToneHtml(b) {
+  var t = b.tone_glance;
+  if (!t) return b.tone_note
+    ? '<div class="scc-fg-spoken-tone"><span class="scc-fg-spoken-tone-icon">&#127917;</span>Tone: ' + sccEsc(b.tone_note) + '</div>'
+    : '';
+  var chips = (t.acts || []).map(function(raw) {
+    var p = String(raw).split('|');
+    return '<span class="scc-fg-tone-chip--' + sccEsc(p[2] || 'n') + '">' + sccIcon(p[0]) + sccEsc(p[1] || p[0]) + '</span>';
+  }).join('');
+  if (t.cue) chips += '<span class="scc-fg-tone-cue">' + sccIcon('lightbulb') + sccEsc(t.cue) + '</span>';
+  return '<div class="scc-fg-tone"><div class="scc-fg-tone-chips">' + chips + '</div>'
+    + '<div class="scc-fg-tone-voice">'
+      + sccNpcSliderHtml('Deep', 'High', t.pitch, ['Very deep', 'Low pitch', 'Medium pitch', 'High pitch', 'Very high'])
+      + sccNpcSliderHtml('Slow', 'Fast', t.pace, ['Very slow', 'Slow', 'Steady pace', 'Quick', 'Very fast'])
+      + sccNpcSliderHtml('Soft', 'Loud', t.volume, ['Whisper', 'Quiet', 'Normal volume', 'Loud', 'Booming'])
+    + '</div>'
+    + (b.tone_note ? '<details class="scc-fg-tone-full"><summary>Full note</summary><div>' + sccEsc(b.tone_note) + '</div></details>' : '')
+  + '</div>';
+}
+
 // Category-driven text treatment (round 8 architecture fix, 2026-08-28) --
 // the single source of which class controls a box's own body-paragraph
 // font-size/color. Derived directly and unconditionally from b.category,
@@ -20551,9 +20587,7 @@ function sccFgRenderSpokenDialogue(b) {
     var def = SCC_FG_LINK_TYPES[speakerType] || SCC_FG_LINK_TYPES.character;
     entity = def.arr().find(function(x) { return x.id === speaker.id; });
   }
-  var toneHtml = b.tone_note
-    ? '<div class="scc-fg-spoken-tone"><span class="scc-fg-spoken-tone-icon">&#127917;</span>Tone: ' + sccEsc(b.tone_note) + '</div>'
-    : '';
+  var toneHtml = sccFgToneHtml(b);
   // b.featured -- read unconditionally, same reasoning as the category
   // chip below: a box with no featured data just renders '' here, same as
   // always.
