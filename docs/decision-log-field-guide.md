@@ -9,6 +9,10 @@
 ## 2026-12-23: scene board replaces the side menu
 DM wanted a faster way to jump and picked "scene board + typing" from three mockups. The side menu, hover strip and swipe are gone. Picture tiles are grouped by part of the session, cards sit inside their scene, and typing searches names first, then text. Session 5 got `rail_act`, `rail_icon`, `rail_short` and `rail_image` on its h2 blocks (backup row in `field_guide_sessions_backup`).
 
+## 2026-12-23: Pinned header animates with clip and fade, not by resizing
+
+The first animation (PR #146) resized the bar frame by frame, which re-laid out the whole Field Guide each frame and looked jittery to the DM. The new layout is now applied once and a copy of the old one is wiped and faded away over it (js/dm-calendar.js, `.tb-wrap--ghost`). Unpinning also waits for the lowest pin point, so the DM header sliding in and out can't flip the bar back and forth. Keep header motion to clip, opacity and transform.
+
 ## 2026-12-23: scene menu gets sub items
 DM approved the panel but found sub items missing. Every scenario card is now a sub item under its scene, decision cards included (this replaces the ANV-24 and 2026-10-31 rules that hid them; Session 5's cards are all decision cards, so none showed). Only the current scene is expanded; an arrow opens others. Question panel questions stay out.
 
