@@ -788,6 +788,8 @@
     else if (ref.type === 'poi' && e.tags) {
       (e.tags || []).some(function (t) { var cc = D.ent.city && D.ent.city[t]; if (cc) { town = { id: t, name: cc.name, img: absImg(cc.image) }; return true; } return false; });
     }
+    // a place with no coordinates of its own is measured from the town it belongs to
+    if ((!xy || xy.x_pct == null) && town && D.ent.city && D.ent.city[town.id]) xy = D.ent.city[town.id].map_coords;
     return {
       key: ref.type + ':' + ref.id, id: ref.id, type: ref.type, name: e.name, img: absImg(e.image),
       continent: cont ? cap(cont) : '', nation: nat ? nat.name : (nid ? cap(nid) : ''),
@@ -798,7 +800,7 @@
     if (!a || !b) return { unknown: true, text: 'Distance unknown' };
     if (a.key === b.key) return { same: true, text: 'Same place' };
     if (a.anchorId && a.anchorId === b.anchorId) return { same: true, text: 'Same town, a short walk' };
-    if (!a.xy || !b.xy || a.xy.x_pct == null || b.xy.x_pct == null) return { unknown: true, text: 'Distance unknown (not on the map yet)' };
+    if (!a.xy || !b.xy || a.xy.x_pct == null || b.xy.x_pct == null) return { unknown: true, text: 'Needs a map position: ' + ((!a.xy || a.xy.x_pct == null) ? a.name : b.name) };
     var dx = (a.xy.x_pct - b.xy.x_pct) / 100 * 4096, dy = (a.xy.y_pct - b.xy.y_pct) / 100 * 4096;
     var mi = Math.round(Math.sqrt(dx * dx + dy * dy) * 0.4826 / 5) * 5;
     if (mi < 5) return { same: true, text: 'Under 5 mi, same area' };
@@ -932,6 +934,14 @@
 
   var CARD_W = 700, CARD2_W = 460, LANE = 36;
 
+  // a scene that names no place borrows the nearest scene before it (or after it) that does
+  function nearLoc(st) {
+    if (st.isStart || st.loc) return st.loc;
+    var list = FAR.stops.filter(function (x) { return x.n.lane === st.n.lane; }), i = list.indexOf(st), k;
+    for (k = i - 1; k >= 0; k--) if (list[k].loc) return list[k].loc;
+    for (k = i + 1; k < list.length; k++) if (list[k].loc) return list[k].loc;
+    return null;
+  }
   function renderFar() {
     var layer = document.getElementById('sf-far');
     var d = stopData(), stops = d.stops;
@@ -966,12 +976,12 @@
       seen[key] = { a: a, b: b, style: e.style === 'jump' ? 'jump' : e.style === 'optional' ? 'optional' : 'main' };
       FAR.edges.push(seen[key]);
     });
-    var jn = 0; FAR.edges.forEach(function (ed) { if (ed.style === 'jump') ed.jc = jn++ % 5; ed.trip = ed.a.isStart ? null : trip(ed.a.loc, ed.b.loc); });
+    var jn = 0; FAR.edges.forEach(function (ed) { if (ed.style === 'jump') ed.jc = jn++ % 5; ed.trip = ed.a.isStart ? null : trip(nearLoc(ed.a), nearLoc(ed.b)); });
     buildFarGroups();
     var lab = '';
     FAR.gedges.forEach(function (ge, i) {
       var t = ge.trip; if (!t || t.same) return;
-      lab += '<div class="sf-fl ' + (t.mi ? 'is-far' : 'is-unknown') + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>On foot ' + esc(t.foot) + '</span><span class="mt">Mounted ' + esc(t.mount) + '</span>' : '<span>Distance unknown</span>') + '</div>';
+      lab += '<div class="sf-fl ' + (t.mi ? 'is-far' : 'is-unknown') + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>On foot ' + esc(t.foot) + '</span><span class="mt">Mounted ' + esc(t.mount) + '</span>' : '<span>' + esc(t.text) + '</span>') + '</div>';
     });
     document.getElementById('sf-far-labels').innerHTML = lab;
     measureFar();
@@ -1074,23 +1084,23 @@
   /* U scales the big far-zoom type and spacing: 1 for the overview, smaller when the cards are readable */
   var FARM = {
     1: { U: 0.34, cw: CARD_W, cgap: 70, stack: false, pad: 50, HW: 1500, lab: 900, start: 400, hk: 'hFull' },
-    2: { U: 1, cw: CARD2_W, off: 110, stack: true, pad: 70, HW: 2700, lab: 1700, start: 780, hk: 'hComp' }
+    2: { U: 1, cw: CARD2_W, off: 110, stack: true, pad: 70, HW: 3700, lab: 1800, start: 780, hk: 'hComp' }
   };
   function layoutFar(mode) {
     var d = layoutOnce(mode);
     FAR.dim[mode] = d; d.apply();
   }
   function layoutOnce(mode) {
-    var P = FARM[mode], U = P.U, hk = P.hk, tf = 300 * U, groups = FAR.groups, rows = FAR.rows;
+    var P = FARM[mode], U = P.U, hk = P.hk, tf = 280 * U, groups = FAR.groups, rows = FAR.rows;
     var nCols = 0; groups.forEach(function (g) { nCols = Math.max(nCols, g.col + 1); });
     groups.forEach(function (g) {
       if (g.isStart) { g.gw = g.gh = P.start; return; }
-      g.padL = (g.combat ? 440 : 0) + (g.kind === 'quest' ? 440 : 0);
+      g.padL = (g.combat ? 500 : 0) + (g.kind === 'quest' ? 500 : 0);
       var n = g.stops.length;
       var inner = P.stack ? P.cw + P.off * (n - 1) : n * P.cw + (n - 1) * P.cgap;
-      var est = g.name.length * 1.05 * tf, lw = Math.max(inner, Math.min(P.lab, est)) + g.padL * U;
+      var est = g.name.length * 1.0 * tf, longest = Math.max.apply(null, g.name.split(' ').map(function (w) { return w.length; })) * 0.98 * tf, lw = Math.max(inner, Math.min(P.lab, est), longest) + g.padL * U;
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
-      g.head = 170 * U + g.lines * tf * 1.1;
+      g.head = 230 * U + g.lines * tf * 1.1;
       g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk]; }));
       g.gw = lw + 2 * P.pad;
     });
@@ -1100,14 +1110,14 @@
       var real = r.groups.filter(function (g) { return !g.isStart; }), hasStart = r.groups.some(function (g) { return g.isStart; });
       r.headMax = Math.max.apply(null, real.map(function (g) { return g.head; }).concat([0]));
       r.minCards = real.length ? Math.min.apply(null, real.map(function (g) { return g.cardsH; })) : P.start;
-      real.forEach(function (g) { g.head = r.headMax; g.gh = r.headMax + g.cardsH + P.pad; });
-      var aoff = r.headMax + r.minCards / 2, shift = hasStart ? Math.max(0, P.start / 2 - aoff) : 0;
-      var maxGh = Math.max.apply(null, real.map(function (g) { return g.gh; }).concat([0]));
+      var maxGh = Math.max.apply(null, real.map(function (g) { return r.headMax + g.cardsH + P.pad; }).concat([0]));
+      real.forEach(function (g) { g.head = r.headMax; g.gh = maxGh; });
+      var aoff = maxGh / 2, shift = hasStart ? Math.max(0, P.start / 2 - aoff) : 0;
       r.h = rowPad * 2 + shift + Math.max(maxGh, hasStart ? aoff + P.start / 2 : 0);
       r.y = y; r.top = y + rowPad + shift; r.anchor = r.top + aoff; y += r.h;
     });
     // columns, with wider gaps where a distance label has to fit
-    var labW = 2100 * U, colW = [], gap = [], rkN = {}, maxRk = [];
+    var labW = 2700 * U, colW = [], gap = [], rkN = {}, maxRk = [];
     for (var c = 0; c < nCols; c++) { colW[c] = 0; gap[c] = 420 * U; maxRk[c] = 0; }
     groups.forEach(function (g) { colW[g.col] = Math.max(colW[g.col], g.gw); });
     FAR.gedges.forEach(function (ge) {
@@ -1121,7 +1131,7 @@
     var colX = [], x = P.HW + 200 * U;
     for (c = 0; c < nCols; c++) { colX[c] = x + (c ? gap[c] : 0); x = colX[c] + colW[c]; }
     var W = x + 260 * U;
-    var itemW = 5200 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(14 / per) * 600 * U + 500 * U;
+    var itemW = 5200 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(7 / per) * 600 * U + 500 * U;
     // stretch the rows so the whole chart has the same shape as the screen and leaves no empty bands
     var vpr = document.getElementById('sf-viewport').getBoundingClientRect();
     var want = W * Math.max(0.3, (vpr.height - 40) / Math.max(400, vpr.width - 40)) - legH - 160 * U;
@@ -1143,7 +1153,7 @@
     FAR.gedges.forEach(function (ge) {
       if (ge.skip) { ge.geo[mode] = null; return; }
       var a = ge.a, b = ge.b, x1 = a.x + a.gw, y1 = a.row.anchor, x2 = b.x, y2 = b.row.anchor;
-      var xm = y1 === y2 ? x1 : x1 + 230 * U + ge.rk * 110 * U;
+      var xm = y1 === y2 ? x1 : colX[a.col] + colW[a.col] + 230 * U + ge.rk * 110 * U;
       var pts = y1 === y2 ? [[x1, y1], [x2, y2]] : [[x1, y1], [xm, y1], [xm, y2], [x2, y2]];
       var k = inSeen[b.id] = (inSeen[b.id] || 0) + 1;
       ge.geo[mode] = { pts: pts, lx: (xm + x2) / 2, ly: y2 + (k > 1 ? 330 * U : 0), below: k > 1 };
@@ -1170,12 +1180,9 @@
     var it = function (sw, t) { return '<span class="sf-lg-i">' + sw + '<em>' + t + '</em></span>'; };
     var sp = function (c) { return '<i class="sf-lg-sw ' + c + '"></i>'; };
     return '<div class="sf-legend">' +
-      it(sp('sf-lg-sw--story'), 'Story scenes') + it(sp('sf-lg-sw--quest'), 'Quest line') + it(sp('sf-lg-sw--detour'), 'Optional detour') +
-      it(SHIELD_SVG.replace('sf-grp-shield', 'sf-lg-shield'), 'Combat can happen here') +
-      it(sp('sf-lg-sw--ending'), 'Possible ending') + it(sp('sf-lg-sw--flavor'), 'Story-only scene') +
-      it('<i class="sf-lg-count">3</i>', 'Stacked scenes') + it('<i class="sf-lg-start"></i>', 'Where they left off') +
+      it(sp('sf-lg-sw--quest'), 'Quest') + it(sp('sf-lg-sw--story'), 'Story') + it(sp('sf-lg-sw--detour'), 'Optional detour') +
+      it(SHIELD_SVG.replace('sf-grp-shield', 'sf-lg-shield'), 'Combat') + it('<i class="sf-lg-start"></i>', 'Start') +
       it('<i class="sf-lg-line"></i>', 'Main route') + it('<i class="sf-lg-line sf-lg-line--opt"></i>', 'Optional route') +
-      it('<i class="sf-lg-sw sf-lg-sw--row"></i>', 'Row = town') + it('<i class="sf-lg-dist"><b>~145 mi</b><u>On foot 6 days</u><u class="mt">Mounted 3 days</u></i>', 'Travel, on foot and mounted') +
       '</div>';
   }
   function splitName(nm) {
@@ -1208,7 +1215,7 @@
       var hh = r.h;
       for (var k = ri + 1; k < d.rows.length && d.rows[k].detour; k++) hh += d.rows[k].h;
       var lines = splitName(r.name), mx = Math.max.apply(null, lines.map(function (s) { return s.length; }));
-      var fs = Math.max(60 * U, Math.min(700 * U, 0.95 * P.HW / (mx * 0.72), 0.8 * hh / (lines.length * 1.15))), nw = mx * 0.72 * fs + 60 * U;
+      var fs = Math.max(60 * U, Math.min(700 * U, 0.92 * P.HW / (mx * 0.95), 0.8 * hh / (lines.length * 1.15))), nw = mx * 0.95 * fs + 60 * U;
       ph += '<div class="sf-rowhead" style="left:0;top:' + r.y + 'px;width:' + P.HW + 'px;height:' + hh + 'px">' + (r.img ? '<img src="' + esc(r.img) + '" alt="">' : '') +
         '<i class="sf-rowshade" style="width:' + Math.min(P.HW, nw + 170 * U + 60 * U) + 'px"></i><span class="sf-rowname" style="left:' + (60 * U) + 'px;font-size:' + fs + 'px">' + lines.map(esc).join('<br>') + '</span></div>';
     });
