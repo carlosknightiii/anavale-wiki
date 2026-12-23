@@ -942,6 +942,8 @@
     for (k = i + 1; k < list.length; k++) if (list[k].loc) return list[k].loc;
     return null;
   }
+  var FOOT_ICO = '<svg class="sf-fl-ico" viewBox="0 0 24 24" aria-label="On foot"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg>';
+  var HORSE_ICO = '<svg class="sf-fl-ico" viewBox="0 0 24 24" aria-label="Mounted"><path d="M5 21c0-4.5 1.2-7 3.6-9.2L7 9.4C6.6 7 8 4.6 10.4 3.6L11 1.8l1.6 1.5c3.8.2 6.6 2.8 7.4 6.6l.9 3.6-3.6 1.2-2.2-1.6C14.6 14.600 14.800 17.600 16 21"/><circle cx="13.2" cy="7.4" r="0.9"/></svg>';
   function renderFar() {
     var layer = document.getElementById('sf-far');
     var d = stopData(), stops = d.stops;
@@ -981,7 +983,7 @@
     var lab = '';
     FAR.gedges.forEach(function (ge, i) {
       var t = ge.trip; if (!t || t.same) return;
-      lab += '<div class="sf-fl ' + (t.mi ? 'is-far' : 'is-unknown') + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span><i class="sf-fl-ico">&#128099;</i>' + esc(t.foot) + '</span><span><i class="sf-fl-ico">&#128014;</i>' + esc(t.mount) + '</span>' : '<span>' + esc(t.text) + '</span>') + '</div>';
+      lab += '<div class="sf-fl ' + (t.mi ? 'is-far' : 'is-unknown') + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>' + FOOT_ICO + esc(t.foot) + '</span><span>' + HORSE_ICO + esc(t.mount) + '</span>' : '<span>' + esc(t.text) + '</span>') + '</div>';
     });
     document.getElementById('sf-far-labels').innerHTML = lab;
     measureFar();
