@@ -8942,6 +8942,22 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-scroll-label:focus-visible { border-left-color: var(--dm-border-gold); }
 .scc-fg-scroll-label--h1 { font-weight: 700; font-size: 0.95rem; margin-top: 0.35rem; }
 .scc-fg-scroll-label--sub { padding-left: 1.6rem; font-size: 0.82rem; color: var(--dm-text-muted); }
+.scc-fg-scroll-label.scc-fg-scroll-label--card { color: var(--dm-text); font-weight: 700; background: var(--dm-surface-high); }
+.scc-fg-menu-parent { display: flex; align-items: center; gap: 0.15rem; }
+.scc-fg-menu-parent .scc-fg-scroll-label { flex: 1; min-width: 0; }
+.scc-fg-menu-toggle {
+  flex: 0 0 2rem; align-self: stretch; cursor: pointer; background: none; border: none;
+  border-radius: var(--dm-radius-sm); color: var(--dm-gold); font-size: 0.9rem;
+}
+.scc-fg-menu-toggle:hover, .scc-fg-menu-toggle:focus-visible { background: var(--dm-surface-high); }
+.scc-fg-menu-group--open .scc-fg-menu-toggle { transform: rotate(90deg); align-self: center; height: 2rem; }
+.scc-fg-menu-subs { display: none; margin: 0 0 0.25rem 0.75rem; border-left: 1px solid var(--dm-border-mid); }
+.scc-fg-menu-group--open .scc-fg-menu-subs { display: block; }
+.scc-fg-menu-subs .scc-fg-scroll-label--sub { padding-left: 0.8rem; }
+.scc-fg-menu-module {
+  padding: 0.45rem 0.8rem 0.15rem; font-size: 0.66rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted);
+}
 .scc-fg-scroll-label.scc-fg-scroll-label--current {
   background: var(--gold-subtle); border-left-color: var(--dm-gold); color: var(--dm-gold); font-weight: 700;
 }
@@ -19159,7 +19175,7 @@ function sccEdgeProximityInit() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sccEdgeProximityInit);
 else sccEdgeProximityInit();
-function sccFgRevealCurrentScene() { sccFgSetCurrentScene(SCC_FG_SCROLL_STATE.current, true); }
+function sccFgRevealCurrentScene() { sccFgSetCurrentScene(SCC_FG_SCROLL_STATE.current, SCC_FG_SCROLL_STATE.card, true); }
 function sccFgEdgeRail() {
   sccFgRevealCurrentScene();
   var btn = document.getElementById('scc-fg-edge-rail');
@@ -21274,12 +21290,9 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   return pageHead + timeHtml + decisionHtml + combatBtnHtml + contentHtml + timeEditHtml + backBtn;
 }
 
-// Each tile below carries data-fg-rail-child-label EXCEPT a card that has a
-// `decision` (ANV-24 round 2, DM-confirmed): decision cards (Talked/
-// Attacked, nested outcomes like Flamerage) never get a rail sub-entry at
-// any depth -- only decision-less cards (e.g. NPC dialogue-tree cards) do.
-// scenario_cards declares itself scope:"container", hasOwnEntry:false in
-// $railScope (no entry for the module itself, only for eligible cards).
+// Each tile below carries data-fg-rail-child-label, so every card shows in the
+// scene menu as a sub item of its scene (DM 2026-12-23, replaces the ANV-24
+// rule that hid decision cards).
 // Roll range from a card title's trailing parenthetical: "(14+)" -> "14+",
 // "(10 to 13)" -> "10\u201313", "(9 or lower)" -> "\u22649". Null if none.
 function sccFgScenarioRollRange(title) {
@@ -21321,7 +21334,7 @@ function sccFgOneScenarioCardsHtml(b, idx, activeIdx) {
     var rangeTxt = sccFgScenarioRollRange(card.title);
     if (!portrait && rangeTxt) portrait = '<span class="scc-fg-sc-tile-fallback scc-fg-sc-tile-fallback--range">' + sccEsc(rangeTxt) + '</span>';
     if (!portrait) portrait = '<span class="scc-fg-sc-tile-fallback scc-fg-sc-tile-fallback--letter">' + sccEsc((card.title || '?').replace(/^(they|the|a|an)\s+/i, '').charAt(0).toUpperCase()) + '</span>';
-    return '<div class="scc-fg-sc-tile scc-fg-sc-acc-' + (i % 4) + (i === active ? ' scc-fg-sc-tile--active' : '') + (loggedTile ? ' scc-fg-sc-tile--logged' : '') + '" role="tab" tabindex="0" aria-selected="' + (i === active) + '"' + (card.decision ? '' : ' data-fg-rail-child-label="' + sccEsc(card.title || '') + '"') + ' onclick="sccFgSwitchScenarioCard(\'' + domId + '\', ' + i + ', this)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();this.click();}">'
+    return '<div class="scc-fg-sc-tile scc-fg-sc-acc-' + (i % 4) + (i === active ? ' scc-fg-sc-tile--active' : '') + (loggedTile ? ' scc-fg-sc-tile--logged' : '') + '" role="tab" tabindex="0" aria-selected="' + (i === active) + '"' + ' data-fg-rail-child-label="' + sccEsc(card.title || '') + '"' + ' onclick="sccFgSwitchScenarioCard(\'' + domId + '\', ' + i + ', this)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();this.click();}">'
       + '<span class="scc-fg-sc-tile-thumb">' + portrait + '</span>'
       + '<span class="scc-fg-sc-tile-text">'
         + '<span class="scc-fg-sc-tile-title">' + sccEsc(card.title || '') + '</span>'
@@ -23058,9 +23071,9 @@ function sccFgCollectScrollEntriesFrom(root, entries) {
           tier: unwrapped.dataset.fgRailTier || 'h2'
         });
       }
-      // DM 2026-10-31: the rail shows top-level sections only; card and
-      // question sub-entries are off. Flip SCC_FG_RAIL_CHILDREN to bring them back.
-      if (decl.scope === 'container' && SCC_FG_RAIL_CHILDREN) {
+      // Card sub items come from top-level modules only: a module nested in a
+      // card's page is redrawn when the DM switches cards.
+      if (decl.scope === 'container' && !unwrapped.parentElement.closest('[data-fg-rail-cat]')) {
         // Every one of THIS container's own direct children carries
         // data-fg-rail-child-label (see sccFgOneScenarioCardsHtml/
         // sccFgOneQuestionPanelHtml) -- scoped via closest() to exclude a
@@ -23072,7 +23085,7 @@ function sccFgCollectScrollEntriesFrom(root, entries) {
           if (childEl.closest('[data-fg-rail-cat]') !== unwrapped) return;
           var childFull = childEl.dataset.fgRailChildLabel;
           if (!childFull) return; // an untitled child has nothing worth a rail entry
-          entries.push({ el: childEl, full: childFull, label: sccFgTruncateScrollLabel(childFull, 20), tier: 'card' });
+          entries.push({ el: childEl, full: childFull, label: childFull, tier: 'card', module: unwrapped });
         });
       }
     }
@@ -23082,8 +23095,7 @@ function sccFgCollectScrollEntriesFrom(root, entries) {
   });
 }
 
-var SCC_FG_RAIL_CHILDREN = false;
-var SCC_FG_SCROLL_STATE = { entries: [], current: -1, holdUntil: 0 };
+var SCC_FG_SCROLL_STATE = { entries: [], current: -1, card: -1, holdUntil: 0, open: {} };
 
 // Desktop auto-hide trigger strip (ANV-23) -- a class, not inline display,
 // so the strip only ever exists inside the (min-width:769px)+(hover:hover)
@@ -23096,33 +23108,89 @@ function sccFgBuildScrollIndicator() {
   var wrap = document.getElementById('scc-fg-scroll-indicator');
   if (!wrap) return;
   var entries = sccFgCollectScrollEntries();
-  SCC_FG_SCROLL_STATE = { entries: entries, current: -1, holdUntil: 0 };
+  SCC_FG_SCROLL_STATE = { entries: entries, current: -1, card: -1, holdUntil: 0, open: {} };
   if (!entries.length) { wrap.innerHTML = ''; wrap.style.display = 'none'; sccFgSetRailTrigger(false); return; }
   wrap.style.display = 'flex';
   sccFgSetRailTrigger(true);
-  var rows = entries.map(function(entry, i) {
-    var tier = entry.tier === 'card' ? 'sub' : entry.tier;
-    return '<button type="button" class="scc-fg-scroll-label scc-fg-scroll-label--' + tier + '" data-idx="' + i + '" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccEsc(sccFgStripAskedPrefix(entry.full).replace(/\s*\([^)]*\)\s*$/, '')) + '</button>';
+  // Scenes, each followed by its card sub items.
+  var groups = [];
+  entries.forEach(function(entry, i) {
+    if (entry.tier === 'card' && groups.length) groups[groups.length - 1].cards.push(i);
+    else groups.push({ idx: i, cards: [] });
+  });
+  function row(i) {
+    var entry = entries[i];
+    var sub = entry.tier === 'card';
+    var text = sub ? entry.full : sccFgStripAskedPrefix(entry.full).replace(/\s*\([^)]*\)\s*$/, '');
+    return '<button type="button" class="scc-fg-scroll-label scc-fg-scroll-label--' + (sub ? 'sub' : entry.tier) + '" data-idx="' + i + '" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccEsc(text) + '</button>';
+  }
+  var html = groups.map(function(g) {
+    if (!g.cards.length) return row(g.idx);
+    var modules = g.cards.map(function(i) { return entries[i].module; }).filter(function(m, n, all) { return all.indexOf(m) === n; });
+    var subs = g.cards.map(function(i, n) {
+      var m = entries[i].module;
+      var head = '';
+      // Name each module only when a scene has more than one.
+      if (modules.length > 1 && (n === 0 || entries[g.cards[n - 1]].module !== m)) {
+        var title = m.querySelector('.scc-fg-sc-left-label');
+        if (title) head = '<div class="scc-fg-menu-module">' + sccEsc(title.textContent.trim()) + '</div>';
+      }
+      return head + row(i);
+    }).join('');
+    return '<div class="scc-fg-menu-group" data-group="' + g.idx + '">'
+      + '<div class="scc-fg-menu-parent">' + row(g.idx)
+        + '<button type="button" class="scc-fg-menu-toggle" aria-expanded="false" aria-label="Show sub items" onclick="sccFgToggleSceneGroup(' + g.idx + ')">&#9656;</button>'
+      + '</div>'
+      + '<div class="scc-fg-menu-subs">' + subs + '</div>'
+    + '</div>';
   }).join('');
   wrap.innerHTML = '<div class="scc-fg-menu-head"><span>Scenes</span><span class="scc-fg-menu-count" id="scc-fg-menu-count"></span></div>'
-    + '<div class="scc-fg-menu-list" id="scc-fg-menu-list">' + rows + '</div>';
+    + '<div class="scc-fg-menu-list" id="scc-fg-menu-list">' + html + '</div>';
   sccFgUpdateScrollIndicator();
 }
 
-// Highlights one row and keeps it in view inside the menu's own scroll box.
-function sccFgSetCurrentScene(i, opening) {
+// The current scene's sub items are open; the arrow opens or closes any other.
+function sccFgSyncSceneGroups() {
+  var state = SCC_FG_SCROLL_STATE;
+  document.querySelectorAll('.scc-fg-menu-group').forEach(function(group) {
+    var idx = Number(group.dataset.group);
+    var open = idx in state.open ? state.open[idx] : idx === state.current;
+    group.classList.toggle('scc-fg-menu-group--open', open);
+    var btn = group.querySelector('.scc-fg-menu-toggle');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+}
+function sccFgToggleSceneGroup(idx) {
+  var group = document.querySelector('.scc-fg-menu-group[data-group="' + idx + '"]');
+  if (!group) return;
+  SCC_FG_SCROLL_STATE.open[idx] = !group.classList.contains('scc-fg-menu-group--open');
+  sccFgSyncSceneGroups();
+}
+
+// Highlights the current scene (and the card on screen, if any) and keeps it
+// in view inside the menu's own scroll box.
+function sccFgSetCurrentScene(i, card, opening) {
   var wrap = document.getElementById('scc-fg-scroll-indicator');
   var list = document.getElementById('scc-fg-menu-list');
   if (!wrap || !list) return;
-  SCC_FG_SCROLL_STATE.current = i;
-  var rows = list.querySelectorAll('.scc-fg-scroll-label');
-  Array.prototype.forEach.call(rows, function(row, n) {
+  var state = SCC_FG_SCROLL_STATE;
+  if (i !== state.current) state.open = {};
+  state.current = i;
+  state.card = card;
+  sccFgSyncSceneGroups();
+  var scenes = 0, position = 0, cur = null;
+  list.querySelectorAll('.scc-fg-scroll-label').forEach(function(row) {
+    var n = Number(row.dataset.idx);
+    var isScene = !row.classList.contains('scc-fg-scroll-label--sub');
+    if (isScene) scenes++;
+    if (n === i) position = scenes;
+    var on = n === i || n === card;
     row.classList.toggle('scc-fg-scroll-label--current', n === i);
-    if (n === i) row.setAttribute('aria-current', 'location'); else row.removeAttribute('aria-current');
+    row.classList.toggle('scc-fg-scroll-label--card', n === card);
+    if (on) { row.setAttribute('aria-current', 'location'); cur = row; } else row.removeAttribute('aria-current');
   });
   var count = document.getElementById('scc-fg-menu-count');
-  if (count) count.textContent = (i >= 0 ? (i + 1) + ' of ' : '') + rows.length;
-  var cur = rows[i];
+  if (count) count.textContent = (position ? position + ' of ' : '') + scenes;
   // Don't yank the list while the DM is using it, except as the menu opens.
   if (cur && (opening || !wrap.matches(':hover'))) {
     var lr = list.getBoundingClientRect(), cr = cur.getBoundingClientRect();
@@ -23131,8 +23199,8 @@ function sccFgSetCurrentScene(i, opening) {
 }
 
 function sccFgScrollIndicatorJump(i) {
-  var entries = sccFgCollectScrollEntries();
-  var entry = entries[i];
+  var entry = SCC_FG_SCROLL_STATE.entries[i];
+  if (entry && !entry.el.isConnected) { sccFgBuildScrollIndicator(); entry = SCC_FG_SCROLL_STATE.entries[i]; }
   if (!entry) return;
   // A 'card' sub-item's own content only exists in the DOM once that
   // child is its container's active one (sccFgOneScenarioCardsHtml/
@@ -23155,7 +23223,9 @@ function sccFgScrollIndicatorJump(i) {
   sccJumpScrollTo(target, 12, 'auto');
   // The last few scenes can't scroll all the way up, so trust the click.
   SCC_FG_SCROLL_STATE.holdUntil = Date.now() + 300;
-  sccFgSetCurrentScene(i);
+  var scene = i;
+  while (scene > 0 && SCC_FG_SCROLL_STATE.entries[scene].tier === 'card') scene--;
+  sccFgSetCurrentScene(scene, scene === i ? -1 : i);
   if (!sccFgIsHoverDesktop()) {
     sccFgSetRailRevealed(false);
   }
@@ -23319,13 +23389,18 @@ function sccFgUpdateScrollIndicator() {
   var state = SCC_FG_SCROLL_STATE;
   if (!state.entries.length || Date.now() < state.holdUntil) return;
   var line = sccFgStickyTopOffset() + 80;
-  var current = -1;
+  var current = -1, card = -1;
   for (var i = 0; i < state.entries.length; i++) {
-    var el = state.entries[i].el;
-    if (!el.getClientRects().length) continue;
-    if (el.getBoundingClientRect().top <= line) current = i;
+    var entry = state.entries[i];
+    if (entry.tier === 'card') {
+      // The open card of the module being read.
+      var box = entry.module.getBoundingClientRect();
+      if (box.top <= line && box.bottom > line && entry.el.classList.contains('scc-fg-sc-tile--active')) card = i;
+    } else if (entry.el.getClientRects().length && entry.el.getBoundingClientRect().top <= line) {
+      current = i;
+    }
   }
-  sccFgSetCurrentScene(current);
+  sccFgSetCurrentScene(current, card);
 }
 
 var SCC_FG_SCROLL_LISTENER_BOUND = false;
