@@ -1212,6 +1212,7 @@
       st.el.style.width = (st.fw / csc) + 'px'; st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
       st.el.style.height = st.isStart ? st.fh + 'px' : '';
       st.el.style.zIndex = st['z' + mode] || 1;
+      st.el.classList.toggle('is-behind', !!(P.stack && !st.isStart && st.group && st.group.stops.indexOf(st) > 0));
       st.el.style.transform = 'translate(-50%,-50%)' + (csc !== 1 ? ' scale(' + csc + ')' : '');
     });
     layer.querySelectorAll('.sf-rowband, .sf-rowhead, .sf-grp, .sf-gt, .sf-legend').forEach(function (e) { e.parentNode.removeChild(e); });
