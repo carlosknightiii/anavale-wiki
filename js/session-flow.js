@@ -1205,7 +1205,7 @@
     var d = FAR.dim[mode], layer = document.getElementById('sf-far'), P = d.P, U = d.U;
     FAR.mode = mode; FAR.W = d.W; FAR.H = d.H; FAR.lastSw = null;
     layer.classList.toggle('is-compact', mode === 2);
-    layer.style.setProperty('--sf-u', U);
+    layer.style.setProperty('--sf-u', U); layer.style.setProperty('--sf-u0', U);
     FAR.cards.forEach(function (st) {
       st.cx = st['cx' + mode]; st.cy = st['cy' + mode]; st.fw = st['w' + mode]; st.fh = st['h' + mode];
       var csc = st.isStart ? 1 : (P.cs || 1);
