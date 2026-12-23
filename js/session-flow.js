@@ -1027,7 +1027,7 @@
       g.rowName = l ? (l.town ? l.town.name : l.name) : 'Elsewhere';
       g.rowImg = l ? (l.town ? l.town.img : l.img) : '';
       g.name = g.kind === 'quest' ? D.quests[g.q].name : (l ? l.name : f.n.title);
-      g.qimg = g.kind === 'quest' && D.quests[g.q].thumbnail ? absImg(D.quests[g.q].thumbnail) : '';
+      g.qimg = g.kind === 'quest' ? (D.quests[g.q].thumbnail ? absImg(D.quests[g.q].thumbnail) : '') : (l && l.img ? l.img : '');
       g.kicker = g.kind === 'quest' ? 'Quest' : g.kind === 'detour' ? 'Optional detour' : 'Story';
     });
     var first = groups[1]; S.rowKey = first ? first.rowKey : '__none'; S.rowName = first ? first.rowName : ''; S.rowImg = first ? first.rowImg : '';
@@ -1233,9 +1233,9 @@
     d.groups.forEach(function (g) {
       if (g.isStart) return;
       var n = g.stops.length;
-      ph += '<div class="sf-grp sf-grp--' + g.kind + (g.combat ? ' has-shield' : '') + (g.kind === 'quest' ? ' has-badge' : '') + '" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.gw + 'px;height:' + g.gh + 'px">' +
+      ph += '<div class="sf-grp sf-grp--' + g.kind + (g.combat ? ' has-shield' : '') + (g.qimg ? ' has-badge' : '') + '" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.gw + 'px;height:' + g.gh + 'px">' +
         '<div class="sf-grp-k" style="left:' + P.pad + 'px">' + esc(g.kicker) + '</div><div class="sf-grp-t" style="left:' + P.pad + 'px;width:' + (g.lw - g.padL * U - 20 * U) + 'px">' + esc(g.name) + '</div>' +
-        (n > 1 && P.stack ? '<i class="sf-grp-n">' + n + '</i>' : '') + (g.combat ? SHIELD_SVG : '') + (g.kind === 'quest' && g.qimg ? '<img class="sf-grp-q" src="' + esc(g.qimg) + '" alt="">' : '') + '</div>';
+        (n > 1 && P.stack ? '<i class="sf-grp-n">' + n + '</i>' : '') + (g.combat ? SHIELD_SVG : '') + (g.qimg ? '<img class="sf-grp-q' + (g.kind === 'quest' ? '' : ' is-place') + '" src="' + esc(g.qimg) + '" alt="">' : '') + '</div>';
     });
     d.gates.forEach(function (gt) {
       ph += '<div class="sf-gt ' + gt.cls + '" style="left:' + gt.x + 'px;top:' + gt.y + 'px;transform:translate(-50%,-50%)">' + gt.txt + '</div>';
