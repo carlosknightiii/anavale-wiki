@@ -182,40 +182,44 @@
     // Location, art or wrapping changes resize the bar while it is pinned.
     if ('ResizeObserver' in window) new ResizeObserver(queue).observe(host);
   }
-  // Pinning and unpinning glide: the three parts (place, timeline, clock)
-  // travel from their old boxes to their new ones while the bar changes
-  // height. The spacer moves in step, so the document height holds still.
-  var ANIM_MS = 260;
-  var anims = [];
-  function boxes(host) {
-    var o = host.getBoundingClientRect();
-    return ['#pl-host', '.tb-bar', '.tb-info'].map(function(sel) {
-      var el = host.querySelector(sel), r = el.getBoundingClientRect();
-      return { el: el, box: { left: (r.left - o.left) + 'px', top: (r.top - o.top) + 'px', width: r.width + 'px', height: r.height + 'px' } };
-    });
-  }
+  // Pinning and unpinning glide. The new layout is applied at once and a
+  // copy of the old one is wiped away over it, animating only clip and
+  // opacity: resizing the real bar frame by frame re-lays out the whole
+  // Field Guide each time, which stutters.
+  var ANIM_MS = 280;
+  var anims = [], ghost = null;
   function stopAnim() {
-    if (!anims.length) return;
     anims.forEach(function(a) { a.onfinish = null; a.cancel(); });
     anims = [];
-    stuckEls.host.classList.remove('tb-wrap--anim');
+    if (ghost) { ghost.remove(); ghost = null; }
+  }
+  function makeGhost(host) {
+    var r = host.getBoundingClientRect();
+    var g = host.cloneNode(true);
+    g.removeAttribute('id');
+    g.setAttribute('aria-hidden', 'true');
+    g.setAttribute('inert', '');
+    g.classList.add('tb-wrap--ghost');
+    g.style.top = r.top + 'px'; g.style.left = r.left + 'px'; g.style.width = r.width + 'px';
+    return { el: g, height: r.height };
   }
   Clock.syncStuck = function() {
     if (!stuckEls) return;
     var host = stuckEls.host, spacer = stuckEls.spacer;
     if (!host.offsetParent) return;
     var cs = getComputedStyle(document.documentElement);
-    var pinAt = (parseFloat(cs.getPropertyValue('--dm-env-banner-h')) || 0) + (parseFloat(cs.getPropertyValue('--dm-header-visible-h')) || 0);
-    var stuck = getComputedStyle(host).position === 'sticky' && stuckEls.mark.getBoundingClientRect().top < pinAt - 1;
+    var banner = parseFloat(cs.getPropertyValue('--dm-env-banner-h')) || 0;
+    var header = document.querySelector('.dm-shell-header');
     var was = host.classList.contains('tb-wrap--stuck');
-    // Mid-glide with nothing new to do: let it finish (it re-syncs itself).
-    if (anims.length && stuck === was) return;
+    // Unpinning waits for the lowest point the bar can pin at (header
+    // showing), so the header sliding in and out can't flip it back and forth.
+    var pinAt = banner + (was ? (header ? header.offsetHeight : 0) : (parseFloat(cs.getPropertyValue('--dm-header-visible-h')) || 0));
+    var top = stuckEls.mark.getBoundingClientRect().top;
+    var stuck = getComputedStyle(host).position === 'sticky' && top < pinAt - (was ? 0 : 1);
 
     var animate = stuck !== was && !!host.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Where everything is right now, even part-way through a reversed glide.
-    var from = animate ? boxes(host) : null;
-    var fromH = host.offsetHeight, fromGap = spacer.offsetHeight;
-    stopAnim();
+    var old = animate ? makeGhost(host) : null;
+    if (stuck !== was) stopAnim();
 
     var gap = 0;
     if (stuck) {
@@ -226,23 +230,20 @@
       gap = Math.max(0, full - slimH);
     } else host.classList.remove('tb-wrap--stuck');
     spacer.style.height = gap + 'px';
-    if (!animate) return;
+    if (!old) return;
 
-    var to = boxes(host), toH = host.offsetHeight;
-    // Back to the old state for a moment so the small details (text size,
-    // ticks, marker) have something to transition from.
-    host.classList.toggle('tb-wrap--stuck', was);
-    void host.offsetHeight;
-    host.classList.add('tb-wrap--anim');
-    host.classList.toggle('tb-wrap--stuck', stuck);
-    var timing = { duration: ANIM_MS, easing: 'ease-in-out', fill: 'both' };
-    anims = to.map(function(t, i) { return t.el.animate([from[i].box, t.box], timing); });
-    // The clock row trades places with the timeline, so it fades across
-    // that crossing instead of sliding visibly over it.
-    anims.push(to[2].el.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], timing));
-    anims.push(spacer.animate([{ height: fromGap + 'px' }, { height: gap + 'px' }], timing));
-    anims.push(host.animate([{ height: fromH + 'px' }, { height: toH + 'px' }], timing));
-    anims[anims.length - 1].onfinish = function() { stopAnim(); Clock.syncStuck(); };
+    ghost = old.el;
+    spacer.parentNode.insertBefore(ghost, spacer.nextSibling);
+    var newH = host.offsetHeight;
+    var timing = { duration: ANIM_MS, easing: 'cubic-bezier(0.25, 0.7, 0.25, 1)', fill: 'both' };
+    var clip = function(px) { return 'inset(0 0 ' + Math.max(0, px) + 'px 0)'; };
+    anims = [ghost.animate([
+      { opacity: 1, clipPath: clip(0) },
+      { opacity: 0, clipPath: clip(old.height - newH) }
+    ], timing)];
+    // Growing: the full bar is revealed downward from the slim one's height.
+    if (newH > old.height) anims.push(host.animate([{ clipPath: clip(newH - old.height) }, { clipPath: clip(0) }], timing));
+    anims[0].onfinish = stopAnim;
   };
   // Height of the pinned (slim) bar, whether or not it is pinned right now:
   // in-document jumps need it to land just under the bar.
@@ -253,7 +254,6 @@
     var host = stuckEls && stuckEls.host;
     if (!host || !host.offsetParent || getComputedStyle(host).position !== 'sticky') return 0;
     var was = host.classList.contains('tb-wrap--stuck');
-    if (anims.length) return slimH;
     if (was) return (slimH = host.offsetHeight);
     if (slimH && slimW === window.innerWidth) return slimH;
     host.classList.add('tb-wrap--stuck');
