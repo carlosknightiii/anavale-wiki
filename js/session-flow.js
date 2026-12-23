@@ -1117,7 +1117,7 @@
       var run = 0, prevG = null;
       real.slice().sort(function (p, q) { return p.col - q.col; }).forEach(function (g) { run = prevG && prevG.col === g.col - 1 ? run + 1 : 0; g.sidx = run; prevG = g; });
       r.stag = real.some(function (g) { return g.sidx > 0; }) ? 0.3 * maxGh : 0;
-      real.forEach(function (g) { g.head = r.headMax; g.gh = maxGh; });
+      real.forEach(function (g) { g.gh = g.head + g.cardsH + P.pad; g.rowGh = maxGh; });
       var aoff = maxGh / 2, shift = hasStart ? Math.max(0, P.start / 2 - aoff) : 0;
       r.h = rowPad * 2 + shift + r.stag + Math.max(maxGh, hasStart ? aoff + P.start / 2 : 0);
       r.y = y; r.top = y + rowPad + shift; r.anchor = r.top + aoff; y += r.h;
@@ -1146,7 +1146,7 @@
     y += extra * rows.length;
     groups.forEach(function (g) {
       g.x = colX[g.col];
-      g.y = g.isStart ? g.row.anchor - P.start / 2 : g.row.top + (g.sidx % 2) * g.row.stag;
+      g.y = g.isStart ? g.row.anchor - P.start / 2 : g.row.top + (g.rowGh - g.gh) / 2 + (g.sidx % 2) * g.row.stag;
       g.ay = g.y + (g.isStart ? P.start / 2 : g.gh / 2);
       g.cpos = g.stops.map(function (s, i) {
         var n = g.stops.length, ox = P.stack ? (P.off || 0) * cs * i : (P.cw + P.cgap) * i;
