@@ -6,6 +6,8 @@
 
 ---
 
+**2026-12-23 (project thread "Name and illustrate Gobblewump stable", `e0038f8`) - Wiki page headers scale down for long titles.** Titles over 10 characters get `is-long`, over 20 get `is-xlong` (`titleSizeClass` in `js/wiki.js`, sizes in `css/wiki.css`). Covers the place and nation hero titles and the plain page title.
+
 **2026-12-23 (cloud project thread, PRs 109 and this one) - Shop dropdown rows show picture, quantity and price (`dm.html`).** The sell and add-to-stock lists draw each row with `sccShopOptionHtml()`: item art, name over "Has N" (or the category), price right-aligned under a sticky header. The sell list's price is the default sale price (half catalog); the catalog price shows in the line under the picked item. Carlos asked to see quantities and default prices without guessing, then for a friendlier layout.
 
 **2026-12-23 (project thread "Track XP alongside milestone levels", PR 102, `885fefb`, `requests` d7595cb0) - XP runs in parallel to milestone levels.**
