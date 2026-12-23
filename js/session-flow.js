@@ -1103,7 +1103,7 @@
       var inner = P.stack ? (P.cw + P.off * (n - 1)) * cs : n * P.cw + (n - 1) * P.cgap;
       var est = g.name.length * 1.0 * tf, longest = Math.max.apply(null, g.name.split(' ').map(function (w) { return w.length; })) * 0.98 * tf, lw = Math.max(inner, Math.min(P.lab, est), longest) + g.padL * U;
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
-      g.head = 230 * U + g.lines * tf * 1.1;
+      g.head = 340 * U + g.lines * tf * 1.1;
       g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk] * cs; }));
       g.gw = lw + 2 * P.pad;
     });
