@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-23: scene menu rebuilt as a solid panel (PR #130)
+DM: the right-edge jump rail was "too hard to read". The dots, line, see-through labels and backdrop are gone. It is now an opaque panel listing every section by full name, with the current one highlighted and an "N of M" count. The menu button sits beside the open panel. Touch devices get no always-on dot column: the button or a right-edge swipe opens it, and tapping a scene closes it.
+
 ## 2026-12-23: DC check redesign
 
 The DM asked for DC checks to look more modern and stand out. Each check is now a black card with a large gold d20-shaped DC badge (first shipped purple; the DM chose black and gold the same night) and separate Pass and Fail rows. Fail is neutral grey because red is kept for evil, angry or mean. Also fixed: the passed/failed status border never showed, because the card's own border rule overrode it.
