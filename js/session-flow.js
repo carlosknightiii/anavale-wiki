@@ -1308,6 +1308,16 @@
     st.classList.toggle('is-far', VIEW.s < FAR_AT);
     st.style.setProperty('--sf-zinv', (1 / VIEW.s).toFixed(3));
     applyFar();
+    // keep the town images pinned to the left edge of the screen while panning
+    var sx = Math.max(0, -VIEW.x / VIEW.s);
+    var vw = document.getElementById('sf-viewport') ? document.getElementById('sf-viewport').clientWidth : window.innerWidth;
+    st.querySelectorAll('.sf-rowhead').forEach(function (e) {
+      var full = e.__hw || (e.__hw = parseFloat(e.style.width)), w = sx > 0 ? Math.min(full, 0.2 * vw / VIEW.s) : full, k = 1;
+      e.style.transform = sx > 0 ? 'translateX(' + sx + 'px)' : '';
+      e.style.width = w + 'px';
+      var nm = e.querySelector('.sf-rowname'); if (nm) { nm.style.transform = ''; if (sx > 0) { k = Math.min(1, (w * 0.9 - parseFloat(nm.style.left)) / nm.offsetWidth); nm.style.transformOrigin = 'left center'; nm.style.transform = k < 1 ? 'scale(' + k + ')' : ''; } }
+      var sh = e.querySelector('.sf-rowshade'); if (sh) sh.style.maxWidth = w + 'px';
+    });
   }
   function zoomAt(f, cx, cy) {
     var ns = Math.min(2.5, Math.max(0.008, VIEW.s * f));
