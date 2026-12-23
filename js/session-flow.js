@@ -759,13 +759,21 @@
     if (ra) { var ri = scanInfo([ra]); lead = lead.concat(ri.featured, ri.links); }
     if (n.firstScene && n.opening) lead.push(n.opening);
     lead = lead.concat((n.info && n.info.featured) || [], (n.info && n.info.links) || []);
+    var cands = [];
     for (var i = 0; i < lead.length; i++) {
       var f = lead[i];
       if (['poi', 'city', 'nation'].indexOf(f.type) < 0) continue;
       var e = D.ent[f.type] && D.ent[f.type][f.id];
-      if (e) return { type: f.type, id: f.id, e: e };
+      if (e) cands.push({ type: f.type, id: f.id, e: e });
     }
-    return null;
+    // a place named in the scene's own title wins over one that is only mentioned (the Ferry scene is at the ferry, not at the town it is heading to)
+    var title = ' ' + String(n.title || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ') + ' ';
+    var named = cands.filter(function (cd) {
+      return String(cd.e.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').some(function (wd) { return wd.length >= 4 && ['the', 'of', 'at', 'and'].indexOf(wd) < 0 && title.indexOf(' ' + wd + ' ') >= 0; });
+    });
+    var pickd = named[0] || cands[0] || null;
+    if (pickd) pickd.named = !!named[0];
+    return pickd;
   }
   function locOf(ref) {
     if (!ref) return null;
@@ -831,7 +839,9 @@
     var carry = {};
     stops.forEach(function (st) {
       var lane = st.n.lane;
-      if (st.loc) carry[lane] = st.loc;
+      // a detour scene that only mentions another place stays where its detour already is
+      if (st.loc && lane !== 'main' && carry[lane] && st.ref && !st.ref.named) st.loc = Object.assign({}, carry[lane], { inherited: true });
+      else if (st.loc) carry[lane] = st.loc;
       else if (carry[lane] && !(lane === 'main' && !G.edges.some(function (e) { return e.to === st.n.key && e.style !== 'jump' && e.style !== 'side'; }))) {
         st.loc = Object.assign({}, carry[lane], { inherited: true });
       }
@@ -1097,8 +1107,8 @@
       g.cols.forEach(function (cl) {
         ph += '<div class="sf-colband sf-colband--' + (ci % 5) + '" style="left:' + cl.l + 'px;top:0;width:' + (cl.r - cl.l) + 'px;height:' + d.H + 'px"></div>';
       });
-      var span = last.x + d.w - first.x;
-      ph += '<div class="sf-colhead" style="left:' + (first.x + span / 2) + 'px;top:' + (20 * d.F) + 'px;width:' + (span / d.F) + 'px;transform:translate(-50%,0) scale(' + d.F + ')">' + (first.img ? '<img src="' + esc(first.img) + '" alt="">' : '') + '<span>' + esc(first.name) + '</span></div>';
+      var gl = first.l, gw = last.r - first.l;
+      ph += '<div class="sf-colhead" style="left:' + gl + 'px;top:0;width:' + gw + 'px;height:' + (230 * d.F) + 'px">' + (first.img ? '<img src="' + esc(first.img) + '" alt="">' : '') + '<span style="font-size:' + (60 * d.F) + 'px">' + esc(first.name) + '</span></div>';
     });
     layer.insertAdjacentHTML('afterbegin', ph);
     var stg = document.getElementById('sf-stage');

@@ -9,6 +9,10 @@
 ## 2026-12-23: scene menu gets sub items
 DM approved the panel but found sub items missing. Every scenario card is now a sub item under its scene, decision cards included (this replaces the ANV-24 and 2026-10-31 rules that hid them; Session 5's cards are all decision cards, so none showed). Only the current scene is expanded; an arrow opens others. Question panel questions stay out.
 
+## 2026-12-23: Pinned party/time header is slim (PR #126)
+
+DM asked for the Field Guide header to take less vertical space once stuck to the top. It now gets `.tb-wrap--stuck` (js/dm-calendar.js, css/calendar.css): place and clock share one row over a thin draggable timeline (204px to 60px desktop, 121px phone). The full header is unchanged at the top of the page. A spacer under the bar takes up the height it gives back, so the document never jumps; `sccFgStickyTopOffset` uses the slim height (`DmClock.stuckHeight`). Approved by the DM.
+
 ## 2026-12-23: scene menu rebuilt as a solid panel (PR #130)
 DM: the right-edge jump rail was "too hard to read". The dots, line, see-through labels and backdrop are gone. It is now an opaque panel listing every section by full name, with the current one highlighted and an "N of M" count. The menu button sits beside the open panel. Touch devices get no always-on dot column: the button or a right-edge swipe opens it, and tapping a scene closes it.
 
