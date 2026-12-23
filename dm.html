@@ -9543,10 +9543,15 @@ button.qd-person:hover { border-color: var(--blue-100); }
    is already handled by .scc-fg-box-label's own padding-right (below) --
    no separate reservation needed here since the image floats opposite
    that corner (left, not right). */
-.scc-fg-featured-row { float: left; display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 1.85rem 1.5rem 0; }
-/* 3+ entities -- render full-width, images in a row above the text,
+.scc-fg-featured-row { float: left; display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 1.25rem 0.35rem 0; }
+/* 4+ entities -- render full-width, images in a row above the text,
    instead of floating into a too-narrow remaining column. */
 .scc-fg-featured-row--full { float: none; margin: 0 0 1rem 0; }
+@media (max-width: 900px) {
+  .scc-fg-featured-row--three { float: none; margin: 0 0 0.75rem 0; }
+  .scc-fg-featured-row--three ~ .scc-fg-status--box { position: absolute; float: none; top: 0.45rem; right: 3.05rem; margin: 0; }
+  .scc-fg-box--yellow .scc-fg-featured-row--three ~ .scc-fg-status--box { right: 3.75rem; }
+}
 .scc-fg-featured-item { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 88px; }
 .scc-fg-featured-img, .scc-fg-featured-fallback {
   width: 88px; height: 88px; border-radius: 9999px; object-fit: cover;
@@ -20502,6 +20507,15 @@ function sccFgResolveFeaturedEntity(f) {
     imageOf = function(e) { return e.image; };
   }
   var e = arr.find(function(x) { return x.id === f.id; });
+  // Some blocks feature a player character as type 'character'. Fall back to
+  // the player list so their portrait still renders.
+  if (!e && type === 'character' && typeof SCC_PLAYERS !== 'undefined') {
+    e = SCC_PLAYERS.find(function(x) { return x.id === f.id; });
+    if (e) {
+      type = 'pc';
+      imageOf = function(x) { return typeof SCC_PLAYER_PHOTOS !== 'undefined' ? SCC_PLAYER_PHOTOS[x.id] : null; };
+    }
+  }
   if (!e || !e.name) return null;
   // Item 2, round 7, 2026-08-28: "has a face a zoomed crop would
   // improve" -- true for every NPC/player character, and for a creature
@@ -20586,19 +20600,15 @@ function sccFgImgViewEscHandler(e) {
 // skipped rather than showing a broken placeholder.
 function sccFgRenderFeatured(featured) {
   if (!Array.isArray(featured) || !featured.length) return '';
-  var items = featured.map(sccFgFeaturedEntryHtml).join('');
-  if (!items) return '';
-  // 3+ portraits leave too little remaining width beside the float for
-  // comfortable reading -- confirmed live on a real 3-image box (Grusk
-  // Extraction Site/Color Extractor/Enforcer): text wraps beside the
-  // float correctly per CSS, but into a column narrow enough that only a
-  // few words fit per line. Count-based guard rather than measuring
-  // actual remaining pixel width post-render -- simpler, more robust, and
-  // the DM explicitly said either mechanism was fine. 1-2 images (the
-  // existing, already-confirmed-fine case) keeps floating exactly as
-  // before, unchanged.
-  var cls = featured.length >= 3 ? 'scc-fg-featured-row scc-fg-featured-row--full' : 'scc-fg-featured-row';
-  return '<div class="' + cls + '">' + items + '</div>';
+  var items = featured.map(sccFgFeaturedEntryHtml).filter(Boolean);
+  if (!items.length) return '';
+  // Up to 3 portraits float beside the text so short boxes stay short. 4+
+  // (and 3 on a narrow screen, see CSS) take their own row, since the text
+  // column left beside them would be too narrow to read.
+  var cls = 'scc-fg-featured-row'
+    + (items.length === 3 ? ' scc-fg-featured-row--three' : '')
+    + (items.length >= 4 ? ' scc-fg-featured-row--full' : '');
+  return '<div class="' + cls + '">' + items.join('') + '</div>';
 }
 
 // Skill checks (dice icon + ability + DC, e.g. "[die] Perception DC 10 --
