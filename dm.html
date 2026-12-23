@@ -11699,6 +11699,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
   border-radius: var(--dm-radius-sm); color: var(--dm-text);
   font-family: var(--font-sans); font-size: 0.78rem;
 }
+.scc-shop-sell-owned { font-family: var(--font-body); font-size: 0.78rem; color: var(--dm-text); margin-top: 0.4rem; }
+.scc-shop-sell-owned:empty { display: none; }
 .scc-shop-sell-hint {
   font-family: var(--font-body); font-size: 0.72rem; color: var(--text-muted);
   margin-top: 0.35rem;
@@ -30449,7 +30451,22 @@ function sccShopComboHtml(kind, collection, entityId, o) {
 }
 function sccShopSellLabel(r) {
   var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === r.item_id; });
-  return (r.custom_name || (item ? item.name : r.item_id) || 'Item') + (r.quantity > 1 ? ' (x' + r.quantity + ')' : '');
+  return r.custom_name || (item ? item.name : r.item_id) || 'Item';
+}
+// The default price each, in gp: half the catalog cost, or null with none.
+function sccShopSellDefault(item) {
+  return (item && item.cost_gp != null) ? Math.floor(Math.round(item.cost_gp * 100) / 2) / 100 : null;
+}
+// "Has 2 · default 5 sp each (catalog 1 gp)". An item can sit in the pack as
+// more than one row, and one sale draws from one row, so say both counts then.
+function sccShopSellInfo(r, rows) {
+  var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === r.item_id; });
+  var name = sccShopSellLabel(r);
+  var have = r.quantity || 1;
+  var total = (rows || []).reduce(function(n, x) { return n + (sccShopSellLabel(x) === name ? (x.quantity || 1) : 0); }, 0);
+  var def = sccShopSellDefault(item);
+  return 'Has ' + have + (total > have ? ' here, ' + total + ' in all' : '')
+    + ' &middot; ' + (def == null ? 'no catalog price' : 'default ' + sccShopMoney(def * 100) + ' each (catalog ' + sccShopMoney(item.cost_gp * 100) + ')');
 }
 // The list for one combo, A-Z, or null while it is still loading.
 function sccShopComboOptions(kind, collection, entityId) {
@@ -30460,7 +30477,7 @@ function sccShopComboOptions(kind, collection, entityId) {
     var player = sccShopPlayer(collection, entityId);
     var rows = player ? SCC_SHOP_SELL_ROWS[player.id] : [];
     if (!rows) return null;
-    opts = rows.map(function(r) { return { id: r.id, label: sccShopSellLabel(r) }; });
+    opts = rows.map(function(r) { return { id: r.id, label: sccShopSellLabel(r), sub: sccShopSellInfo(r, rows) }; });
   } else {
     var already = sccVendorStockFor(collection, entityId).map(function(s) { return s.item_id; });
     opts = (typeof ITEMS !== 'undefined' ? ITEMS : []).filter(function(i) { return already.indexOf(i.id) === -1; }).map(function(i) {
@@ -30748,6 +30765,7 @@ function sccVendorSellHtml(collection, entityId, player) {
       + '<input type="number" min="0" step="0.01" class="scc-shop-sell-price" value="' + (st.price != null ? st.price : '') + '" placeholder="gp each" aria-label="Price per item in gp" oninput="sccVendorSellEdit(this,\'' + c + '\',\'' + e + '\')">'
       + '<button class="scc-gold-btn-sm"' + (player ? '' : ' disabled') + ' onclick="sccVendorSell(this,\'' + c + '\',\'' + e + '\')">Sell</button>'
     + '</div>'
+    + '<div class="scc-shop-sell-owned">' + (chosen ? sccShopSellInfo(chosen, rows) : '') + '</div>'
     + '<div class="scc-shop-sell-hint">Pays half the catalog price each by default; type any other price in gp. Equipped items are not listed: unequip on the sheet first.</div>'
   + '</div>';
 }
@@ -30765,12 +30783,14 @@ function sccVendorSellPick(combo, collection, entityId) {
   var player = sccShopPlayer(collection, entityId);
   var row = player ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === combo.dataset.value; }) : null;
   var item = row ? (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === row.item_id; }) : null;
-  var price = (item && item.cost_gp != null) ? (Math.floor(Math.round(item.cost_gp * 100) / 2) / 100) : null;
+  var price = sccShopSellDefault(item);
   SCC_SHOP_SELL[key] = { invId: row ? row.id : null, qty: 1, price: price };
   var wrap = combo.closest('.scc-shop-sell-row');
   if (wrap) {
     wrap.querySelector('.scc-shop-sell-price').value = price != null ? price : '';
     wrap.querySelector('.scc-shop-sell-qty').value = 1;
+    var owned = wrap.parentNode.querySelector('.scc-shop-sell-owned');
+    if (owned) owned.innerHTML = row ? sccShopSellInfo(row, SCC_SHOP_SELL_ROWS[player.id]) : '';
   }
 }
 function sccVendorSellEdit(el, collection, entityId) {
