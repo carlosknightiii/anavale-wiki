@@ -1087,24 +1087,24 @@
   /* U scales the big far-zoom type and spacing: 1 for the overview, smaller when the cards are readable */
   var FARM = {
     1: { U: 0.34, cw: CARD_W, cgap: 70, stack: false, pad: 50, HW: 1500, lab: 900, start: 400, hk: 'hFull' },
-    2: { U: 1, cw: CARD2_W, off: 110, stack: true, pad: 70, HW: 3700, lab: 1800, start: 780, hk: 'hComp' }
+    2: { U: 1, cw: CARD2_W, off: 110, stack: true, pad: 70, HW: 3700, lab: 1800, start: 780, hk: 'hComp', cs: 3.2 }
   };
   function layoutFar(mode) {
     var d = layoutOnce(mode);
     FAR.dim[mode] = d; d.apply();
   }
   function layoutOnce(mode) {
-    var P = FARM[mode], U = P.U, hk = P.hk, tf = 280 * U, groups = FAR.groups, rows = FAR.rows;
+    var P = FARM[mode], U = P.U, hk = P.hk, cs = P.cs || 1, tf = 280 * U, groups = FAR.groups, rows = FAR.rows;
     var nCols = 0; groups.forEach(function (g) { nCols = Math.max(nCols, g.col + 1); });
     groups.forEach(function (g) {
       if (g.isStart) { g.gw = g.gh = P.start; return; }
       g.padL = (g.combat ? 500 : 0) + (g.kind === 'quest' ? 500 : 0);
       var n = g.stops.length;
-      var inner = P.stack ? P.cw + P.off * (n - 1) : n * P.cw + (n - 1) * P.cgap;
+      var inner = P.stack ? (P.cw + P.off * (n - 1)) * cs : n * P.cw + (n - 1) * P.cgap;
       var est = g.name.length * 1.0 * tf, longest = Math.max.apply(null, g.name.split(' ').map(function (w) { return w.length; })) * 0.98 * tf, lw = Math.max(inner, Math.min(P.lab, est), longest) + g.padL * U;
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
       g.head = 230 * U + g.lines * tf * 1.1;
-      g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk]; }));
+      g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk] * cs; }));
       g.gw = lw + 2 * P.pad;
     });
     // rows: top to bottom
@@ -1149,8 +1149,8 @@
       g.y = g.isStart ? g.row.anchor - P.start / 2 : g.row.top + (g.sidx % 2) * g.row.stag;
       g.ay = g.y + (g.isStart ? P.start / 2 : g.gh / 2);
       g.cpos = g.stops.map(function (s, i) {
-        var n = g.stops.length, ox = P.stack ? (P.off || 0) * i : (P.cw + P.cgap) * i;
-        return { st: s, cx: g.x + P.pad + ox + P.cw / 2, cy: g.y + g.head + s[hk] / 2, z: n - i };
+        var n = g.stops.length, ox = P.stack ? (P.off || 0) * cs * i : (P.cw + P.cgap) * i;
+        return { st: s, cx: g.x + P.pad + ox + P.cw * cs / 2, cy: g.y + g.head + s[hk] * cs / 2, z: n - i };
       });
     });
     // routes: straight along each row, with one jog in the gap when the rows differ
@@ -1177,7 +1177,7 @@
     return { W: W, H: H, F: 1, U: U, P: P, rows: rows.map(snap), groups: groups.map(snap), gates: gates, legY: y + 160 * U, legH: legH, mode: mode,
       apply: function () {
         groups.forEach(function (g) {
-          g.cpos.forEach(function (p) { var s = p.st; s['cx' + mode] = p.cx; s['cy' + mode] = p.cy; s['w' + mode] = g.isStart ? P.start : P.cw; s['h' + mode] = g.isStart ? P.start : s[hk]; s['z' + mode] = p.z; });
+          g.cpos.forEach(function (p) { var s = p.st; s['cx' + mode] = p.cx; s['cy' + mode] = p.cy; s['w' + mode] = g.isStart ? P.start : P.cw * cs; s['h' + mode] = g.isStart ? P.start : s[hk] * cs; s['z' + mode] = p.z; });
         });
         FAR.start['cx' + mode] = FAR.start.group.x + P.start / 2; FAR.start['cy' + mode] = FAR.start.group.y + P.start / 2;
       } };
@@ -1208,10 +1208,11 @@
     layer.style.setProperty('--sf-u', U);
     FAR.cards.forEach(function (st) {
       st.cx = st['cx' + mode]; st.cy = st['cy' + mode]; st.fw = st['w' + mode]; st.fh = st['h' + mode];
-      st.el.style.width = st.fw + 'px'; st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
+      var csc = st.isStart ? 1 : (P.cs || 1);
+      st.el.style.width = (st.fw / csc) + 'px'; st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
       st.el.style.height = st.isStart ? st.fh + 'px' : '';
       st.el.style.zIndex = st['z' + mode] || 1;
-      st.el.style.transform = 'translate(-50%,-50%)';
+      st.el.style.transform = 'translate(-50%,-50%)' + (csc !== 1 ? ' scale(' + csc + ')' : '');
     });
     layer.querySelectorAll('.sf-rowband, .sf-rowhead, .sf-grp, .sf-gt, .sf-legend').forEach(function (e) { e.parentNode.removeChild(e); });
     var ph = '';
