@@ -1014,6 +1014,7 @@
       g.rowName = l ? (l.town ? l.town.name : l.name) : 'Elsewhere';
       g.rowImg = l ? (l.town ? l.town.img : l.img) : '';
       g.name = g.kind === 'quest' ? D.quests[g.q].name : (l ? l.name : f.n.title);
+      g.qimg = g.kind === 'quest' && D.quests[g.q].thumbnail ? absImg(D.quests[g.q].thumbnail) : '';
       g.kicker = g.kind === 'quest' ? 'Quest' : g.kind === 'detour' ? 'Optional detour' : 'Story';
     });
     var first = groups[1]; S.rowKey = first ? first.rowKey : '__none'; S.rowName = first ? first.rowName : ''; S.rowImg = first ? first.rowImg : '';
@@ -1084,9 +1085,10 @@
     var nCols = 0; groups.forEach(function (g) { nCols = Math.max(nCols, g.col + 1); });
     groups.forEach(function (g) {
       if (g.isStart) { g.gw = g.gh = P.start; return; }
+      g.padL = (g.combat ? 300 : 0) + (g.kind === 'quest' ? 300 : 0);
       var n = g.stops.length;
       var inner = P.stack ? P.cw + P.off * (n - 1) : n * P.cw + (n - 1) * P.cgap;
-      var est = g.name.length * 0.8 * tf, lw = Math.max(inner, Math.min(P.lab, est)) + (g.combat ? 260 * U : 0);
+      var est = g.name.length * 0.8 * tf, lw = Math.max(inner, Math.min(P.lab, est)) + g.padL * U;
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
       g.head = 170 * U + g.lines * tf * 1.1;
       g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk]; }));
@@ -1105,7 +1107,7 @@
       r.y = y; r.top = y + rowPad + shift; r.anchor = r.top + aoff; y += r.h;
     });
     // columns, with wider gaps where a distance label has to fit
-    var labW = 1500 * U, colW = [], gap = [], rkN = {}, maxRk = [];
+    var labW = 2300 * U, colW = [], gap = [], rkN = {}, maxRk = [];
     for (var c = 0; c < nCols; c++) { colW[c] = 0; gap[c] = 520 * U; maxRk[c] = 0; }
     groups.forEach(function (g) { colW[g.col] = Math.max(colW[g.col], g.gw); });
     FAR.gedges.forEach(function (ge) {
@@ -1146,7 +1148,7 @@
         gates.push({ txt: alt ? 'OR' : 'AND', cls: alt ? 'is-or' : 'is-and', x: g.x - 170 * U, y: g.row.anchor });
       }
     });
-    var itemW = 2300 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(14 / per) * 260 * U + 300 * U;
+    var itemW = 3500 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(14 / per) * 400 * U + 400 * U;
     var H = y + 160 * U + legH;
     var snap = function (o) { return Object.assign({}, o); };
     return { W: W, H: H, F: 1, U: U, P: P, rows: rows.map(snap), groups: groups.map(snap), gates: gates, legY: y + 160 * U, legH: legH, mode: mode,
@@ -1191,20 +1193,25 @@
     });
     layer.querySelectorAll('.sf-rowband, .sf-rowhead, .sf-grp, .sf-gt, .sf-legend').forEach(function (e) { e.parentNode.removeChild(e); });
     var ph = '';
-    d.rows.forEach(function (r) {
+    d.rows.forEach(function (r, ri) {
       ph += '<div class="sf-rowband sf-colband--' + (r.ci % 5) + (r.detour ? ' is-detour' : '') + '" style="left:0;top:' + r.y + 'px;width:' + d.W + 'px;height:' + r.h + 'px"></div>';
+    });
+    d.rows.forEach(function (r, ri) {
       if (r.detour) return;
+      // the town header runs the full height of the town, detour sub-rows included
+      var hh = r.h;
+      for (var k = ri + 1; k < d.rows.length && d.rows[k].detour; k++) hh += d.rows[k].h;
       var lines = splitName(r.name), mx = Math.max.apply(null, lines.map(function (s) { return s.length; }));
-      var fs = Math.max(40 * U, Math.min(247 * U, 0.9 * r.h / (mx * 0.72))), nw = lines.length * fs * 1.15;
-      ph += '<div class="sf-rowhead" style="left:0;top:' + r.y + 'px;width:' + P.HW + 'px;height:' + r.h + 'px">' + (r.img ? '<img src="' + esc(r.img) + '" alt="">' : '') +
-        '<i class="sf-rowshade" style="width:' + (70 * U + nw + 170 * U) + 'px"></i><span class="sf-rowname" style="left:' + (60 * U) + 'px;font-size:' + fs + 'px">' + lines.map(esc).join('<br>') + '</span></div>';
+      var fs = Math.max(60 * U, Math.min(450 * U, 0.82 * P.HW / (mx * 0.78), 0.8 * hh / (lines.length * 1.15))), nw = mx * 0.78 * fs + 60 * U;
+      ph += '<div class="sf-rowhead" style="left:0;top:' + r.y + 'px;width:' + P.HW + 'px;height:' + hh + 'px">' + (r.img ? '<img src="' + esc(r.img) + '" alt="">' : '') +
+        '<i class="sf-rowshade" style="width:' + Math.min(P.HW, nw + 170 * U + 60 * U) + 'px"></i><span class="sf-rowname" style="left:' + (60 * U) + 'px;font-size:' + fs + 'px">' + lines.map(esc).join('<br>') + '</span></div>';
     });
     d.groups.forEach(function (g) {
       if (g.isStart) return;
       var n = g.stops.length;
-      ph += '<div class="sf-grp sf-grp--' + g.kind + (g.combat ? ' has-shield' : '') + '" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.gw + 'px;height:' + g.gh + 'px">' +
+      ph += '<div class="sf-grp sf-grp--' + g.kind + (g.combat ? ' has-shield' : '') + (g.kind === 'quest' ? ' has-badge' : '') + '" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.gw + 'px;height:' + g.gh + 'px">' +
         '<div class="sf-grp-k" style="left:' + P.pad + 'px">' + esc(g.kicker) + '</div><div class="sf-grp-t" style="left:' + P.pad + 'px;width:' + g.lw + 'px">' + esc(g.name) + '</div>' +
-        (n > 1 && P.stack ? '<i class="sf-grp-n">' + n + '</i>' : '') + (g.combat ? SHIELD_SVG : '') + '</div>';
+        (n > 1 && P.stack ? '<i class="sf-grp-n">' + n + '</i>' : '') + (g.combat ? SHIELD_SVG : '') + (g.kind === 'quest' && g.qimg ? '<img class="sf-grp-q" src="' + esc(g.qimg) + '" alt="">' : '') + '</div>';
     });
     d.gates.forEach(function (gt) {
       ph += '<div class="sf-gt ' + gt.cls + '" style="left:' + gt.x + 'px;top:' + gt.y + 'px;transform:translate(-50%,-50%)">' + gt.txt + '</div>';
