@@ -922,7 +922,7 @@
     var here = D.notes[CUR] || {}, prev = D.notes[CUR - 1];
     var party = Object.keys(D.ent.pc || {}).map(function (id) { return avatar({ type: 'pc', id: id }, 44); }).join('');
     var rec = bullets(recapOf({ here: here, prev: prev }), 3, 90);
-    return '<div class="sf-fc sf-fc--start" data-key="__start"><div class="sf-fc-startflag">START HERE</div><div class="sf-fc-title">Where they left off</div><div class="sf-fc-party">' + party + '</div>' +
+    return '<div class="sf-fc sf-fc--start" data-key="__start"><div class="sf-fc-startflag"><i></i>START</div><div class="sf-fc-title">Where they left off</div><div class="sf-fc-party">' + party + '</div>' +
       (rec.length ? '<ul>' + rec.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
   function stopOf(n, stops) {
