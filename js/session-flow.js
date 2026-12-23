@@ -856,7 +856,7 @@
 
 
   var LVL_SVG = '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>';
-  var FAR_AT = 0.7, FAR_COMPACT = 0.3, FAR = null, INFAR = false;
+  var FAR_AT = 0.7, FAR_COMPACT = 0.2, FAR = null, INFAR = false;
 
   function farCard(st, order, active, endsByStop) {
     var n = st.n, k = st.kinds;
@@ -1256,6 +1256,9 @@
   function applyFar() {
     if (!FAR || !G || !FAR.W) return;
     var d = FAR.dim[FAR.mode], U = d.U, zinv = 1 / VIEW.s;
+    // below the switch the overview type shrinks smoothly toward the size the readable view has at the switch, so nothing jumps
+    var kU = FAR.mode === 2 ? Math.min(1, Math.max(0.34, 19 * zinv / 280)) : 1;
+    document.getElementById('sf-far').style.setProperty('--sf-u', (U * kU).toFixed(3));
     var sw = Math.round(Math.max(36 * U, 3 * zinv)), tag = FAR.mode + ':' + sw;
     if (FAR.lastSw === tag) return;
     FAR.lastSw = tag;
