@@ -95,18 +95,18 @@
     var authed = false;
     try { authed = sessionStorage.getItem('dm_auth') === '1'; } catch (e) {}
     if (authed) return start();
-    var gate = document.getElementById('sf-gt');
+    var gate = document.getElementById('sf-gate');
     gate.hidden = false;
-    document.getElementById('sf-gt-input').focus();
-    document.getElementById('sf-gt-form').addEventListener('submit', function (e) {
+    document.getElementById('sf-gate-input').focus();
+    document.getElementById('sf-gate-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var inp = document.getElementById('sf-gt-input');
+      var inp = document.getElementById('sf-gate-input');
       if (inp.value === 'anavale-dm') {
         try { sessionStorage.setItem('dm_auth', '1'); localStorage.setItem('dm_auth', '1'); } catch (err) {}
         gate.hidden = true;
         start();
       } else {
-        document.getElementById('sf-gt-error').hidden = false;
+        document.getElementById('sf-gate-error').hidden = false;
         inp.value = '';
       }
     });
