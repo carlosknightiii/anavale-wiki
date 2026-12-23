@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-23: Pinned header roll-up made visible
+
+The DM said the PR #148 version did not look animated: the old bar faded out almost at once. It now stays solid while its bottom edge rolls up, then fades (450ms); expanding reveals the full bar downward. The copy follows the real bar while the DM header slides.
+
 ## 2026-12-23: Pinned header animates with clip and fade, not by resizing
 
 The first animation (PR #146) resized the bar frame by frame, which re-laid out the whole Field Guide each frame and looked jittery to the DM. The new layout is now applied once and a copy of the old one is wiped and faded away over it (js/dm-calendar.js, `.tb-wrap--ghost`). Unpinning also waits for the lowest pin point, so the DM header sliding in and out can't flip the bar back and forth. Keep header motion to clip, opacity and transform.
