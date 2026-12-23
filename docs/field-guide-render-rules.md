@@ -66,13 +66,13 @@ scenario_cards                    → dedicated nested-card module (§4)
 everything else                   → the generic category-box path
 ```
 
-**The single source of truth for a category's color/badge is `js/fg-category-schema.json`.** `dm.html` fetches it once at boot into `SCC_FG_CATEGORY_STYLE` and never hardcodes a second copy — if this file and the actual rendered colors ever disagree, this JSON is right and the CSS/JS is the bug. **If the fetch fails for any reason** (missing file, bad JSON), `SCC_FG_CATEGORY_STYLE` stays `{}` and *every* box silently falls back to plain grey with no badge and no corner icon — it logs a `console.error` but the page looks fine at a glance, so this failure mode is easy to miss if you're not checking the console.
+**The single source of truth for a category's color/badge is `js/fg-category-schema.json`.** `dm.html` fetches it once at boot into `SCC_FG_CATEGORY_STYLE` and never hardcodes a second copy — if this file and the actual rendered colors ever disagree, this JSON is right and the CSS/JS is the bug. **If the fetch fails for any reason** (missing file, bad JSON), `SCC_FG_CATEGORY_STYLE` stays `{}` and *every* box silently falls back to plain grey with no badge and no category art — it logs a `console.error` but the page looks fine at a glance, so this failure mode is easy to miss if you're not checking the console.
 
 ### Generic box path — exact assembly order
 
 ```
 <div class="scc-fg-box scc-fg-box--{colorClass} scc-fg-text--{category}[ scc-fg-box--completed]">
-  corner icon        (top-right, small — sccFgBoxCornerIconHtml)
+  category art       (large, faded, behind the content, clipped on the right — sccFgBoxArtHtml, assets/icons/fg/)
   featured portraits (floats left, if b.featured is a non-empty array)
   category badge     (top-left chip: icon + name, only if the category has one)
   Mark Completed     (top-right toggle, hidden entirely in history/audit view)
@@ -86,7 +86,7 @@ everything else                   → the generic category-box path
 
 - `colorClass`: schema's `colorClass` for the category → else the legacy `b.color` field mapped through a small fixed table (`grey/green/magenta/gold/yellow` only) → else `grey`.
 - The **body text size/color/weight** (`scc-fg-text--{category}`, e.g. `scc-fg-text--read-aloud`) is driven **directly by `b.category`**, independent of `colorClass` — this is the only thing that visually separates same-color categories from each other (see the magenta note below).
-- A **misspelled or unrecognized category** silently falls back to a bare grey box: no badge, no corner icon, and `scc-fg-text--{typo}` matches no real CSS rule, so body text falls back to plain default styling. No error anywhere. **Category strings are exact, lowercase, snake_case, and must match a key in `js/fg-category-schema.json`.**
+- A **misspelled or unrecognized category** silently falls back to a bare grey box: no badge, no category art, and `scc-fg-text--{typo}` matches no real CSS rule, so body text falls back to plain default styling. No error anywhere. **Category strings are exact, lowercase, snake_case, and must match a key in `js/fg-category-schema.json`.**
 
 ### Per-category rendering
 
@@ -108,7 +108,7 @@ everything else                   → the generic category-box path
 | `staging` | — | — | — | — | Only valid on **`type: 'p'`** blocks, not `box` — inline 📍-prefixed cue, no box shell at all. |
 | unrecognized / typo | grey (fallback) | none | none | yes | See "misspelled category" above. |
 
-**⚠ The four magenta categories (`dm_only`, `background`, `why_this_works`, `if_they_ask`) are nearly visually identical.** Same background, same border, same body-text color, and — deliberately — the **same ⚠ corner icon** (the corner icon is hardcoded to always show `dm_only`'s icon for the entire magenta family, regardless of which of the four it actually is; this is intentional, not a bug — the corner icon's job is "handle with care, don't read aloud" as a family-wide flag, and per-subcategory identity is the chip's job alone). **The only thing that tells them apart is the top-left badge chip.** If a box's category is one of these four and its badge is somehow suppressed or miscategorized, there is no other visual cue distinguishing it from the others.
+**⚠ The four magenta categories (`dm_only`, `background`, `why_this_works`, `if_they_ask`) are nearly visually identical.** Same background, same border, same body-text color, and — deliberately — the **same background art** (the struck-through eye; `sccFgBoxArtHtml` always uses `dm_only`'s art for the entire magenta family, regardless of which of the four it actually is; this is intentional, not a bug — the art's job is "handle with care, don't read aloud" as a family-wide flag, and per-subcategory identity is the chip's job alone). **The only thing that tells them apart is the top-left badge chip.** If a box's category is one of these four and its badge is somehow suppressed or miscategorized, there is no other visual cue distinguishing it from the others.
 
 ### `spoken_dialogue` — dedicated renderer (`sccFgRenderSpokenDialogue`, line 17257)
 
@@ -122,7 +122,7 @@ Shape: `{ type:'box', category:'spoken_dialogue', speaker: {type, id}, tone_note
 
 ### `comedy` inline mode (`sccFgRenderComedyInline`, line 17148)
 
-Only reachable when `category: 'comedy'` **and** `inline: true` are both set on the block. Renders as a plain paragraph — `★` icon, optional bold label, then the html — with **no box shell, no chip, no corner icon, no Mark Completed toggle at all**. It reads as part of the surrounding narration rather than a set-apart callout. Note it does **not** strip a pre-existing `<p>` wrapper from `b.html` the way the `staging` cue does (§1) — if your `html` already contains its own `<p>…</p>`, it will visually break out of the inline paragraph.
+Only reachable when `category: 'comedy'` **and** `inline: true` are both set on the block. Renders as a plain paragraph — `★` icon, optional bold label, then the html — with **no box shell, no chip, no category art, no Mark Completed toggle at all**. It reads as part of the surrounding narration rather than a set-apart callout. Note it does **not** strip a pre-existing `<p>` wrapper from `b.html` the way the `staging` cue does (§1) — if your `html` already contains its own `<p>…</p>`, it will visually break out of the inline paragraph.
 
 ### `quest_beats` (`sccFgRenderQuestBeatsBlock`, line 17365)
 
@@ -216,7 +216,7 @@ An `h2` with `b.sequence` set (`'step'` or `'beat'`) has its displayed number co
 The "Session Recap" block at the top of every document (Location / Read Aloud / DM Notes / player-context rows) is **not stored in `field_guide_sessions.blocks`**. It's built fresh on every draw from three separate sources: `session_notes.opening_location_ref` / `.opening_recap_read_aloud` / `.opening_recap_dm_notes`, plus `session_opening_player_context` rows. If you're looking for this content in the blocks array, it isn't there — edit it through its own dedicated fields, not by trying to author a matching box in `blocks`.
 
 Two things worth knowing if you're comparing it against real authored content:
-- Its "Read Aloud" and "DM Only" boxes are **hand-built HTML that only visually resembles a real `read_aloud`/`dm_only` category box** — same background colors, but no corner icon, no completion toggle, no category badge markup, and they don't go through the shared `scc-fg-text--*` treatment. Don't expect pixel-identical styling between this section and an authored box of the matching category further down the document.
+- Its "Read Aloud" and "DM Only" boxes are **hand-built HTML that only visually resembles a real `read_aloud`/`dm_only` category box** — same background colors, but no category art, no completion toggle, no category badge markup, and they don't go through the shared `scc-fg-text--*` treatment. Don't expect pixel-identical styling between this section and an authored box of the matching category further down the document.
 - These three text fields are rendered as **plain text, not HTML** — line breaks become `<br>`, but any literal `<b>`/`<em>` you type shows up as literal text, not formatting. `[[type:id]]` links still work here, but they never get an inline thumbnail (this path doesn't touch `SCC_FG_LINK_SEEN` at all).
 
 ---

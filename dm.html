@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anavale DM Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/tokens.css?v=20261223d">
+<link rel="stylesheet" href="css/tokens.css?v=20261223e">
 <link rel="stylesheet" href="css/wiki.css">
 <link rel="stylesheet" href="css/calendar.css?v=20261210a">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261223a">
@@ -9217,35 +9217,28 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-doc-italic { font-style: italic; color: var(--dm-text-muted) !important; }
 .scc-fg-doc-footer { font-family: var(--font-body); font-size: 0.72rem; color: var(--dm-text-muted); text-align: center; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--scc-border); font-style: italic; }
 .scc-fg-box { position: relative; border-radius: var(--dm-radius-sm); padding: 0.75rem 1rem; margin: 0.5rem 0 0.75rem; }
-/* ── Corner alert icon -- now a real rendered element (sccFgBoxCornerIconHtml()),
-   not a pure-CSS ::before, since magenta alone covers 4 real categories
-   (dm_only/background/why_this_works/if_they_ask) that each need their OWN
-   icon, not one hardcoded glyph for the whole color family -- a plain
-   ::before can't vary per box without a second data attribute + attr()
-   trick, so this reuses the exact icon each category's own chip badge
-   already shows (style.badge.icon) via a small JS-rendered span instead.
-   Was previously two separate, only-sometimes-correct hardcoded ::before
-   rules (magenta always showed dm_only's warning icon regardless of the
-   box's real category; red happened to be correct since it only ever
-   mapped to one category). One real mechanism now, correct for every
-   category with a chip icon. */
-.scc-fg-box-corner-icon { position: absolute; top: 0.55rem; right: 0.85rem; font-size: 1.3rem; opacity: 0.55; line-height: 1; pointer-events: none; }
-.scc-fg-box--green .scc-fg-box-corner-icon { color: var(--scc-read-aloud-text); }
-.scc-fg-box--blue .scc-fg-box-corner-icon { color: var(--blue); }
-/* Item 9, round 6, 2026-08-28: the joker glyph (playing-cards block)
-   already got a 1.35em compensating boost on the CHIP badge icon (see
-   .scc-fg-box-cat-badge-icon--comedy below -- it renders visibly
-   smaller than other emoji at an identical font-size in most emoji
-   fonts, a real glyph-rendering quirk, not a CSS sizing bug). That
-   compensation was only ever applied to the chip; the corner icon
-   (this rule) reused the flat 1.3rem every category shares, with no
-   comedy-specific bump -- confirmed live, comedy's corner icon computed
-   to the exact same 20.8px as every other category's before this fix.
-   Same 1.35x ratio applied here too, for the same reason. yellow is
-   comedy's own, only colorClass (confirmed via
-   js/fg-category-schema.json), safe to scope by box color. */
-.scc-fg-box--yellow .scc-fg-box-corner-icon { color: #facc15; font-size: 1.75rem; }
-.scc-fg-box--gold .scc-fg-box-corner-icon { color: var(--gold); }
+/* Category art (2026-12-23, replaced the corner emoji icons): one custom
+   drawing per box category (assets/icons/fg/), tinted with the category color,
+   faded, and clipped by the box's right edge. Rendered by sccFgBoxArtHtml().
+   It sits behind the box's content: the box is its own stacking context
+   (z-index:0) and the art is z-index:-1. Hover/focus lifts the box so
+   tooltips inside it are not covered by the next box. */
+.scc-fg-box:has(> .scc-fg-box-art), .scc-fg-outcomes-box:has(> .scc-fg-box-art) { position: relative; z-index: 0; }
+.scc-fg-box:has(> .scc-fg-box-art):hover, .scc-fg-box:has(> .scc-fg-box-art):focus-within { z-index: 1; }
+.scc-fg-box-art {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit; background: currentColor; opacity: 0.13;
+  -webkit-mask: var(--fg-art) no-repeat calc(100% + 1.5rem) 50% / 8.5rem 8.5rem;
+  mask: var(--fg-art) no-repeat calc(100% + 1.5rem) 50% / 8.5rem 8.5rem;
+}
+.scc-fg-box-art--read-aloud { --fg-art: url(assets/icons/fg/read-aloud.svg); color: var(--scc-read-aloud-text); }
+.scc-fg-box-art--spoken-dialogue { --fg-art: url(assets/icons/fg/spoken-dialogue.svg); color: var(--blue); }
+.scc-fg-box-art--dm-only { --fg-art: url(assets/icons/fg/dm-only.svg); color: var(--dm-only); }
+.scc-fg-box-art--dont-blow-this { --fg-art: url(assets/icons/fg/dont-blow-this.svg); color: var(--fg-dont-blow-this); }
+.scc-fg-box-art--comedy { --fg-art: url(assets/icons/fg/comedy.svg); color: var(--fg-comedy-art); }
+.scc-fg-box-art--loot-shop { --fg-art: url(assets/icons/fg/loot-shop.svg); color: var(--gold); }
+.scc-fg-box-art--player-decision { --fg-art: url(assets/icons/fg/player-decision.svg); color: var(--gold); }
+.scc-fg-box-art--gigglegloom { --fg-art: url(assets/icons/fg/gigglegloom.svg); background: var(--gigglegloom-gradient); opacity: 0.22; }
 /* Clearfix -- required now that .scc-fg-featured-row (below) floats,
    otherwise a box whose only content is a short title + a float taller
    than the rest would collapse its own background/border around nothing,
@@ -9288,8 +9281,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
   border: 1px solid var(--dm-only-border);
   border-left: 3px solid var(--dm-only);
 }
-.scc-fg-box--magenta .scc-fg-box-corner-icon { color: var(--dm-only); }
-.scc-fg-box--magenta .scc-fg-box-label { color: var(--dm-only); font-size: 0.95rem; padding-right: 1.75rem; }
+.scc-fg-box--magenta .scc-fg-box-label { color: var(--dm-only); font-size: 0.95rem; }
 /* Session 4 feedback item 21 (2026-12-21): DM-only text was too small to read
    at a glance mid-session. Every magenta (DM-only family) box, plus a
    standalone DM-only aside paragraph anywhere, reads at 20px (DM asked for
@@ -9376,7 +9368,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
    type brand colors, --bubbleseed/--featherflow/--steelfist/--flamerage
    -- confirmed matching js/character.js's and js/wiki.js's own
    TYPE_COLORS constants exactly before reusing them, not invented here.
-   Text surfaces (label, corner icon, body paragraphs) use the standard
+   Text surfaces (label, body paragraphs) use the standard
    background-clip:text gradient-text technique -- safe for the short,
    non-wrapping label/icon; verified live for body paragraphs too (a
    pale 4-stop variant, --gigglegloom-gradient-pale, at the same
@@ -9408,9 +9400,6 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-box--teal .scc-fg-box-label {
   background: var(--gigglegloom-gradient-bright); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.scc-fg-box--teal .scc-fg-box-corner-icon {
-  background: var(--gigglegloom-gradient); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
 /* Body-paragraph gradient-text lives in .scc-fg-text--gigglegloom-effect now
    (category-driven text treatment block, above) -- moved out of this
    colorClass-scoped rule during the round 8 architecture fix, same visual
@@ -9427,8 +9416,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
    which stay on --red-strong) repointed to a brighter, more legible red
    -- item 10, 2026-08-27, DM found --red-strong too dark/muted for the
    label and chip text against the box background. */
-.scc-fg-box--red .scc-fg-box-corner-icon { color: var(--fg-dont-blow-this); }
-.scc-fg-box--red .scc-fg-box-label { color: var(--fg-dont-blow-this); font-size: 0.8rem; padding-right: 1.75rem; }
+.scc-fg-box--red .scc-fg-box-label { color: var(--fg-dont-blow-this); font-size: 0.8rem; }
 /* Category badge — shown only on the boxes that share a color family with
    others (the magenta family, plus Don't Blow This) where the box's own
    free-text label can't be trusted to say which category it really is
@@ -9506,18 +9494,11 @@ button.qd-person:hover { border-color: var(--blue-100); }
   padding: 0.15rem 0.35rem; cursor: pointer; max-width: 100%;
 }
 /* ANV-42: container status sits at the top RIGHT of the box (float, so header
-   text wraps around it instead of running underneath). The corner glyph is
-   position:absolute at the far right, so when one is present (it always
-   precedes the status in the DOM) the status clears it with extra right
-   margin and sits immediately to its left in the same header row. */
+   text wraps around it instead of running underneath). */
 .scc-fg-status--box { float: right; margin: 0 0 0.3rem 0.6rem; }
-.scc-fg-box-corner-icon ~ .scc-fg-status--box { margin-right: 2.2rem; }
-.scc-fg-box--yellow .scc-fg-box-corner-icon ~ .scc-fg-status--box { margin-right: 2.9rem; }
 /* A --full featured row is a full-width block that would push a floated
-   status below it; anchor to the box's top-right corner instead, same clearance
-   from the corner glyph (right offset = corner right 0.85rem + glyph clearance). */
-.scc-fg-featured-row--full ~ .scc-fg-status--box { position: absolute; float: none; top: 0.45rem; right: 3.05rem; margin: 0; }
-.scc-fg-box--yellow .scc-fg-featured-row--full ~ .scc-fg-status--box { right: 3.75rem; }
+   status below it; anchor to the box's top-right corner instead. */
+.scc-fg-featured-row--full ~ .scc-fg-status--box { position: absolute; float: none; top: 0.45rem; right: 0.85rem; margin: 0; }
 .scc-fg-status:hover { border-color: var(--dm-text-muted); }
 .scc-fg-status--completed, .scc-fg-status--passed { color: var(--green); background: var(--green-dim); border-color: var(--green-border); }
 .scc-fg-status--failed { color: var(--red); background: var(--red-dim); border-color: var(--red-border); }
@@ -20403,36 +20384,19 @@ function sccFetchFgCategorySchema() {
     });
 }
 
-// Corner alert icon -- reuses each category's own chip badge icon
-// (above) so the meaning stays consistent between the chip and the corner
-// mark, rather than a second, independently-maintained icon choice.
-// loot_shop has no badge (see the comment above -- it already gets its own
-// subtype icon prefixed onto the label) -- falls back to that exact same
-// subtype icon here too, rather than being the one category with no
-// corner mark at all.
-function sccFgBoxCornerIconHtml(category, subtype) {
+// Faded category art behind a box (see .scc-fg-box-art). The whole magenta
+// DM-only family (dm_only/background/why_this_works/if_they_ask) shares one
+// drawing on purpose (earlier DM correction): it is the "don't read this
+// aloud" mark, and the chip already names the subcategory.
+var SCC_FG_BOX_ART = {
+  read_aloud: 'read-aloud', spoken_dialogue: 'spoken-dialogue', dm_only: 'dm-only',
+  dont_blow_this: 'dont-blow-this', comedy: 'comedy', loot_shop: 'loot-shop',
+  player_decision: 'player-decision', gigglegloom_effect: 'gigglegloom'
+};
+function sccFgBoxArtHtml(category) {
   var style = SCC_FG_CATEGORY_STYLE[category];
-  // Direct DM correction: the magenta/DM-Only family (dm_only/background/
-  // why_this_works/if_they_ask) always shows the SAME warning icon in the
-  // corner regardless of subcategory -- that's its real job here, a
-  // universal "handle with care, don't read this aloud" flag for the whole
-  // family. Per-subcategory identification is the CHIP's job (top-left
-  // badge, style.badge.icon below), which correctly keeps showing each
-  // subcategory's own real icon (📦 background, 💡 why this works, etc.) --
-  // unchanged. This was the original, correct behavior; a prior round
-  // mistakenly made the corner icon vary per-subcategory too, undone here.
-  // Every other color family keeps its own distinct per-category corner
-  // icon exactly as already built.
-  if (style && style.colorClass === 'magenta') {
-    var dmOnlyStyle = SCC_FG_CATEGORY_STYLE.dm_only;
-    return (dmOnlyStyle && dmOnlyStyle.badge) ? '<span class="scc-fg-box-corner-icon">' + dmOnlyStyle.badge.icon + '</span>' : '';
-  }
-  if (style && style.badge) return '<span class="scc-fg-box-corner-icon">' + style.badge.icon + '</span>';
-  if (category === 'loot_shop') {
-    var subtypeInfo = SCC_FG_LOOT_SUBTYPES.find(function(s) { return s.id === subtype; });
-    return '<span class="scc-fg-box-corner-icon">' + (subtypeInfo ? subtypeInfo.icon : '&#129689;') + '</span>';
-  }
-  return '';
+  var art = (style && style.colorClass === 'magenta') ? SCC_FG_BOX_ART.dm_only : SCC_FG_BOX_ART[category];
+  return art ? '<span class="scc-fg-box-art scc-fg-box-art--' + art + '" aria-hidden="true"></span>' : '';
 }
 
 // Turns [[type:id|Label]] into a clickable span wired to the existing lookup drawer.
@@ -20911,7 +20875,7 @@ function sccFgRenderSpokenDialogue(b) {
   var spokenBadgeHtml = (spokenStyle && spokenStyle.badge)
     ? '<div class="scc-fg-box-cat-badge"><span class="scc-fg-box-cat-badge-icon scc-fg-box-cat-badge-icon--spoken_dialogue">' + spokenStyle.badge.icon + '</span> ' + sccEsc(spokenStyle.badge.name) + '</div>'
     : '';
-  var spokenCornerIconHtml = sccFgBoxCornerIconHtml('spoken_dialogue');
+  var spokenArtHtml = sccFgBoxArtHtml('spoken_dialogue');
   var spokenCompletedCls = sccFgBoxStatusCls(b);
   var spokenCompleteToggleHtml = sccFgBoxCompletionToggleHtml(b);
 
@@ -20957,7 +20921,7 @@ function sccFgRenderSpokenDialogue(b) {
   }
 
   return '<div class="scc-fg-box scc-fg-box--blue ' + sccFgTextClass('spoken_dialogue') + (entity ? ' scc-fg-spoken' : '') + spokenCompletedCls + '">'
-    + spokenCornerIconHtml
+    + spokenArtHtml
     + spokenBadgeHtml
     + spokenCompleteToggleHtml
     + featuredHtml
@@ -21190,7 +21154,7 @@ function sccFgOneCombatOutcomesHtml(b, ctx) {
     + '</div>';
   }).join('');
   return '<div class="scc-fg-outcomes-box" id="' + domId + '">'
-    + sccFgBoxCornerIconHtml('player_decision')
+    + sccFgBoxArtHtml('player_decision')
     + '<div class="scc-fg-outcomes-header">' + sccFgPlayerDecisionHeaderHtml(b.label || 'Combat Outcome') + '</div>'
     + (b.html ? '<p class="scc-fg-outcomes-intro">' + sccFgLinkify(b.html) + '</p>' : '')
     + '<div class="scc-fg-outcomes-list">' + rows + '</div>'
@@ -23043,7 +23007,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       // same as they do for spoken_dialogue today.
       var labelHeaderHtml = b.label ? '<div class="scc-fg-box-label">' + boxLabelPrefix + sccEsc(b.label) + '</div>' : '';
       var headerHtml = featuredHtml + catBadge + sccFgBoxCompletionToggleHtml(b) + labelHeaderHtml;
-      var cornerIconHtml = sccFgBoxCornerIconHtml(b.category, b.subtype);
+      var artHtml = sccFgBoxArtHtml(b.category);
       var completedCls = sccFgBoxStatusCls(b);
       // S3 audit note collapsed:true -- a header-only row (badge, label,
       // chevron, "tap to open" hint) for content that rarely comes up. The
@@ -23052,6 +23016,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
         var colKey = sccFgHash('collapse|' + (b.id || '') + '|' + (b.category || '') + '|' + (b.label || '') + '|' + (b.html || ''));
         var colOpen = !!SCC_FG_BOX_OPEN[colKey];
         return '<div class="scc-fg-box scc-fg-box--' + colorClass + ' ' + sccFgTextClass(b.category) + completedCls + ' scc-fg-box--collapsible' + (colOpen ? ' scc-fg-box--open' : '') + '" data-collapse-key="' + sccEsc(colKey) + '">'
+          + artHtml
           + '<div class="scc-fg-box-collapse-head" role="button" tabindex="0" aria-expanded="' + colOpen + '" onclick="sccFgToggleBoxCollapse(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();sccFgToggleBoxCollapse(this);}">'
             + '<span class="scc-fg-box-collapse-chev" aria-hidden="true">&#9656;</span>'
             + '<span class="scc-fg-box-collapse-main">' + catBadge + (b.label ? '<span class="scc-fg-box-label">' + boxLabelPrefix + sccEsc(b.label) + '</span>' : '') + '</span>'
@@ -23070,7 +23035,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       // font-size/color is a direct function of its real category, not the
       // (possibly shared) color family colorClass groups it into.
       return '<div class="scc-fg-box scc-fg-box--' + colorClass + ' ' + sccFgTextClass(b.category) + completedCls + '">'
-        + cornerIconHtml
+        + artHtml
         + headerHtml
         + sccFgLinkify(b.html || '')
         + combatBtnHtml
