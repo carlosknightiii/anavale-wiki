@@ -998,15 +998,18 @@
     var vw = Math.max(600, vp.width) - 60, vh = Math.max(400, vp.height) - 60;
     var best = null, cands = mode === 1 ? [1] : [2, 2.6, 3.2, 4, 5, 6];
     cands.forEach(function (F) {
-      var r = layoutOnce(mode, F);
-      var text = (mode === 1 ? 40 : 34) * F * Math.min(vw / r.W, Math.max(vh / r.H, 0.2));
-      r.sc = Math.max(vw / r.W * 0, Math.min(vw / r.W, Math.max(vh / r.H, 0.2))); r.text = text; r.F = F;
-      if (!best || (mode === 2 ? r.text > best.text : false)) best = r;
+      for (var K = 1; K <= 7; K++) {
+        var r = layoutOnce(mode, F, K);
+        if (r.K < K) break;
+        r.sc = Math.min(vw / r.W, vh / r.H); r.text = (mode === 1 ? 40 : 34) * F * r.sc; r.F = F;
+        // prefer fewer columns unless more columns read clearly bigger
+        if (!best || r.text > best.text * 1.08) best = r;
+      }
     });
     FAR.dim[mode] = best;
     best.apply();
   }
-  function layoutOnce(mode, F) {
+  function layoutOnce(mode, F, K) {
     var hk = mode === 2 ? 'hComp' : 'hFull', w = (mode === 2 ? CARD2_W : CARD_W) * F, gx = mode === 2 ? 120 * F * 0.55 : 200;
     var levels = [];
     FAR.cards.forEach(function (st) { (levels[st.level] = levels[st.level] || []).push(st); });
@@ -1020,26 +1023,43 @@
       inN[ed.b.n.key] = (inN[ed.b.n.key] || 0) + 1;
     });
     levels.forEach(function (l, i) { l.forEach(function (st) { maxIn[i] = Math.max(maxIn[i], inN[st.n.key] || 0); }); });
-    var pos = {}, y = 40, rowW = [];
-    var gapH = [];
+    var pos = {}, rowW = [], gapH = [], rhA = [];
     levels.forEach(function (l, i) {
-      var rh = Math.max.apply(null, l.map(function (st) { return st[hk] * F; }).concat([0]));
-      var rw = l.length * w + Math.max(0, l.length - 1) * gx;
-      rowW[i] = rw;
-      pos[i] = { y: y, h: rh };
+      rhA[i] = Math.max.apply(null, l.map(function (st) { return st[hk] * F; }).concat([0]));
+      rowW[i] = l.length * w + Math.max(0, l.length - 1) * gx;
       var lab = 85 * (Math.min(F, 2.2) + 0.4) * Math.min(3, maxIn[i + 1] || 0);
       gapH[i] = 90 * Math.min(F, 2) + 22 * Math.min(F, 3) * (gapCount[i] || 0) + lab;
-      y += rh + gapH[i];
     });
-    var maxW = Math.max.apply(null, rowW.concat([w]));
+    // wrap the chain into K side-by-side columns of roughly equal height
+    var tot = 0; levels.forEach(function (l, i) { tot += rhA[i] + gapH[i]; });
+    K = Math.max(1, Math.min(K || 1, levels.length));
+    var bandOf = [], bn = 0, acc = 0;
+    levels.forEach(function (l, i) {
+      bandOf[i] = bn; acc += rhA[i] + gapH[i];
+      if (bn < K - 1 && i < levels.length - 1 && acc >= tot * (bn + 1) / K) bn++;
+    });
+    var nb = bn + 1, labTop = 0;
+    levels.forEach(function (l, i) { if (i > 0 && bandOf[i] !== bandOf[i - 1]) labTop = Math.max(labTop, 85 * (Math.min(F, 2.2) + 0.4) * Math.min(3, maxIn[i] || 0)); });
+    var y0 = nb > 1 ? 40 + 70 * Math.min(F, 2) + 180 * Math.min(F, 3) + labTop : 40, y = y0, H = 0;
+    levels.forEach(function (l, i) {
+      if (i > 0 && bandOf[i] !== bandOf[i - 1]) { H = Math.max(H, y); y = y0; }
+      pos[i] = { y: y, h: rhA[i] };
+      y += rhA[i] + gapH[i];
+    });
+    H = Math.max(H, y);
+    var bandW = [], bandX = [];
+    for (var q = 0; q < nb; q++) bandW[q] = w;
+    levels.forEach(function (l, i) { bandW[bandOf[i]] = Math.max(bandW[bandOf[i]], rowW[i]); });
     var laneN = 0; FAR.edges.forEach(function (ed) { if (ed.b.level <= ed.a.level + 1 && ed.b.level !== ed.a.level + 1) laneN++; else if (ed.b.level > ed.a.level + 1) laneN++; });
     var lanes = Math.min(laneN, 10) * LANE * Math.min(F, 2) + 120;
-    var W = maxW + 2 * lanes, H = y;
-    return { F: F, W: W, H: H, levels: levels, pos: pos, gapH: gapH, rowW: rowW, maxW: maxW, lanes: lanes, w: w, gx: gx, hk: hk, mode: mode,
+    var cx0 = lanes;
+    for (q = 0; q < nb; q++) { bandX[q] = cx0; cx0 += bandW[q] + 2 * lanes; }
+    var W = cx0 - 2 * lanes + lanes, maxW = bandW[0];
+    return { F: F, K: nb, W: W, H: H, bandOf: bandOf, bandX: bandX, bandW: bandW, levels: levels, pos: pos, gapH: gapH, rowW: rowW, maxW: maxW, lanes: lanes, w: w, gx: gx, hk: hk, mode: mode,
       apply: function () {
         var self = this;
         self.levels.forEach(function (l, i) {
-          var x = self.lanes + (self.maxW - self.rowW[i]) / 2;
+          var bi = self.bandOf[i], x = self.bandX[bi] + (self.bandW[bi] - self.rowW[i]) / 2;
           l.forEach(function (st) {
             st['cx' + mode] = x + self.w / 2; st['cy' + mode] = self.pos[i].y + self.pos[i].h / 2; st['w' + mode] = self.w; st['h' + mode] = st[self.hk] * self.F;
             x += self.w + self.gx;
@@ -1081,11 +1101,11 @@
       var x2 = b.cx + (ii - (inn - 1) / 2) * Math.min(sp, (b.fw - 120) / Math.max(1, inn)), y2 = b.cy - b.fh / 2;
       ed.ii = ii; ed.x2 = x2; ed.y2 = y2;
       var step = 30 * Math.min(F, 3), pts;
-      if (b.level === a.level + 1) {
+      if (b.level === a.level + 1 && d.bandOf[b.level] === d.bandOf[a.level]) {
         var yy = y1 + 60 * Math.min(F, 2) + rank('g' + a.level) * step;
         pts = [[x1, y1], [x1, yy], [x2, yy], [x2, y2]]; ed.kind = 'next'; ed.yy = yy;
       } else {
-        var right = b.level > a.level || true, lane = laneK++ % 10, xl = (b.cx >= a.cx ? d.W - d.lanes + 60 + lane * LANE * Math.min(F, 2) : d.lanes - 60 - lane * LANE * Math.min(F, 2));
+        var right = b.level > a.level || true, lane = laneK++ % 10, ba = d.bandOf[a.level], xl = (b.cx >= a.cx ? d.bandX[ba] + d.bandW[ba] + 60 + lane * LANE * Math.min(F, 2) : d.bandX[ba] - 60 - lane * LANE * Math.min(F, 2));
         var ya = y1 + 60 * Math.min(F, 2) + rank('g' + a.level) * step, yb = y2 - 70 * Math.min(F, 2) - 110 * F * 0.8 * Math.min(2, inn) * 0 - rank('h' + (b.level - 1)) * step;
         pts = [[x1, y1], [x1, ya], [xl, ya], [xl, yb], [x2, yb], [x2, y2]]; ed.kind = 'long'; ed.yy = yb;
       }
@@ -1154,7 +1174,7 @@
     applyFar();
   }
   function zoomAt(f, cx, cy) {
-    var ns = Math.min(2.5, Math.max(0.05, VIEW.s * f));
+    var ns = Math.min(2.5, Math.max(0.008, VIEW.s * f));
     VIEW.x = cx - (cx - VIEW.x) * (ns / VIEW.s);
     VIEW.y = cy - (cy - VIEW.y) * (ns / VIEW.s);
     VIEW.s = ns; applyView();
@@ -1165,7 +1185,7 @@
       var mode = FAR.dim[1].sc * 0.97 >= FAR_COMPACT ? 1 : 2;
       var sc = Math.min(FAR.dim[mode].sc * 0.97, mode === 1 ? FAR_AT - 0.02 : FAR_COMPACT - 0.01);
       setFarMode(mode); INFAR = true;
-      VIEW.s = Math.max(0.05, sc);
+      VIEW.s = Math.max(0.008, sc);
       VIEW.x = (vp.width - FAR.W * VIEW.s) / 2; VIEW.y = 20; applyView();
       return;
     }
