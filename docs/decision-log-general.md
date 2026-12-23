@@ -6,6 +6,10 @@
 
 ---
 
+**2026-12-23 (cloud project thread, PR 101, `requests` b5e99d5d and de68a3b4) - Shop dropdowns are one searchable A-Z combo, and the shop has Buy and Sell tabs (`dm.html`).** The Player, item-to-sell and add-to-stock pickers all use `sccShopComboHtml()`: click for the full A-Z list, type to narrow, arrow keys/Enter/Escape. `sccVendorRedraw()` keeps a focused combo's text and open list, because the seller's inventory loads after the list opens. The open tab is kept per shop in `SCC_SHOP_TAB`. An open list lifts `overflow: hidden` on its Live Session `.scc-npc2-card` so it is not clipped. `shop_buy` / `shop_sell` are unchanged. Tested against live data with writes blocked.
+
+**2026-12-23 - Merge rule: minor UI/UX improvements merge without waiting for the DM.** Full page redesigns, new pages and large features still need approval first. Reason: the DM does not want to run a local preview for low-risk changes. Rule text is in `CLAUDE.md` section 1; record in `canon_decisions`.
+
 **2026-12-17 (project thread "Consolidate lore decisions into one record") - Map scale settled: the relabeled bar (50 to 250 mi) is canon; the Dec 10 scale is retired.** On Oct 30 the DM relabeled the Inkarnate bar to 50/100/150/200/250 miles and Session 3 was written to it (Frostgate about a week). A Dec 10 Quests thread did not know that and set 0.2021 mi/px. The DM chose the Oct 30 bar. `QD_MI_PER_PX` in `dm.html` is now 0.4826 (518 px = 250 mi); Frostgate is back to about 150 mi / a week in `cities`, World_Lore and `maps/README.md`. Record: `canon_decisions` "Campaign map scale is the relabeled bar". Open follow-up: Inkwell is "two miles east of Lightcrak" in lore but about 137 px (about 66 mi) away on the map.
 
 **2026-12-17 (cloud project thread "Consolidate lore decisions into one record", branch `claude/project-thread-oaljb0`, `requests` fc11bad1) - Catch-up: design decisions made in December project threads that never reached a decision log.**

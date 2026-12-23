@@ -54,6 +54,8 @@ Before creating or suggesting any new third-party account, service, or external 
 
 **Every Code report ends in exactly 5 lines:** (1) what changed, (2) commit hash, (3) how it was actually checked, (4) what is NOT done, (5) row ID(s) updated (`requests` and/or `active_work`).
 
+**When to merge without asking (DM rule, 2026-12-23):** minor UI/UX improvements get tested, merged and pushed without waiting for the DM, who does not want to run a local preview for them. Report what changed and the live URL afterwards. Full page redesigns, new pages and large features are never merged or pushed to `main` without the DM's approval. If it is unclear which one a change is, treat it as large and ask. Skipping the wait is not DM sign-off: the `requests` row still goes to `pushed-not-qa-approved`.
+
 **On "merge it":** Code does all of this in one step, without further prompting — merge to `main`, push, verify merge status (`git merge-base --is-ancestor <branch> main` plus an empty `git diff --stat main...<branch>`), remove the worktree, delete the branch (local and remote, if it exists there), and update the affected `requests`/`active_work` rows.
 
 **Renaming a session:** use the `set_session_title` tool with `session_id` `"self"`.
