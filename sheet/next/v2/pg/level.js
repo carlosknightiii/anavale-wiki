@@ -20,19 +20,20 @@
     var learned=sh.learned_spells||[],nSp=Math.max(0,pm1-pm0),
         spl=(D.classSpells||[]).filter(function(s){return s.level>=1&&s.level<=ms1&&learned.indexOf(s.id)<0}).slice(0,60),
         needSp=lv<20&&nSp>0&&spl.length>0;
-    var maxed=lv>=20,hpOld=M.hpMax,hpNew=hpOld+Math.max(1,avg+con)+((Array.isArray(ch.feats)&&ch.feats.indexOf('Tough')>=0)?2:0);
-    var h='<div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 0 6px"><span class="r4-h" style="font-size: 30px">Level up</span><span style="font-size: 15px; color: #9aa5c2">'+(maxed?first+' is level 20, the top of the path':'A few quick picks and '+first+' is level '+nl)+'</span></div>';
+    var maxed=lv>=20,ready=M.levelReady&&!maxed,hpOld=M.hpMax,hpNew=hpOld+Math.max(1,avg+con)+((Array.isArray(ch.feats)&&ch.feats.indexOf('Tough')>=0)?2:0);
+    var h='<div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 0 6px"><span class="r4-h" style="font-size: 30px">Level up</span><span style="font-size: 15px; color: #9aa5c2">'+(maxed?first+' is level 20, the top of the path':ready?'A few quick picks and '+first+' is level '+nl:'Your DM decides when '+first+' reaches level '+nl)+'</span></div>';
     // xp card
     var art=R6ROOT+'assets/images/classes/class-'+esc(cid)+'.webp';
     var xpTxt='';
     if(sh.xp!=null&&!maxed){var cur=parseInt(sh.xp)||0,lo=XP[lv-1]||0,hi=XP[lv]||cur,pct=Math.max(0,Math.min(100,Math.round((cur-lo)/Math.max(1,hi-lo)*100)));
       xpTxt='<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><div class="l6-bar"><i style="width: '+pct+'%"></i></div><b>'+cur.toLocaleString()+' / '+hi.toLocaleString()+' XP</b></div>'
-        +'<div style="font-size: 13px; color: #9aa5c2">'+(cur>=hi?'You have enough XP for level '+nl+'.':(hi-cur).toLocaleString()+' XP to go.')+(XP[lv+1]?' Next after this: level '+(nl+1)+' at '+XP[lv].toLocaleString()+' XP.':'')+'</div>'}
-    else if(!maxed)xpTxt='<div style="font-size: 13px; color: #9aa5c2">Your DM tells you when you have enough XP. Level '+(nl+1<=20?(nl+1):nl)+' comes at '+(XP[nl]||0).toLocaleString()+' XP.</div>';
-    h+='<div class="l6-xp"><img src="'+art+'" alt="'+esc(cn)+'"><div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 200px"><div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span class="r4-h" style="font-size: 24px">'+esc(cn)+(maxed?', level 20':', level '+lv+' to '+nl)+'</span></div>'+xpTxt+'</div></div>';
+        +'<div style="font-size: 13px; color: #9aa5c2">'+'Level '+nl+' usually comes around '+hi.toLocaleString()+' XP, but your DM decides when you level up.</div>'}
+    else if(!maxed)xpTxt='<div style="font-size: 13px; color: #9aa5c2">Your DM decides when you level up. Your picks open here when it is time.</div>';
+    h+='<div class="l6-xp"><img src="'+art+'" alt="'+esc(cn)+'"><div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 200px"><div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span class="r4-h" style="font-size: 24px">'+esc(cn)+(ready?', level '+lv+' to '+nl:', level '+lv)+'</span></div>'+xpTxt+'</div></div>';
     var LD={sub:[],spells:[],nSp:nSp,needSub:needSub,needSp:needSp,die:die,avg:avg,con:con,gain:Math.max(1,avg+con),nl:nl,maxed:maxed,subs:{},ms1:ms1,hpOld:hpOld};
     var nxt=(LV.f[nl]||[]).map(parts).filter(function(f){return f.n!=='SUB'});
-    if(!maxed){
+    // The picks only open once the DM says so, so nobody can level up from XP or by opening #level.
+    if(ready){
       h+='<div class="l6-steps">';
       // step 1 hp
       h+='<div class="l6-step"><div class="l6-sh"><span class="l6-n {{n1}}">{{t1}}</span><span class="l6-t">More hit points</span></div>'
@@ -67,7 +68,7 @@
     // path
     h+='<div style="display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px"><span class="c7-h2">Your path, level 1 to 20</span><div class="c7-legend"><span><i style="background: #4ade80"></i>Reached</span><span><i style="background: transparent; border: 2px solid #f0b429"></i>Current level</span><span><i style="background: #60a5fa"></i>Ready now</span><span><i style="background: #222c4a; border: 1px solid #5a6890"></i>Coming later</span></div></div><div class="c7-path">';
     for(var L=1;L<=20;L++){
-      var st=L<lv?'have':L===lv?'have cur':L===nl&&!maxed?'next':'later',lab=L<lv?'REACHED':L===lv?'CURRENT LEVEL':L===nl&&!maxed?'READY NOW'+(needSub?' · CHOOSE YOUR SUBCLASS':''):'LEVEL '+L;
+      var st=L<lv?'have':L===lv?'have cur':L===nl&&ready?'next':'later',lab=L<lv?'REACHED':L===lv?'CURRENT LEVEL':L===nl&&ready?'READY NOW'+(needSub?' · CHOOSE YOUR SUBCLASS':''):'LEVEL '+L;
       var items=(LV.f[L]||[]).map(function(x){
         if(x==='SUB'){var nm=haveSub||'';var sm=L<=lv?(nm?'You chose '+esc(nm):'Your path from here'):'Your path from here. Pick one with your DM when you level up.';return '<li><span class="fi">&#127775;</span><span>'+esc(cn)+' subclass<small>'+sm+'</small></span></li>'}
         var p=parts(x);return '<li><span class="fi">'+em(p.n)+'</span><span>'+esc(p.n)+(p.d?'<small>'+esc(p.d)+'</small>':'')+'</span></li>'});
@@ -86,12 +87,13 @@
     var LD=window.R6LVDATA||{sub:[],spells:[],nSp:0};
     var a=sc.indexOf('["beast"'),b=sc.indexOf('v.miniCls');
     if(a<0||b<0)return sc;
+    // The pick lives in lvHp: `hp` is the header's HP popup flag, and closing that popup on any click reset it.
     var js='const LD='+JSON.stringify(LD)+';\n'
-     +"['avg','roll'].forEach(k => { v['c_' + k] = S.hp === k ? 'on' : ''; v['p_' + k] = () => this.setState({ hp: k }); });\n"
+     +"['avg','roll'].forEach(k => { v['c_' + k] = S.lvHp === k ? 'on' : ''; v['p_' + k] = () => this.setState({ lvHp: k }); });\n"
      +"LD.sub.forEach((o,i) => { v['c_sub'+i] = S.sub === o.id ? 'on' : ''; v['p_sub'+i] = () => this.setState({ sub: o.id }); });\n"
      +"LD.spells.forEach((o,i) => { const on=(S.spl||[]).indexOf(o.id)>=0; v['c_sp'+i] = on ? 'on' : ''; v['p_sp'+i] = () => { const a=(this.state.spl||[]).slice(); const j=a.indexOf(o.id); if(j>=0)a.splice(j,1); else { a.push(o.id); if(a.length>LD.nSp)a.shift(); } this.setState({ spl: a }); }; });\n"
-     +"v.rollOpen = S.hp === 'roll'; v.rollVal = S.roll === '' ? '' : String(S.roll); v.onRoll = e => { const n=parseInt(e.target.value); this.setState({ roll: isNaN(n)?'':Math.max(1,Math.min(LD.die,n)) }); };\n"
-     +"const hpOk = S.hp === 'avg' || (S.hp === 'roll' && S.roll !== '');\n"
+     +"v.rollOpen = S.lvHp === 'roll'; v.rollVal = S.roll === '' ? '' : String(S.roll); v.onRoll = e => { const n=parseInt(e.target.value); this.setState({ roll: isNaN(n)?'':Math.max(1,Math.min(LD.die,n)) }); };\n"
+     +"const hpOk = S.lvHp === 'avg' || (S.lvHp === 'roll' && S.roll !== '');\n"
      +"const done = [hpOk, !LD.needSub || !!S.sub, !LD.needSp || (S.spl||[]).length >= LD.nSp];\n"
      +"done.forEach((d, i) => { v['n' + (i + 1)] = d ? 'ok' : ''; v['t' + (i + 1)] = d ? '\\u2713' : String(i + 1); });\n"
      +"const n = done.filter(x => !x).length;\n"
@@ -99,17 +101,17 @@
      +"v.left = S.locked ? 'Done. You are level ' + LD.nl + '.' : n ? (n + (n === 1 ? ' pick' : ' picks') + ' left') : 'All set. Tell your DM, then lock it in.';\n"
      +"v.goLbl2 = S.locked ? 'Level ' + LD.nl + ' locked in' : 'Become level ' + LD.nl; v.lock = () => { if(!n && !S.locked) this.setState({ locked: true }); };\n";
     sc=sc.slice(0,a)+js+sc.slice(b);
-    sc=sc.replace("hp: '', sub: '', sp: ''","hp: '', sub: '', sp: '', spl: [], roll: '', locked: false");
+    sc=sc.replace("hp: '', sub: '', sp: ''","hp: '', sub: '', sp: '', spl: [], lvHp: '', roll: '', locked: false");
     return sc;
   };
   window.R6persist.level=function(D,prev,next){
     if(prev.locked||!next.locked)return;
     var LD=window.R6LVDATA,ch=D.ch,sh=D.sh,cc=Object.assign({},sh.class_choices||{}),o={};
-    var gain=LD.gain,tough=(Array.isArray(ch.feats)&&ch.feats.indexOf('Tough')>=0)?2:0,diff=next.hp==='roll'&&next.roll!==''?(next.roll-LD.avg):0;
+    var gain=LD.gain,tough=(Array.isArray(ch.feats)&&ch.feats.indexOf('Tough')>=0)?2:0,diff=next.lvHp==='roll'&&next.roll!==''?(next.roll-LD.avg):0;
     o.hp_max=(parseInt(sh.hp_max)||0)+gain+tough;o.hp_current=(parseInt(sh.hp_current)||0)+gain+tough+diff;
     if(diff)o.hp_max_modifier=(parseInt(sh.hp_max_modifier)||0)+diff;
     if(next.sub)cc.subclass=next.sub;
-    var lu=(cc.levelups||[]).slice();lu.push({level:LD.nl,hp:next.hp,roll:next.roll===''?null:next.roll,spells:next.spl||[]});cc.levelups=lu;o.class_choices=cc;
+    var lu=(cc.levelups||[]).slice();lu.push({level:LD.nl,hp:next.lvHp,roll:next.roll===''?null:next.roll,spells:next.spl||[]});cc.levelups=lu;o.class_choices=cc;
     if((next.spl||[]).length)o.learned_spells=(sh.learned_spells||[]).concat(next.spl);
     var c=R6M.client();
     c.from('player_characters').update({level:LD.nl}).eq('id',ch.id).then(function(r){if(r.error){console.error(r.error);return}ch.level=LD.nl;return R6M.patchSheet(D,o)}).then(function(){if(window.R6refresh)R6refresh()});
