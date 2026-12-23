@@ -6,6 +6,12 @@
 
 ---
 
+**2026-12-23 (project thread "Session Flow", PRs through 154) - Session Flow page (`session-flow.html`, `js/session-flow.js`, `css/session-flow.css`), DM-only.**
+- A zoomable flow chart for session prep, driven by live Supabase (`field_guide_sessions`, `quest_progress`, `quests`, world entities). It shows where the players left off and the possible endings, and tells questlines, flavor paths, no-turning-back choices and combat apart. Same password seal as `dm.html` (`sessionStorage.dm_auth`), local dev skips it, `noindex`, never linked from the wiki. Only write is `session_flow_marks`.
+- Far zoom (approved from a Figma mockup): towns are rows, time runs left to right. Related scenes are grouped (quest, story, optional detour), stacked top-left with a count badge below 30% zoom, red shield on groups with combat, START circle, thick routes, bottom legend. Between 30% and 70% the groups unstack.
+- Travel labels show miles, days on foot (24 mi/day, canon) and days mounted. Mounted assumes 48 mi/day; no mounted speed exists in canon, so this is an assumption to confirm.
+- Checked headless only (sessions 1 to 5, no page errors, no label overlaps); not yet approved in a real browser.
+
 **2026-12-23 (project thread "Make NPC details glanceable", PRs 107, 111, 115, 119) - Glanceable NPC card (`dm.html`), DM approved.**
 - The DM does not scan sentences mid-session. Order: portrait hero with companions, voice console (pitch, pace, volume, concrete sound words, a line to try), race/gender/age/height cells, round personality icons (green kind, red angry or mean, neutral otherwise), then expandable rows. Picked from three mockups as a mix of two.
 - Data is `world_characters.glance` (jsonb); icons are a Lucide subset in `js/npc-icons.js`. Rules in `canon_decisions` ("NPC card is glanceable"). Voice settings and sample lines are Claude drafts.
