@@ -1074,21 +1074,21 @@
   /* U scales the big far-zoom type and spacing: 1 for the overview, smaller when the cards are readable */
   var FARM = {
     1: { U: 0.34, cw: CARD_W, cgap: 70, stack: false, pad: 50, HW: 1500, lab: 900, start: 400, hk: 'hFull' },
-    2: { U: 1, cw: CARD2_W, off: 110, stack: true, pad: 70, HW: 3300, lab: 1900, start: 780, hk: 'hComp' }
+    2: { U: 1, cw: CARD2_W, off: 110, stack: true, pad: 70, HW: 2700, lab: 1700, start: 780, hk: 'hComp' }
   };
   function layoutFar(mode) {
     var d = layoutOnce(mode);
     FAR.dim[mode] = d; d.apply();
   }
   function layoutOnce(mode) {
-    var P = FARM[mode], U = P.U, hk = P.hk, tf = 247 * U, groups = FAR.groups, rows = FAR.rows;
+    var P = FARM[mode], U = P.U, hk = P.hk, tf = 300 * U, groups = FAR.groups, rows = FAR.rows;
     var nCols = 0; groups.forEach(function (g) { nCols = Math.max(nCols, g.col + 1); });
     groups.forEach(function (g) {
       if (g.isStart) { g.gw = g.gh = P.start; return; }
-      g.padL = (g.combat ? 300 : 0) + (g.kind === 'quest' ? 300 : 0);
+      g.padL = (g.combat ? 440 : 0) + (g.kind === 'quest' ? 440 : 0);
       var n = g.stops.length;
       var inner = P.stack ? P.cw + P.off * (n - 1) : n * P.cw + (n - 1) * P.cgap;
-      var est = g.name.length * 0.8 * tf, lw = Math.max(inner, Math.min(P.lab, est)) + g.padL * U;
+      var est = g.name.length * 1.05 * tf, lw = Math.max(inner, Math.min(P.lab, est)) + g.padL * U;
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
       g.head = 170 * U + g.lines * tf * 1.1;
       g.cardsH = Math.max.apply(null, g.stops.map(function (s) { return s[hk]; }));
@@ -1107,8 +1107,8 @@
       r.y = y; r.top = y + rowPad + shift; r.anchor = r.top + aoff; y += r.h;
     });
     // columns, with wider gaps where a distance label has to fit
-    var labW = 2300 * U, colW = [], gap = [], rkN = {}, maxRk = [];
-    for (var c = 0; c < nCols; c++) { colW[c] = 0; gap[c] = 520 * U; maxRk[c] = 0; }
+    var labW = 2100 * U, colW = [], gap = [], rkN = {}, maxRk = [];
+    for (var c = 0; c < nCols; c++) { colW[c] = 0; gap[c] = 420 * U; maxRk[c] = 0; }
     groups.forEach(function (g) { colW[g.col] = Math.max(colW[g.col], g.gw); });
     FAR.gedges.forEach(function (ge) {
       ge.skip = ge.b.col <= ge.a.col;
@@ -1116,11 +1116,18 @@
       ge.rk = rkN[ge.b.col] = (rkN[ge.b.col] == null ? 0 : rkN[ge.b.col] + 1);
       maxRk[ge.b.col] = Math.max(maxRk[ge.b.col], ge.rk);
       var lab = ge.trip && !ge.trip.same;
-      gap[ge.b.col] = Math.max(gap[ge.b.col], (lab ? labW + 600 * U : 520 * U) + ge.rk * 110 * U);
+      gap[ge.b.col] = Math.max(gap[ge.b.col], (lab ? labW + 420 * U : 420 * U) + ge.rk * 110 * U);
     });
     var colX = [], x = P.HW + 200 * U;
     for (c = 0; c < nCols; c++) { colX[c] = x + (c ? gap[c] : 0); x = colX[c] + colW[c]; }
     var W = x + 260 * U;
+    var itemW = 5200 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(14 / per) * 600 * U + 500 * U;
+    // stretch the rows so the whole chart has the same shape as the screen and leaves no empty bands
+    var vpr = document.getElementById('sf-viewport').getBoundingClientRect();
+    var want = W * Math.max(0.3, (vpr.height - 40) / Math.max(400, vpr.width - 40)) - legH - 160 * U;
+    var extra = Math.max(0, Math.min((want - y) / rows.length, 1600 * U));
+    rows.forEach(function (r, i) { r.y += i * extra; r.top += i * extra + extra / 2; r.anchor += i * extra + extra / 2; r.h += extra; });
+    y += extra * rows.length;
     groups.forEach(function (g) {
       g.x = colX[g.col];
       g.y = g.isStart ? g.row.anchor - P.start / 2 : g.row.top;
@@ -1139,7 +1146,7 @@
       var xm = y1 === y2 ? x1 : x1 + 230 * U + ge.rk * 110 * U;
       var pts = y1 === y2 ? [[x1, y1], [x2, y2]] : [[x1, y1], [xm, y1], [xm, y2], [x2, y2]];
       var k = inSeen[b.id] = (inSeen[b.id] || 0) + 1;
-      ge.geo[mode] = { pts: pts, lx: (xm + x2) / 2, ly: y2 + (k > 1 ? 40 * U : -40 * U), below: k > 1 };
+      ge.geo[mode] = { pts: pts, lx: (xm + x2) / 2, ly: y2 + (k > 1 ? 330 * U : 0), below: k > 1 };
     });
     groups.forEach(function (g) {
       if (outN[g.id] > 1) gates.push({ txt: 'OR', cls: 'is-or', x: g.x + g.gw + 115 * U, y: g.row.anchor });
@@ -1148,7 +1155,6 @@
         gates.push({ txt: alt ? 'OR' : 'AND', cls: alt ? 'is-or' : 'is-and', x: g.x - 170 * U, y: g.row.anchor });
       }
     });
-    var itemW = 3500 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(14 / per) * 400 * U + 400 * U;
     var H = y + 160 * U + legH;
     var snap = function (o) { return Object.assign({}, o); };
     return { W: W, H: H, F: 1, U: U, P: P, rows: rows.map(snap), groups: groups.map(snap), gates: gates, legY: y + 160 * U, legH: legH, mode: mode,
@@ -1202,7 +1208,7 @@
       var hh = r.h;
       for (var k = ri + 1; k < d.rows.length && d.rows[k].detour; k++) hh += d.rows[k].h;
       var lines = splitName(r.name), mx = Math.max.apply(null, lines.map(function (s) { return s.length; }));
-      var fs = Math.max(60 * U, Math.min(450 * U, 0.82 * P.HW / (mx * 0.78), 0.8 * hh / (lines.length * 1.15))), nw = mx * 0.78 * fs + 60 * U;
+      var fs = Math.max(60 * U, Math.min(700 * U, 0.95 * P.HW / (mx * 0.72), 0.8 * hh / (lines.length * 1.15))), nw = mx * 0.72 * fs + 60 * U;
       ph += '<div class="sf-rowhead" style="left:0;top:' + r.y + 'px;width:' + P.HW + 'px;height:' + hh + 'px">' + (r.img ? '<img src="' + esc(r.img) + '" alt="">' : '') +
         '<i class="sf-rowshade" style="width:' + Math.min(P.HW, nw + 170 * U + 60 * U) + 'px"></i><span class="sf-rowname" style="left:' + (60 * U) + 'px;font-size:' + fs + 'px">' + lines.map(esc).join('<br>') + '</span></div>';
     });
@@ -1210,7 +1216,7 @@
       if (g.isStart) return;
       var n = g.stops.length;
       ph += '<div class="sf-grp sf-grp--' + g.kind + (g.combat ? ' has-shield' : '') + (g.kind === 'quest' ? ' has-badge' : '') + '" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.gw + 'px;height:' + g.gh + 'px">' +
-        '<div class="sf-grp-k" style="left:' + P.pad + 'px">' + esc(g.kicker) + '</div><div class="sf-grp-t" style="left:' + P.pad + 'px;width:' + g.lw + 'px">' + esc(g.name) + '</div>' +
+        '<div class="sf-grp-k" style="left:' + P.pad + 'px">' + esc(g.kicker) + '</div><div class="sf-grp-t" style="left:' + P.pad + 'px;width:' + (g.lw - g.padL * U - 20 * U) + 'px">' + esc(g.name) + '</div>' +
         (n > 1 && P.stack ? '<i class="sf-grp-n">' + n + '</i>' : '') + (g.combat ? SHIELD_SVG : '') + (g.kind === 'quest' && g.qimg ? '<img class="sf-grp-q" src="' + esc(g.qimg) + '" alt="">' : '') + '</div>';
     });
     d.gates.forEach(function (gt) {
@@ -1223,7 +1229,7 @@
       var g = ge.geo[mode];
       if (!g) { el.style.display = 'none'; return; }
       el.style.display = ''; el.style.left = g.lx + 'px'; el.style.top = g.ly + 'px';
-      el.style.transform = g.below ? 'translate(-50%,0)' : 'translate(-50%,-100%)';
+      el.style.transform = 'translate(-50%,-50%)';
     });
     var stg = document.getElementById('sf-stage');
     stg.style.width = Math.max(G.width, FAR.W) + 'px'; stg.style.height = Math.max(G.height, FAR.H) + 'px';
