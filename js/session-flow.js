@@ -125,7 +125,7 @@
       api('world_characters?select=id,name,image,category'),
       api('creatures?select=id,name,image,tier'),
       api('cities?select=id,name,image,continent,region,nation,map_coords'),
-      api('pois?select=id,name,image,continent,region,nation,summary'),
+      api('pois?select=id,name,image,continent,region,nation,summary,tags'),
       api('nations?select=id,name,image,region'),
       api('items?select=id,name,image'),
       api('organizations?select=id,name,image'),
@@ -774,10 +774,16 @@
     var cont = ref.type === 'nation' ? nationContinent(nid) : e.continent;
     var xy = ref.type === 'city' ? e.map_coords : null, anchor = null;
     if (ref.type === 'poi') { anchor = anchorCity(e); if (anchor) xy = anchor.map_coords; }
+    // the town a place belongs to: a city named in its tags, so the inn and the bridge share a column
+    var town = null;
+    if (ref.type === 'city') town = { id: ref.id, name: e.name, img: absImg(e.image) };
+    else if (ref.type === 'poi' && e.tags) {
+      (e.tags || []).some(function (t) { var cc = D.ent.city && D.ent.city[t]; if (cc) { town = { id: t, name: cc.name, img: absImg(cc.image) }; return true; } return false; });
+    }
     return {
       key: ref.type + ':' + ref.id, id: ref.id, type: ref.type, name: e.name, img: absImg(e.image),
       continent: cont ? cap(cont) : '', nation: nat ? nat.name : (nid ? cap(nid) : ''),
-      xy: xy, anchor: anchor ? anchor.name : null, anchorId: anchor ? anchor.id : null
+      xy: xy, anchor: anchor ? anchor.name : null, anchorId: anchor ? anchor.id : null, town: town
     };
   }
   function trip(a, b) {
@@ -1021,12 +1027,12 @@
     // location columns, in order of first appearance; a second scene in the same place at the same time gets its own sub-column
     var order = [], used = {}, subs = {};
     FAR.cards.slice().sort(function (p, q) { return p.level - q.level || p.idx - q.idx; }).forEach(function (st) {
-      var base = st.isStart ? null : (st.loc ? st.loc.key : '__none');
+      var base = st.isStart ? null : (st.loc ? (st.loc.town ? 'town:' + st.loc.town.id : st.loc.key) : '__none');
       if (st.isStart) { st.colKey = null; return; }
       var k = base, u = st.level + '|' + base;
       if (used[u]) { subs[base] = (subs[base] || 0) + 1; k = base + '#' + subs[base]; }
       used[u] = true; st.colKey = k;
-      st.colName = st.loc ? st.loc.name : 'Elsewhere'; st.colImg = st.loc ? st.loc.img : '';
+      st.colName = st.loc ? (st.loc.town ? st.loc.town.name : st.loc.name) : 'Elsewhere'; st.colImg = st.loc ? (st.loc.town ? st.loc.town.img : st.loc.img) : '';
       if (order.indexOf(k) < 0) order.push(k);
     });
     order.sort(function (p, q) {
@@ -1080,9 +1086,19 @@
     });
     layer.querySelectorAll('.sf-colband, .sf-colhead, .sf-gt').forEach(function (e) { e.parentNode.removeChild(e); });
     var ph = '';
-    d.cols.forEach(function (cl, ci) {
-      ph += '<div class="sf-colband sf-colband--' + (ci % 5) + '" style="left:' + cl.l + 'px;top:0;width:' + (cl.r - cl.l) + 'px;height:' + d.H + 'px"></div>';
-      ph += '<div class="sf-colhead" style="left:' + (cl.x + d.w / 2) + 'px;top:' + (20 * d.F) + 'px;width:' + (d.w / d.F) + 'px;transform:translate(-50%,0) scale(' + d.F + ')">' + (cl.img ? '<img src="' + esc(cl.img) + '" alt="">' : '') + '<span>' + esc(cl.name) + '</span></div>';
+    var grp = [], gi = -1, lastBase = null;
+    d.cols.forEach(function (cl) {
+      var base = cl.key.split('#')[0];
+      if (base !== lastBase) { gi++; grp.push({ cols: [] }); lastBase = base; }
+      grp[gi].cols.push(cl);
+    });
+    grp.forEach(function (g, ci) {
+      var first = g.cols[0], last = g.cols[g.cols.length - 1];
+      g.cols.forEach(function (cl) {
+        ph += '<div class="sf-colband sf-colband--' + (ci % 5) + '" style="left:' + cl.l + 'px;top:0;width:' + (cl.r - cl.l) + 'px;height:' + d.H + 'px"></div>';
+      });
+      var span = last.x + d.w - first.x;
+      ph += '<div class="sf-colhead" style="left:' + (first.x + span / 2) + 'px;top:' + (20 * d.F) + 'px;width:' + (span / d.F) + 'px;transform:translate(-50%,0) scale(' + d.F + ')">' + (first.img ? '<img src="' + esc(first.img) + '" alt="">' : '') + '<span>' + esc(first.name) + '</span></div>';
     });
     layer.insertAdjacentHTML('afterbegin', ph);
     var stg = document.getElementById('sf-stage');
