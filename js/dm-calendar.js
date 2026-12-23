@@ -186,7 +186,7 @@
   // copy of the old one is wiped away over it, animating only clip and
   // opacity: resizing the real bar frame by frame re-lays out the whole
   // Field Guide each time, which stutters.
-  var ANIM_MS = 280;
+  var ANIM_MS = 450;
   var anims = [], ghost = null;
   function stopAnim() {
     anims.forEach(function(a) { a.onfinish = null; a.cancel(); });
@@ -235,15 +235,24 @@
     ghost = old.el;
     spacer.parentNode.insertBefore(ghost, spacer.nextSibling);
     var newH = host.offsetHeight;
-    var timing = { duration: ANIM_MS, easing: 'cubic-bezier(0.25, 0.7, 0.25, 1)', fill: 'both' };
+    var timing = { duration: ANIM_MS, easing: 'ease-in-out', fill: 'both' };
     var clip = function(px) { return 'inset(0 0 ' + Math.max(0, px) + 'px 0)'; };
     anims = [ghost.animate([
+      // Collapsing, the old bar stays solid while its bottom edge rolls up,
+      // so the movement can be seen; it only fades once nearly there.
       { opacity: 1, clipPath: clip(0) },
+      { opacity: newH < old.height ? 1 : 0, clipPath: clip(old.height - newH), offset: newH < old.height ? 0.65 : 0.3 },
       { opacity: 0, clipPath: clip(old.height - newH) }
     ], timing)];
     // Growing: the full bar is revealed downward from the slim one's height.
     if (newH > old.height) anims.push(host.animate([{ clipPath: clip(newH - old.height) }, { clipPath: clip(0) }], timing));
     anims[0].onfinish = stopAnim;
+    // The real bar slides as the DM header hides or shows: stay on top of it.
+    (function follow(g) {
+      if (ghost !== g) return;
+      g.style.top = host.getBoundingClientRect().top + 'px';
+      requestAnimationFrame(function() { follow(g); });
+    })(ghost);
   };
   // Height of the pinned (slim) bar, whether or not it is pinned right now:
   // in-document jumps need it to land just under the bar.

@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-23: Pinned header roll-up made visible
+
+The DM said the PR #148 version did not look animated: the old bar faded out almost at once. It now stays solid while its bottom edge rolls up, then fades (450ms); expanding reveals the full bar downward. The copy follows the real bar while the DM header slides.
+
 ## 2026-12-23: scene board replaces the side menu
 DM wanted a faster way to jump and picked "scene board + typing" from three mockups. The side menu, hover strip and swipe are gone. Picture tiles are grouped by part of the session, cards sit inside their scene, and typing searches names first, then text. Session 5 got `rail_act`, `rail_icon`, `rail_short` and `rail_image` on its h2 blocks (backup row in `field_guide_sessions_backup`).
 
