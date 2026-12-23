@@ -159,7 +159,7 @@ Use `git reset --hard`, not chained `git revert`. Chained reverts create indeter
 **Supabase MCP** is connected to Claude Chat — query the DB directly without the DM pasting anything.
 
 **Tables (world):** `regions` · `nations` · `cities` · `creatures` · `organizations` · `world_characters` · `pois` · `religions` · `items` · `spells` · `species` · `quests` · `classes` · `backgrounds` · `languages` · `conditions` · `world_concepts` · `location_entity_presence` · `vendor_stock` (per-vendor shop stock)
-**Tables (player):** `player_characters` · `character_sheet` · `inventory` · `character_notes` · `character_photo` · `character_attachments` (companions/attachments) · `visited_locations`
+**Tables (player):** `player_characters` · `character_sheet` · `inventory` · `character_notes` · `character_photo` · `character_attachments` (companions/attachments) · `visited_locations` · `xp_awards` (XP log; `character_sheet.xp` is its trigger-kept sum, `level_ready_for` is the DM's level-up switch, XP never changes level)
 **Tables (session):** `session_notes` · `quest_progress` · `session_note_entries` (tagged notes) · `field_guide_sessions` (Field Guide document blocks) · `field_guide_qa_checkpoints` · `field_guide_content_rules` · `session_opening_player_context` · `player_decisions` · `combat_encounters` · `battle_map_assets`
 **Tables (tracking):** `active_work` · `requests` · `canon_decisions` (story/lore decision record)
 **Tables (other — backups):** `field_guide_sessions_backup` · `world_characters_backup` · `quests_backup` · `dm_notes_backup` (`table_name`, `row_id`, `row_name`, `dm_notes`, `backed_up_at`, `reason`: old `dm_notes` text, saved before a rewrite; RLS on, no anon access)

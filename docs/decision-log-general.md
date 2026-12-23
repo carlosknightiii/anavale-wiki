@@ -6,6 +6,12 @@
 
 ---
 
+**2026-12-23 (project thread "Track XP alongside milestone levels", PR 102, `885fefb`, `requests` d7595cb0) - XP runs in parallel to milestone levels.**
+- The DM decides levels. XP is a record and never levels anyone up. DM Tools sets `character_sheet.level_ready_for`, which is what opens "Level up ready" and the Level Up picks on the sheet.
+- Awards are rows in `xp_awards`, one per hero, grouped by `batch_id`. A trigger keeps `character_sheet.xp` equal to the sum and `quest_progress.xp_awarded` in step, so no code writes a total. A unique index stops a quest beat paying twice.
+- Split between the heroes by default (DM's pick). Finished beats through Session 4 were recorded as 325 XP each.
+- Bug pattern: sheet v2 pages share one `state` object with the header. The Level Up HP pick used the key `hp`, which is also the header's HP popup flag, so any click cleared it. Give page state its own key names.
+
 **2026-12-23 (cloud project thread, PR 101, `requests` b5e99d5d and de68a3b4) - Shop dropdowns are one searchable A-Z combo, and the shop has Buy and Sell tabs (`dm.html`).** The Player, item-to-sell and add-to-stock pickers all use `sccShopComboHtml()`: click for the full A-Z list, type to narrow, arrow keys/Enter/Escape. `sccVendorRedraw()` keeps a focused combo's text and open list, because the seller's inventory loads after the list opens. The open tab is kept per shop in `SCC_SHOP_TAB`. An open list lifts `overflow: hidden` on its Live Session `.scc-npc2-card` so it is not clipped. `shop_buy` / `shop_sell` are unchanged. Tested against live data with writes blocked.
 
 **2026-12-23 - Merge rule: minor UI/UX improvements merge without waiting for the DM.** Full page redesigns, new pages and large features still need approval first. Reason: the DM does not want to run a local preview for low-risk changes. Rule text is in `CLAUDE.md` section 1; record in `canon_decisions`.
