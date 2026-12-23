@@ -11584,7 +11584,28 @@ button.qd-person:hover { border-color: var(--blue-100); }
   background-repeat: no-repeat;
   padding-right: 1.8em;
 }
-.scc-shop-combo-list { max-height: 260px; }
+.scc-shop-combo-list { max-height: 340px; }
+.scc-shop-combo[data-kind="sell"] .scc-shop-combo-list { min-width: min(340px, 85vw); }
+.scc-shop-combo-list .scc-picker-option { display: flex; align-items: center; gap: 0.6rem; }
+.scc-shop-combo-head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; justify-content: space-between; padding: 0.35rem 0.85rem;
+  background: var(--dm-surface-high); border-bottom: 1px solid var(--scc-border-mid);
+  font-family: var(--font-body); font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--dm-text-muted);
+}
+.scc-shop-opt-thumb {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--dm-radius-sm);
+  object-fit: cover; background: var(--dm-surface);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-headers); font-size: 0.85rem; color: var(--dm-text-muted);
+}
+.scc-shop-opt-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.scc-shop-opt-name { line-height: 1.25; }
+.scc-shop-opt-sub { font-size: 0.74rem; color: var(--dm-text-muted); }
+.scc-shop-opt-sub b { color: var(--dm-text); }
+.scc-shop-opt-price { flex-shrink: 0; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scc-shop-opt-price.is-none { font-weight: 400; font-size: 0.74rem; color: var(--dm-text-muted); }
 /* Live Session's location card clips its corners; let an open list hang past it. */
 .scc-npc2-card:has(.scc-shop-combo-list.open) { overflow: visible; }
 .scc-shop-combo-list .scc-picker-option.is-active { background: var(--dm-gold-dim); color: var(--dm-gold); }
@@ -30492,14 +30513,34 @@ function sccShopComboOptions(kind, collection, entityId) {
     var player = sccShopPlayer(collection, entityId);
     var rows = player ? SCC_SHOP_SELL_ROWS[player.id] : [];
     if (!rows) return null;
-    opts = rows.map(function(r) { return { id: r.id, label: sccShopSellLabel(r), sub: sccShopSellInfo(r, rows) }; });
+    opts = rows.map(function(r) {
+      var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === r.item_id; });
+      var name = sccShopSellLabel(r);
+      var have = r.quantity || 1;
+      var total = rows.reduce(function(n, x) { return n + (sccShopSellLabel(x) === name ? (x.quantity || 1) : 0); }, 0);
+      var def = sccShopSellDefault(item);
+      return { id: r.id, label: name, item: true, image: item && item.image,
+        sub: 'Has <b>' + have + '</b>' + (total > have ? ' of ' + total : ''),
+        price: def == null ? null : sccShopMoney(def * 100) };
+    });
   } else {
     var already = sccVendorStockFor(collection, entityId).map(function(s) { return s.item_id; });
     opts = (typeof ITEMS !== 'undefined' ? ITEMS : []).filter(function(i) { return already.indexOf(i.id) === -1; }).map(function(i) {
-      return { id: i.id, label: i.name || i.id, sub: sccEsc(i.category || '') + (i.cost_gp != null ? ' &middot; ' + i.cost_gp + ' gp' : '') };
+      var cat = String(i.category || '').replace(/_/g, ' ');
+      return { id: i.id, label: i.name || i.id, item: true, image: i.image,
+        sub: sccEsc(cat.charAt(0).toUpperCase() + cat.slice(1)),
+        price: i.cost_gp != null ? sccShopMoney(i.cost_gp * 100) : null };
     });
   }
   return opts.sort(function(a, b) { return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base', numeric: true }); });
+}
+// Picture, name over a short detail, price lined up on the right.
+function sccShopOptionHtml(o) {
+  return (o.image ? '<img class="scc-shop-opt-thumb" src="' + sccEsc(o.image) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
+      : '<span class="scc-shop-opt-thumb">' + sccEsc(String(o.label).charAt(0)) + '</span>')
+    + '<span class="scc-shop-opt-main"><span class="scc-shop-opt-name">' + sccEsc(o.label) + '</span>'
+      + (o.sub ? '<span class="scc-shop-opt-sub">' + o.sub + '</span>' : '') + '</span>'
+    + '<span class="scc-shop-opt-price' + (o.price == null ? ' is-none' : '') + '">' + (o.price == null ? 'No price' : o.price) + '</span>';
 }
 function sccShopComboIsOpen(combo) { return combo.querySelector('.scc-shop-combo-list').classList.contains('open'); }
 function sccShopComboRender(combo, query) {
@@ -30517,8 +30558,11 @@ function sccShopComboRender(combo, query) {
   } else {
     list.innerHTML = opts.map(function(o, i) {
       return '<div class="scc-picker-option" role="option" id="' + list.id + '-' + i + '" data-id="' + sccEsc(o.id) + '" aria-selected="' + (o.id === combo.dataset.value) + '" onclick="sccShopComboPick(this,true)">'
-        + sccEsc(o.label) + (o.sub ? '<div class="scc-picker-option-sub">' + o.sub + '</div>' : '') + '</div>';
+        + (o.item ? sccShopOptionHtml(o) : sccEsc(o.label)) + '</div>';
     }).join('');
+    if (combo.dataset.kind !== 'player') {
+      list.innerHTML = '<div class="scc-shop-combo-head" role="presentation"><span>Item</span><span>' + (combo.dataset.kind === 'sell' ? 'Sells for, each' : 'Price') + '</span></div>' + list.innerHTML;
+    }
   }
   list.classList.add('open');
   input.setAttribute('aria-expanded', 'true');
@@ -30532,7 +30576,9 @@ function sccShopComboSetActive(combo, opt) {
   if (!opt) { input.removeAttribute('aria-activedescendant'); return; }
   opt.classList.add('is-active');
   input.setAttribute('aria-activedescendant', opt.id);
-  if (opt.offsetTop < list.scrollTop) list.scrollTop = opt.offsetTop;
+  var head = list.querySelector('.scc-shop-combo-head');
+  var top = head ? head.offsetHeight : 0;
+  if (opt.offsetTop - top < list.scrollTop) list.scrollTop = opt.offsetTop - top;
   else if (opt.offsetTop + opt.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = opt.offsetTop + opt.offsetHeight - list.clientHeight;
 }
 function sccShopComboOpen(input) {
