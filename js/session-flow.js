@@ -706,6 +706,7 @@
   /* ── legend + highlight ──────────────────────────────────── */
   function renderLegend() {
     var el = document.getElementById('sf-legend');
+    if (!el) return;
     el.innerHTML = KIND_ORDER.map(function (kind) {
       return '<button class="sf-legend-btn' + (HILITE === kind ? ' is-on' : '') + '" data-kind="' + kind + '" title="' + esc(KINDS[kind].label + ': ' + KINDS[kind].def) + ' (click to highlight)">' + kindBadge(kind) + '</button>';
     }).join('');
@@ -1401,7 +1402,7 @@
     document.getElementById('sf-zoom-out').onclick = function () { var r = vp.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); };
     document.getElementById('sf-zoom-fit').onclick = fit;
     document.getElementById('sf-zoom-top').onclick = toTop;
-    document.getElementById('sf-legend').addEventListener('click', function (e) {
+    if (document.getElementById('sf-legend')) document.getElementById('sf-legend').addEventListener('click', function (e) {
       var b = e.target.closest('.sf-legend-btn'); if (!b) return;
       var k = b.getAttribute('data-kind'); HILITE = HILITE === k ? null : k;
       renderLegend(); applyHilite();
