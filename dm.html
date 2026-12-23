@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anavale DM Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/tokens.css?v=20261223e">
+<link rel="stylesheet" href="css/tokens.css?v=20261223f">
 <link rel="stylesheet" href="css/wiki.css">
 <link rel="stylesheet" href="css/calendar.css?v=20261223c">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261223a">
@@ -9061,7 +9061,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
    It sits behind the box's content: the box is its own stacking context
    (z-index:0) and the art is z-index:-1. Hover/focus lifts the box so
    tooltips inside it are not covered by the next box. */
-.scc-fg-box:has(> .scc-fg-box-art), .scc-fg-outcomes-box:has(> .scc-fg-box-art) { position: relative; z-index: 0; }
+.scc-fg-box:has(> .scc-fg-box-art) { position: relative; z-index: 0; }
 .scc-fg-box:has(> .scc-fg-box-art):hover, .scc-fg-box:has(> .scc-fg-box-art):focus-within { z-index: 1; }
 .scc-fg-box-art {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -10243,59 +10243,75 @@ button.qd-person:hover { border-color: var(--blue-100); }
   font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700;
   color: var(--green); margin-top: 0.6rem;
 }
-/* ── Player Decision header (item 1, 2026-08-27 consolidation) -- ONE
-   real component for the chip+icon+label combo everywhere a click-to-log
-   decision point appears (combat_outcomes' header, Scenario Cards' own
-   decision row, and any future decision-tracker type), replacing two
-   independently-styled one-offs that had drifted to visibly different
-   layouts/sizing (chip font-size 0.68rem vs 0.66rem, label font-family/
-   size differing, only one of the two even using this shared class).
-   Chip still reads SCC_FG_CATEGORY_STYLE.player_decision's own badge
-   icon/name via the standard .scc-fg-box-cat-badge class every other
-   category chip already uses -- not a new one-off badge shape, just a
-   consistent size override and a shared label treatment next to it. */
-.scc-fg-decision-header { display: flex; align-items: center; gap: 0.5rem; }
-/* Plain text label, no pill border or fill: it marks a decision point but is
-   not itself clickable (DM 2026-10-31). */
-.scc-fg-decision-header .scc-fg-box-cat-badge {
-  background: none; border: 0; padding: 0; color: var(--dm-text-muted);
-  font-size: 0.68rem; flex-shrink: 0; margin-bottom: 0;
+/* ── Player Decision (DM 2026-12-23: the thin grey bar got lost). One component
+   for scenario card decisions and combat outcomes: a solid gold signpost panel,
+   a large title, and a gold "They did this" button. Green once logged. Kept
+   clearly apart from the DC check card (black, colored die, faded art).
+   Built by sccFgPlayerDecisionHeaderHtml() / sccFgDecisionActionHtml(). */
+.scc-fg-decision, .scc-fg-outcomes-box {
+  --decision-accent: var(--gold);
+  background: linear-gradient(100deg, var(--gold-dim), var(--gold-subtle) 60%), var(--surface-0);
+  border: 2px solid var(--decision-accent); border-radius: 14px;
+  box-shadow: var(--fg-decision-glow); overflow: hidden;
 }
-.scc-fg-decision-header-label { font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; color: var(--dm-text); flex: 1; min-width: 0; }
+.scc-fg-decision, .scc-fg-decision-top {
+  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center; column-gap: 1rem; min-height: 5.25rem;
+}
+.scc-fg-decision { margin: 0.75rem 0 1rem; cursor: pointer; }
+.scc-fg-decision:hover { filter: brightness(1.12); }
+.scc-fg-decision--locked { cursor: default; }
+.scc-fg-decision--locked:hover { filter: none; }
+.scc-fg-decision-crest { align-self: stretch; display: flex; align-items: center; justify-content: center; background: var(--decision-accent); color: var(--gold-text-on); }
+.scc-fg-decision-crest::before {
+  content: ''; width: 2.9rem; height: 2.9rem; background: currentColor;
+  -webkit-mask: url(assets/icons/fg/player-decision.svg) center / contain no-repeat;
+  mask: url(assets/icons/fg/player-decision.svg) center / contain no-repeat;
+}
+.scc-fg-decision-main { min-width: 0; padding: 0.7rem 0; }
+.scc-fg-decision-eyebrow { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dm-text-muted); margin-bottom: 0.2rem; }
+.scc-fg-decision-title { font-family: var(--font-headers); font-size: 1.35rem; font-weight: 700; line-height: 1.25; color: var(--dm-text); overflow-wrap: anywhere; }
+.scc-fg-decision-btn { margin-right: 1rem; min-width: 8.75rem; padding: 0.65rem 1.1rem; border: 0; border-radius: 10px; font: 700 0.95rem var(--font-sans); background: var(--gold); color: var(--gold-text-on); cursor: pointer; }
+.scc-fg-decision-btn:hover { background: var(--gold-bright); }
+.scc-fg-decision--logged, .scc-fg-outcomes-box--logged { --decision-accent: var(--green); box-shadow: none; }
+.scc-fg-decision--logged { background: linear-gradient(100deg, var(--green-dim-hover), var(--green-dim) 60%), var(--surface-0); }
+.scc-fg-outcomes-box--logged { background: var(--surface-0); }
+.scc-fg-outcomes-box--logged .scc-fg-decision-top { background: var(--green-dim); }
+.scc-fg-decision--logged .scc-fg-decision-crest::before,
+.scc-fg-outcomes-box--logged .scc-fg-decision-crest::before { content: '\2713'; -webkit-mask: none; mask: none; background: none; width: auto; height: auto; font: 700 2.4rem/1 var(--font-sans); }
+@media (max-width: 600px) {
+  .scc-fg-decision, .scc-fg-decision-top { grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: 0.75rem; }
+  .scc-fg-decision-crest { grid-row: 1 / span 2; }
+  .scc-fg-decision-crest::before { width: 2.1rem; height: 2.1rem; }
+  .scc-fg-decision-main { grid-column: 2; }
+  .scc-fg-decision-title { font-size: 1.1rem; }
+  .scc-fg-decision > .scc-fg-decision-btn { grid-column: 2; justify-self: start; margin: 0 0 0.75rem; }
+}
 /* ── Branching combat outcome widget (box.category === 'combat_outcomes') ── */
-.scc-fg-outcomes-box { position: relative; border: 1px solid var(--scc-border); border-radius: var(--dm-radius-sm); overflow: hidden; margin: 0.5rem 0 0.75rem; }
-.scc-fg-outcomes-header {
-  padding: 0.55rem 2.4rem 0.55rem 0.85rem; background: var(--dm-surface-high);
-  border-bottom: 1px solid var(--scc-border);
-}
+.scc-fg-outcomes-box { margin: 0.75rem 0 1rem; }
+.scc-fg-decision-top { border-bottom: 1px solid var(--decision-accent); }
 .scc-fg-outcomes-intro { padding: 0.6rem 0.85rem 0; margin: 0 !important; font-style: italic; color: var(--dm-text-muted); font-size: 0.8rem; }
-.scc-fg-outcome-wrap { border-top: 1px solid var(--scc-border); }
+.scc-fg-outcome-wrap { border-top: 1px solid var(--gold-border); }
 .scc-fg-outcome-wrap:first-of-type { border-top: none; }
 /* The clickable "log this as what happened" strip -- deliberately just
-   the label/checkmark, NOT a wrapper around the outcome's own rich
+   the label and button, NOT a wrapper around the outcome's own rich
    content below (item 8, 2026-08-27: descriptions became real category
    boxes, which can render their own interactive elements like entity
    links; those need to stay independently clickable, not swallowed by a
    parent onclick that would also toggle the log entry on every click
    inside them). */
 .scc-fg-outcome-row {
-  display: flex; align-items: flex-start; gap: 0.6rem;
-  padding: 0.6rem 0.85rem; cursor: pointer; transition: background 0.1s;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 0.6rem; padding: 0.7rem 1rem; cursor: pointer; transition: background 0.1s;
 }
-.scc-fg-outcome-row:hover { background: rgba(255,255,255,0.02); }
-.scc-fg-outcome-wrap--logged .scc-fg-outcome-row { background: var(--green-dim); }
+.scc-fg-outcome-row:hover { background: var(--gold-subtle); }
+.scc-fg-outcome-row .scc-fg-decision-btn { margin: 0 0 0 auto; }
+.scc-fg-outcome-wrap--logged .scc-fg-outcome-row,
 .scc-fg-outcome-wrap--logged .scc-fg-outcome-row:hover { background: var(--green-dim); }
-.scc-fg-outcome-check {
-  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-top: 0.1rem;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.7rem; font-weight: 700; color: var(--green);
-  border: 1px solid var(--scc-border-mid);
-}
-.scc-fg-outcome-wrap--logged .scc-fg-outcome-check { border-color: var(--green-border); }
-.scc-fg-outcome-body { flex: 1; min-width: 0; }
-.scc-fg-outcome-label { font-family: var(--font-sans); font-size: 0.82rem; font-weight: 700; color: var(--dm-text); }
+.scc-fg-outcome-body { flex: 1 1 10rem; min-width: 0; }
+.scc-fg-outcome-label { font-family: var(--font-sans); font-size: 1.05rem; font-weight: 700; color: var(--dm-text); }
 .scc-fg-outcome-desc { font-family: var(--font-body); font-size: 0.78rem; color: var(--dm-text-muted); margin-top: 0.15rem; line-height: 1.5; }
-.scc-fg-outcome-logged-tag { font-family: var(--font-sans); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green); margin-top: 0.3rem; }
+.scc-fg-outcome-logged-tag { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green); margin-top: 0.2rem; }
 /* Real category box content (DM Only, Read Aloud, etc.), sibling of the
    clickable row above, not nested inside it -- padding matches the row's
    own horizontal padding so a box's left/right edges align with the
@@ -10470,23 +10486,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
   transition: border-color 0.1s, color 0.1s;
 }
 .scc-fg-sc-back-btn:hover { border-color: var(--scc-border-gold); color: var(--dm-gold); }
-/* Chip+icon+label sizing now comes entirely from the shared
-   .scc-fg-decision-header/-label classes above (item 1 consolidation) --
-   this rule only owns the row's own outer chrome (clickable card look,
-   logged-state background) and the "Affects: X" sub-line, which
-   .scc-fg-outcomes-header has no equivalent of. */
-.scc-fg-sc-decision-row {
-  display: flex; flex-direction: column; gap: 0.15rem; cursor: pointer;
-  padding: 0.5rem 0.65rem; border-radius: var(--dm-radius-sm);
-  background: var(--dm-surface-high); border: 1px solid var(--scc-border-mid);
-  margin-bottom: 0.75rem; transition: background 0.1s;
-}
-.scc-fg-sc-decision-row:hover { background: rgba(255,255,255,0.03); }
-.scc-fg-sc-decision-row--logged { background: var(--green-dim); border-color: var(--green-border); }
-.scc-fg-sc-decision-row-top { display: flex; align-items: center; gap: 0.6rem; }
-.scc-fg-sc-decision-row-top .scc-fg-decision-header { flex: 1; min-width: 0; }
-.scc-fg-sc-decision-row-top .scc-fg-outcome-check { flex-shrink: 0; }
-.scc-fg-sc-decision-affects { font-weight: 400; color: var(--dm-text-muted); font-size: 0.72rem; display: block; }
+.scc-fg-sc-decision-affects { font-weight: 400; color: var(--dm-text-muted); font-size: 0.78rem; display: block; margin-top: 0.2rem; }
 /* ── Sticky Question Panel module (box.category === 'question_panel',
    2026-09-18) -- for a scene with several branching "If Asked" questions
    where flat stacking makes one specific answered question hard to find
@@ -20815,21 +20815,25 @@ function sccFgCombatOutcomesDomId(beatLabel) {
   return 'scc-fg-outcomes-' + slug;
 }
 
-// ── Player Decision header (item 1, 2026-08-27) -- ONE real component
-// for the chip+icon+label combo, used identically everywhere a
-// click-to-log decision point appears: combat_outcomes' own header,
-// Scenario Cards' decision row, and any future decision-tracker type.
-// Reads SCC_FG_CATEGORY_STYLE.player_decision the same way every other
-// category chip is built (sccFgRenderBlock()'s generic box case), not a
-// new one-off badge shape -- this only replaces the two call sites that
-// had each hand-assembled that same chip markup independently and let
-// their sizing/layout drift apart.
-function sccFgPlayerDecisionHeaderHtml(label) {
-  var decisionStyle = SCC_FG_CATEGORY_STYLE.player_decision;
-  var chip = (decisionStyle && decisionStyle.badge)
-    ? '<div class="scc-fg-box-cat-badge"><span class="scc-fg-box-cat-badge-icon scc-fg-box-cat-badge-icon--player_decision">' + decisionStyle.badge.icon + '</span> ' + sccEsc(decisionStyle.badge.name) + '</div>'
-    : '';
-  return '<div class="scc-fg-decision-header">' + chip + '<span class="scc-fg-decision-header-label">' + sccEsc(label) + '</span></div>';
+// ── Player Decision (item 1, 2026-08-27; redesigned 2026-12-23) -- ONE
+// component everywhere a click-to-log decision point appears: the signpost
+// panel plus title, and the button that sits on the clickable row. The
+// click itself is handled by the row (sccFgToggleLoggedEntry), so the
+// button only has to let its click bubble.
+function sccFgPlayerDecisionHeaderHtml(label, extraHtml, logged) {
+  var style = SCC_FG_CATEGORY_STYLE.player_decision;
+  var name = (style && style.badge) ? style.badge.name : 'Player Decision';
+  return '<span class="scc-fg-decision-crest" aria-hidden="true"></span>'
+    + '<div class="scc-fg-decision-main">'
+      + '<div class="scc-fg-decision-eyebrow">' + sccEsc(name) + (logged ? ' &#183; Logged' : '') + '</div>'
+      + '<div class="scc-fg-decision-title">' + sccEsc(label) + '</div>'
+      + (extraHtml || '')
+    + '</div>';
+}
+
+function sccFgDecisionActionHtml(logged) {
+  if (SCC_VIEWING_HISTORY) return '';
+  return '<button type="button" class="scc-fg-decision-btn">' + (logged ? 'Undo' : 'They did this') + '</button>';
 }
 
 // ctx is optional -- undefined for a top-level combat_outcomes block
@@ -20885,18 +20889,21 @@ function sccFgOneCombatOutcomesHtml(b, ctx) {
         + ' data-log-title="' + sccEsc(title) + '" data-log-desc="' + sccEsc(o.description || '') + '"'
         + ' data-log-rerender="' + sccEsc(rerenderType) + '" data-log-rerender-key="' + sccEsc(rerenderKey) + '"'
         + ' data-outcome-label="' + sccEsc(o.label || '') + '">'
-        + '<span class="scc-fg-outcome-check">' + (loggedRow ? '&#10003;' : '') + '</span>'
         + '<div class="scc-fg-outcome-body">'
           + '<div class="scc-fg-outcome-label">' + sccEsc(o.label || '') + '</div>'
-          + (loggedRow ? '<div class="scc-fg-outcome-logged-tag">Logged as what happened — click to remove</div>' : '')
+          + (loggedRow ? '<div class="scc-fg-outcome-logged-tag">&#10003; This happened</div>' : '')
         + '</div>'
+        + sccFgDecisionActionHtml(!!loggedRow)
       + '</div>'
       + contentHtml
     + '</div>';
   }).join('');
-  return '<div class="scc-fg-outcomes-box" id="' + domId + '">'
-    + sccFgBoxArtHtml('player_decision')
-    + '<div class="scc-fg-outcomes-header">' + sccFgPlayerDecisionHeaderHtml(b.label || 'Combat Outcome') + '</div>'
+  var anyLogged = outcomes.some(function(o) {
+    var t = sccFgCombatOutcomeTitle(b.label || '', o.label || '');
+    return log.some(function(n) { return n.title === t; });
+  });
+  return '<div class="scc-fg-outcomes-box' + (anyLogged ? ' scc-fg-outcomes-box--logged' : '') + '" id="' + domId + '">'
+    + '<div class="scc-fg-decision-top">' + sccFgPlayerDecisionHeaderHtml(b.label || 'Combat Outcome', '', anyLogged) + '</div>'
     + (b.html ? '<p class="scc-fg-outcomes-intro">' + sccFgLinkify(b.html) + '</p>' : '')
     + '<div class="scc-fg-outcomes-list">' + rows + '</div>'
   + '</div>';
@@ -21276,15 +21283,12 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
       var q = quests.find(function(x) { return x.id === card.decision.affects_quest_id; });
       if (q) affectsHtml = '<span class="scc-fg-sc-decision-affects">Affects: ' + sccEsc(q.title || q.name || card.decision.affects_quest_id) + '</span>';
     }
-    decisionHtml = '<div class="scc-fg-sc-decision-row' + (loggedRow ? ' scc-fg-sc-decision-row--logged' : '') + '"'
+    decisionHtml = '<div class="scc-fg-decision' + (loggedRow ? ' scc-fg-decision--logged' : '') + (auditLocked ? ' scc-fg-decision--locked' : '') + '"'
         + (auditLocked ? '' : ' onclick="sccFgToggleLoggedEntry(this)" title="' + (loggedRow ? 'Click to remove this log entry' : 'Click to log this as what happened') + '"')
         + ' data-log-title="' + sccEsc(title) + '" data-log-desc="" data-decision-label="' + sccEsc(card.decision.label || card.title || '') + '"'
         + ' data-log-rerender="scenario_cards" data-log-rerender-key="' + sccEsc(domId + '|' + cardIdx) + '">'
-      + '<div class="scc-fg-sc-decision-row-top">'
-        + sccFgPlayerDecisionHeaderHtml(card.decision.label || card.title || '')
-        + '<span class="scc-fg-outcome-check">' + (loggedRow ? '&#10003;' : '') + '</span>'
-      + '</div>'
-      + affectsHtml
+      + sccFgPlayerDecisionHeaderHtml(card.decision.label || card.title || '', affectsHtml, !!loggedRow)
+      + sccFgDecisionActionHtml(!!loggedRow)
     + '</div>';
   }
   // Combat-leading cards (card.combat_encounter_id) get the same real
