@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/tokens.css?v=20261031a">
 <link rel="stylesheet" href="css/wiki.css">
 <link rel="stylesheet" href="css/calendar.css?v=20261210a">
+<link rel="stylesheet" href="css/dm-xp.css?v=20261223a">
 <style>
 /* ══════════════════════════════════════════════
    ANAVALE DM TOOLS — dm.html
@@ -4289,6 +4290,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="js/nation-extra.js"></script>
 <script src="js/dm-calendar.js?v=20261210a"></script>
 <script src="js/dm-party-location.js?v=20261210a"></script>
+<script src="js/dm-xp.js?v=20261223a"></script>
 <script>
 // ── SUPABASE LIVE SYNC — DM Tools ────────────────────────────────
 // Fetches live world data from Supabase after static files load.
@@ -16960,6 +16962,7 @@ function qdProgressHtml(q, st, fg) {
     + '</div><div class="qd-beat-actions">'
       + '<button class="qd-btn" onclick="qdSetBeat(\'' + escQ(q.id) + '\',' + cb.order + ',\'' + (cb.st === 'in_progress' ? 'not_started' : 'in_progress') + '\')">' + (cb.st === 'in_progress' ? 'Not started' : 'Mark in progress') + '</button>'
       + '<button class="qd-btn qd-btn--primary" onclick="qdSetBeat(\'' + escQ(q.id) + '\',' + cb.order + ',\'' + (cb.st === 'completed' ? 'not_started' : 'completed') + '\')">' + (cb.st === 'completed' ? 'Mark not done' : 'Mark done') + '</button>'
+      + dmxpBeatBtnHtml(q.id, cb)
     + '</div></div>';
   return html + '</div>';
 }
@@ -17386,9 +17389,11 @@ function renderPlayers() {
     body.innerHTML = '<div style="text-align:center;color:var(--dm-text-muted);padding:2rem;font-style:italic;">No characters submitted yet.</div>';
     return;
   }
-  body.innerHTML = '<div class="scc-pd-list">'
+  body.innerHTML = '<div class="dmxp-card" id="dmxp-card"><p class="dmxp-note">Loading party XP&#8230;</p></div>'
+    + '<div class="scc-pd-list">'
     + PLAYERS_DATA.map(sccPlayerAccordionShellHtml).join('')
   + '</div>';
+  dmxpRefresh();
   Object.keys(PD_OPEN_CHARS).forEach(function(charId) {
     if (!sccPlayerCharById(charId)) { delete PD_OPEN_CHARS[charId]; return; }
     sccPlayerSetAccordionUi(charId, true);
@@ -30706,6 +30711,7 @@ function sccEndCombat() {
   // ── Collect all loot from defeated enemies ──
   var totalGP = 0, totalSP = 0, totalCP = 0;
   var allItems = [];
+  var xpBlock = dmxpStageCombat(SCC_INITIATIVE); // XP is offered in the summary, never given automatically
   SCC_INITIATIVE.forEach(function(c) {
     if (c.isPC || !c.loot) return;
     totalGP += c.loot.gp || 0;
@@ -30779,6 +30785,7 @@ function sccEndCombat() {
       + coinSummary
       + (allItems.length ? '<div style="font-family:var(--font-sans);font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--dm-text-muted);margin-bottom:0.5rem;">Items to Award</div>' : '')
       + itemRows
+      + xpBlock
       + '<div style="margin-top:1rem;text-align:right;border-top:1px solid var(--scc-border);padding-top:0.75rem;">'
         + '<button class="scc-btn-secondary" onclick="sccCloseCombatSummary()">Close &#10005;</button>'
       + '</div>';

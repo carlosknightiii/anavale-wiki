@@ -71,9 +71,10 @@
     return '<span class="r5-medal r4-tipwrap" style="background: '+g.color+'">'+ic+'<span class="r4-tip r4-left"><b style="color: '+g.color2+'">'+esc(g.name)+'</b>, your Gigglegloom.<br>'+esc(g.element)+'<br>'+esc(g.desc)+'</span></span>';
   }
   function xpBlock(M){
-    var x=M.xp;if(!x)return '';
+    var x=M.xp,up=M.levelReady?'<a href="#level" class="r6-lvl">'+svg(C.I.up,12,3)+'Level up ready</a>':'';
+    if(!x)return up?'<div class="r6-xp">'+up+'</div>':'';
     return '<div class="r6-xp r4-tipwrap"><span class="r6-xpl">XP</span><div class="r6-xpbar"><div class="r4-xpfill" style="width: '+x.pct+'%; height: 100%"></div></div><span class="r6-xpn">'+x.text+'</span>'
-     +(x.ready?'<a href="#level" class="r6-lvl">'+svg(C.I.up,12,3)+'Level up ready</a>':'')+'<span class="r4-tip r4-left">'+esc(x.tip)+'</span></div>';
+     +up+'<span class="r4-tip r4-left">'+esc(x.tip)+'</span></div>';
   }
   function coin(M){
     var c=M.coins;

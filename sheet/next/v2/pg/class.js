@@ -13,7 +13,7 @@
   window.R6page.class=function(raw,M,D){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,cn=cap(ch.class_id),art=R6ROOT+'assets/images/classes/class-'+esc(ch.class_id)+'.webp';
     var fs=(Array.isArray(cls.features)?cls.features:[]).map(parseFeat);
-    var ready=M.xp?M.xp.ready:false;
+    var ready=M.levelReady&&lv<20;
     var pb=M.pb,saves=String(cls.saving_throws||'');
     var skills=(Array.isArray(ch.skills)?ch.skills:[]).join(', ')||'None picked';
     var ab=cls.spellcasting_ability,sc=ch.ability_scores||{},amod=ab?Math.floor(((parseInt(sc[ab])||10)-10)/2):0;
