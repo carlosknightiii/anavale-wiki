@@ -6053,7 +6053,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
   outline: none;
   border-color: var(--dm-gold);
 }
-.scc-picker-dropdown {
+.scc-picker-dropdown,
+.scc-shop-combo-list {
   position: absolute;
   top: calc(100% + 2px);
   left: 0; right: 0;
@@ -6066,7 +6067,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
   display: none;
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
 }
-.scc-picker-dropdown.open { display: block; }
+.scc-picker-dropdown.open,
+.scc-shop-combo-list.open { display: block; }
 .scc-picker-option {
   padding: 0.5rem 0.85rem;
   font-family: var(--font-sans);
@@ -11512,7 +11514,36 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-shop-buyer-label {
   font-family: var(--font-body); font-size: 0.75rem; color: var(--text-muted);
 }
-.scc-shop-buyer-row select { max-width: 220px; }
+.scc-shop-buyer-row .scc-shop-combo { flex: 0 1 220px; }
+/* Buy / Sell tabs (requests de68a3b4): same look as the Players page tabs. */
+.scc-shop-tabs { display: flex; gap: 0.35rem; border-bottom: 1px solid var(--border-mid); margin: 0.2rem 0 0.4rem; }
+.scc-shop-tab {
+  flex: 1 1 0; padding: 0.5rem 0.75rem; cursor: pointer;
+  background: var(--dm-surface); border: 1px solid var(--scc-border-mid); border-bottom: none;
+  border-radius: var(--dm-radius-sm) var(--dm-radius-sm) 0 0;
+  color: var(--dm-text-muted); font-family: var(--font-body); font-size: 0.88rem; font-weight: 700;
+  transition: var(--dm-transition);
+}
+.scc-shop-tab:hover { color: var(--dm-text); }
+.scc-shop-tab.active { background: var(--blue-400); border-color: var(--blue-400); color: var(--dm-text); }
+.scc-shop-tab:focus-visible { outline: 2px solid var(--dm-gold); outline-offset: 2px; }
+/* Shop search + dropdown combo (2026-12-23): Player, Sell and Add to stock.
+   The chevron matches the ANV-42 select arrow so it still reads as a dropdown. */
+.scc-shop-combo { position: relative; min-width: 0; }
+.scc-shop-combo .scc-shop-combo-input {
+  width: 100%; box-sizing: border-box; text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--dm-text-muted) 50%),
+    linear-gradient(135deg, var(--dm-text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 0.95em) 50%, calc(100% - 0.65em) 50%;
+  background-size: 0.3em 0.3em, 0.3em 0.3em;
+  background-repeat: no-repeat;
+  padding-right: 1.8em;
+}
+.scc-shop-combo-list { max-height: 260px; }
+.scc-shop-combo-list .scc-picker-option.is-active { background: var(--dm-gold-dim); color: var(--dm-gold); }
+.scc-shop-combo-list .scc-picker-option[aria-selected="true"] { font-weight: 700; }
+.scc-shop-combo-empty { padding: 0.5rem 0.85rem; font-family: var(--font-body); font-size: 0.8rem; color: var(--dm-text-muted); }
 .scc-shop-empty {
   font-family: var(--font-body); font-size: 0.82rem; color: var(--text-muted);
   font-style: italic; padding: 0.5rem 0;
@@ -11624,10 +11655,10 @@ button.qd-person:hover { border-color: var(--blue-100); }
 /* Sell-to-shop row (2026-12-20): a player sells one of their own unequipped
    inventory rows to this vendor for coin. */
 .scc-shop-sell {
-  margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--border-mid);
+  padding-top: 0.4rem;
 }
 .scc-shop-sell-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.scc-shop-sell-row select { flex: 1 1 180px; min-width: 0; }
+.scc-shop-sell-row .scc-shop-combo { flex: 1 1 180px; }
 .scc-shop-sell-price {
   width: 72px; padding: 0.25rem 0.4rem;
   background: var(--dm-surface); border: 1px solid var(--scc-border-mid);
@@ -30081,6 +30112,7 @@ var SCC_SHOP_ADD_OPEN = {};
 //    Buy and Sell are now one Supabase call each (shop_buy / shop_sell) that
 //    reads live gold and changes everything together or nothing at all.
 var SCC_SHOP_PLAYER = {};     // shop key -> chosen player id
+var SCC_SHOP_TAB = {};        // shop key -> 'sell' (anything else shows Buy)
 var SCC_SHOP_PENDING = {};    // shop key -> { stockId, playerId, qty, unitCp, goldCp, busy }
 var SCC_SHOP_SELL = {};       // shop key -> { invId, qty, price }
 var SCC_SHOP_SELL_ROWS = {};  // player id -> that player's unequipped inventory rows
@@ -30167,13 +30199,8 @@ function sccVendorShopSectionHtml(collection, entityId) {
   var player = sccShopPlayer(collection, entityId);
   var pending = SCC_SHOP_PENDING[key];
   if (pending && (!player || pending.playerId !== player.id)) { delete SCC_SHOP_PENDING[key]; pending = null; }
-  var dropId = 'scc-shop-search-drop-' + collection + '-' + entityId;
   var addRowId = 'scc-shop-add-row-' + collection + '-' + entityId;
   var addOpen = !!SCC_SHOP_ADD_OPEN[key];
-  var playerOptions = '<option value="">Choose a player&#8230;</option>' + players.map(function(p) {
-    return '<option value="' + sccEsc(p.id) + '"' + (player && player.id === p.id ? ' selected' : '') + '>' + sccEsc(p.name) + '</option>';
-  }).join('');
-
   var rowsHtml = stock.map(function(s) {
     var item = itemsAll.find(function(x) { return x.id === s.item_id; });
     var name = item ? item.name : s.item_id;
@@ -30213,20 +30240,36 @@ function sccVendorShopSectionHtml(collection, entityId) {
     + (isPending ? sccVendorConfirmHtml(collection, entityId, s, item, player, pending) : '');
   }).join('');
 
+  var tab = players.length && SCC_SHOP_TAB[key] === 'sell' ? 'sell' : 'buy';
+  var buyHtml = (rowsHtml || '<div class="scc-shop-empty">Nothing in stock yet. Add an item below.</div>')
+    + '<button type="button" class="scc-shop-add-toggle" onclick="sccVendorToggleAddRow(\'' + c + '\',\'' + e + '\')">' + (addOpen ? '&#8722; Hide' : '+ Add item to stock') + '</button>'
+    + '<div class="scc-shop-add-row" id="' + addRowId + '" style="display:' + (addOpen ? 'block' : 'none') + ';">'
+      + sccShopComboHtml('stock', collection, entityId, { placeholder: 'Search or choose an item to add&#8230;', aria: 'Item to add to stock', cls: 'scc-picker-search' })
+    + '</div>';
+
   return '<div class="scc-ql-section scc-shop-section" data-shop-key="' + sccEsc(key) + '">'
     + '<div class="scc-ql-section-label">Shop</div>'
     + (players.length
-      ? '<div class="scc-shop-buyer-row"><span class="scc-shop-buyer-label">Player</span><select class="scc-input' + (player ? '' : ' scc-shop-player-unset') + '" aria-label="Who is buying or selling" onchange="sccVendorPickPlayer(this.value,\'' + c + '\',\'' + e + '\')">' + playerOptions + '</select></div>'
+      ? '<div class="scc-shop-buyer-row"><span class="scc-shop-buyer-label">Player</span>' + sccShopComboHtml('player', collection, entityId, { value: player ? player.id : '', label: player ? player.name : '', placeholder: 'Choose a player&#8230;', aria: 'Who is buying or selling', cls: 'scc-input' + (player ? '' : ' scc-shop-player-unset') }) + '</div>'
         + (player ? '' : '<div class="scc-shop-player-hint">Pick who is buying or selling first.</div>')
       : '')
-    + (rowsHtml || '<div class="scc-shop-empty">Nothing in stock yet. Add an item below.</div>')
-    + '<button type="button" class="scc-shop-add-toggle" onclick="sccVendorToggleAddRow(\'' + c + '\',\'' + e + '\')">' + (addOpen ? '&#8722; Hide' : '+ Add item to stock') + '</button>'
-    + '<div class="scc-picker-search-wrap scc-shop-add-row" id="' + addRowId + '" style="display:' + (addOpen ? 'block' : 'none') + ';">'
-      + '<input type="text" class="scc-picker-search" placeholder="Search items to add to stock&#8230;" oninput="sccVendorSearchStock(\'' + c + '\',\'' + e + '\',this.value)" autocomplete="off">'
-      + '<div class="scc-picker-dropdown" id="' + dropId + '"></div>'
-    + '</div>'
-    + (players.length ? sccVendorSellHtml(collection, entityId, player) : '')
+    + (players.length ? sccShopTabsHtml(collection, entityId, tab) : '')
+    + (tab === 'sell' ? sccVendorSellHtml(collection, entityId, player) : buyHtml)
   + '</div>';
+}
+
+// Buy (the shop's stock) and Sell (the chosen player's pack). The open tab is
+// remembered per shop, and switching never drops a half-finished buy or sell.
+function sccShopTabsHtml(collection, entityId, tab) {
+  return '<div class="scc-shop-tabs" role="tablist" aria-label="Buy or sell">' + [['buy', 'Buy'], ['sell', 'Sell']].map(function(t) {
+    var on = t[0] === tab;
+    return '<button type="button" class="scc-shop-tab' + (on ? ' active' : '') + '" role="tab" data-tab="' + t[0] + '" aria-selected="' + on + '" onclick="sccShopSetTab(\'' + escQ(collection) + '\',\'' + escQ(entityId) + '\',\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>';
+}
+function sccShopSetTab(collection, entityId, tab) {
+  SCC_SHOP_TAB[sccShopKey(collection, entityId)] = tab;
+  sccVendorRedraw(collection, entityId);
+  if (tab === 'sell') sccVendorSellLoad(collection, entityId);
 }
 
 // gp/sp/cp inputs, same gold/silver/copper badges as the Players tab currency.
@@ -30258,8 +30301,162 @@ function sccVendorRedraw(collection, entityId) {
   document.querySelectorAll('.scc-shop-section').forEach(function(sec) {
     if (sec.getAttribute('data-shop-key') !== key) return;
     if (html === null) html = sccVendorShopSectionHtml(collection, entityId);
+    // A combo the DM is typing in keeps its focus, text and open list.
+    var act = document.activeElement;
+    var combo = act && act.classList.contains('scc-shop-combo-input') && sec.contains(act) ? act.closest('.scc-shop-combo') : null;
+    var keep = combo ? { kind: combo.dataset.kind, open: sccShopComboIsOpen(combo), text: act.value, query: combo.dataset.query || '', from: act.selectionStart, to: act.selectionEnd } : null;
+    var parent = sec.parentNode, next = sec.nextSibling;
     sec.outerHTML = html;
+    if (!keep) return;
+    var fresh = next ? next.previousSibling : parent.lastChild;
+    var input = fresh && fresh.querySelector('.scc-shop-combo[data-kind="' + keep.kind + '"] .scc-shop-combo-input');
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    if (!keep.open) return;
+    input.value = keep.text;
+    input.setSelectionRange(keep.from, keep.to);
+    sccShopComboRender(input.closest('.scc-shop-combo'), keep.query);
   });
+}
+
+// ── Shop search + dropdown combo ──
+// One control for every shop dropdown (requests b5e99d5d): click it (or press
+// the down arrow) for the whole list, type to narrow it. Always A-Z.
+// kind: 'player' | 'sell' | 'stock'. Everything is read relative to the
+// element, since the drawer and Live Session can show the same shop at once.
+var SCC_SHOP_COMBO_SEQ = 0;
+function sccShopComboHtml(kind, collection, entityId, o) {
+  var listId = 'scc-shop-combo-list-' + (++SCC_SHOP_COMBO_SEQ);
+  return '<div class="scc-shop-combo" data-kind="' + kind + '" data-collection="' + sccEsc(collection) + '" data-entity="' + sccEsc(entityId) + '" data-value="' + sccEsc(o.value || '') + '" data-label="' + sccEsc(o.label || '') + '">'
+    + '<input type="text" class="scc-shop-combo-input ' + o.cls + '" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="' + listId + '" aria-label="' + o.aria + '" autocomplete="off" spellcheck="false"'
+      + ' placeholder="' + o.placeholder + '" value="' + sccEsc(o.label || '') + '"' + (o.disabled ? ' disabled' : '')
+      + ' onclick="sccShopComboOpen(this)" oninput="sccShopComboType(this)" onkeydown="sccShopComboKey(this,event)" onblur="sccShopComboBlur(this)">'
+    + '<div class="scc-shop-combo-list" id="' + listId + '" role="listbox" onmousedown="event.preventDefault()"></div>'
+  + '</div>';
+}
+function sccShopSellLabel(r) {
+  var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === r.item_id; });
+  return (r.custom_name || (item ? item.name : r.item_id) || 'Item') + (r.quantity > 1 ? ' (x' + r.quantity + ')' : '');
+}
+// The list for one combo, A-Z, or null while it is still loading.
+function sccShopComboOptions(kind, collection, entityId) {
+  var opts;
+  if (kind === 'player') {
+    opts = (typeof SCC_PLAYERS !== 'undefined' ? SCC_PLAYERS : []).map(function(p) { return { id: p.id, label: p.name }; });
+  } else if (kind === 'sell') {
+    var player = sccShopPlayer(collection, entityId);
+    var rows = player ? SCC_SHOP_SELL_ROWS[player.id] : [];
+    if (!rows) return null;
+    opts = rows.map(function(r) { return { id: r.id, label: sccShopSellLabel(r) }; });
+  } else {
+    var already = sccVendorStockFor(collection, entityId).map(function(s) { return s.item_id; });
+    opts = (typeof ITEMS !== 'undefined' ? ITEMS : []).filter(function(i) { return already.indexOf(i.id) === -1; }).map(function(i) {
+      return { id: i.id, label: i.name || i.id, sub: sccEsc(i.category || '') + (i.cost_gp != null ? ' &middot; ' + i.cost_gp + ' gp' : '') };
+    });
+  }
+  return opts.sort(function(a, b) { return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base', numeric: true }); });
+}
+function sccShopComboIsOpen(combo) { return combo.querySelector('.scc-shop-combo-list').classList.contains('open'); }
+function sccShopComboRender(combo, query) {
+  var list = combo.querySelector('.scc-shop-combo-list');
+  var input = combo.querySelector('.scc-shop-combo-input');
+  var all = sccShopComboOptions(combo.dataset.kind, combo.dataset.collection, combo.dataset.entity);
+  var words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  combo.dataset.query = query || '';
+  var opts = (all || []).filter(function(o) {
+    var l = String(o.label).toLowerCase();
+    return words.every(function(w) { return l.indexOf(w) !== -1; });
+  });
+  if (!opts.length) {
+    list.innerHTML = '<div class="scc-shop-combo-empty">' + (!all ? 'Loading&#8230;' : words.length ? 'No matches.' : combo.dataset.kind === 'sell' ? 'Nothing unequipped to sell.' : 'Nothing to choose.') + '</div>';
+  } else {
+    list.innerHTML = opts.map(function(o, i) {
+      return '<div class="scc-picker-option" role="option" id="' + list.id + '-' + i + '" data-id="' + sccEsc(o.id) + '" aria-selected="' + (o.id === combo.dataset.value) + '" onclick="sccShopComboPick(this,true)">'
+        + sccEsc(o.label) + (o.sub ? '<div class="scc-picker-option-sub">' + o.sub + '</div>' : '') + '</div>';
+    }).join('');
+  }
+  list.classList.add('open');
+  input.setAttribute('aria-expanded', 'true');
+  sccShopComboSetActive(combo, words.length ? list.querySelector('.scc-picker-option') : list.querySelector('[aria-selected="true"]'));
+}
+function sccShopComboSetActive(combo, opt) {
+  var list = combo.querySelector('.scc-shop-combo-list');
+  var input = combo.querySelector('.scc-shop-combo-input');
+  var old = list.querySelector('.is-active');
+  if (old) old.classList.remove('is-active');
+  if (!opt) { input.removeAttribute('aria-activedescendant'); return; }
+  opt.classList.add('is-active');
+  input.setAttribute('aria-activedescendant', opt.id);
+  if (opt.offsetTop < list.scrollTop) list.scrollTop = opt.offsetTop;
+  else if (opt.offsetTop + opt.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = opt.offsetTop + opt.offsetHeight - list.clientHeight;
+}
+function sccShopComboOpen(input) {
+  var combo = input.closest('.scc-shop-combo');
+  if (!combo || input.disabled || sccShopComboIsOpen(combo)) return;
+  if (combo.dataset.kind === 'sell') sccVendorSellLoad(combo.dataset.collection, combo.dataset.entity);
+  input.select(); // typing replaces the current choice
+  sccShopComboRender(combo, '');
+  combo.querySelector('.scc-shop-combo-list').scrollIntoView({ block: 'nearest' });
+}
+function sccShopComboType(input) {
+  var combo = input.closest('.scc-shop-combo');
+  if (combo.dataset.kind === 'sell') sccVendorSellLoad(combo.dataset.collection, combo.dataset.entity);
+  sccShopComboRender(combo, input.value);
+}
+function sccShopComboClose(combo) {
+  var list = combo.querySelector('.scc-shop-combo-list');
+  var input = combo.querySelector('.scc-shop-combo-input');
+  list.classList.remove('open');
+  list.innerHTML = '';
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  input.value = combo.dataset.label || '';
+}
+// Leaving without picking puts the current choice back; leaving it emptied
+// clears the choice, like the old "Choose..." option did.
+function sccShopComboBlur(input) {
+  var combo = input.closest('.scc-shop-combo');
+  if (!combo || !combo.isConnected || !sccShopComboIsOpen(combo)) return;
+  var cleared = !input.value.trim() && !!combo.dataset.value;
+  sccShopComboClose(combo);
+  if (cleared) sccShopComboChoose(combo, '', '');
+}
+function sccShopComboKey(input, ev) {
+  var combo = input.closest('.scc-shop-combo');
+  var open = sccShopComboIsOpen(combo);
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    if (!open) { sccShopComboOpen(input); return; }
+    var opts = Array.from(combo.querySelectorAll('.scc-picker-option'));
+    if (!opts.length) return;
+    var i = opts.findIndex(function(o) { return o.classList.contains('is-active'); });
+    i = ev.key === 'ArrowDown' ? (i + 1) % opts.length : (i <= 0 ? opts.length - 1 : i - 1);
+    sccShopComboSetActive(combo, opts[i]);
+  } else if (ev.key === 'Enter' && open) {
+    ev.preventDefault();
+    var act = combo.querySelector('.scc-picker-option.is-active');
+    if (act) sccShopComboPick(act, false);
+  } else if (ev.key === 'Escape' && open) {
+    ev.preventDefault(); ev.stopPropagation();
+    sccShopComboClose(combo);
+  }
+}
+function sccShopComboPick(opt, byPointer) {
+  var combo = opt.closest('.scc-shop-combo');
+  var id = opt.dataset.id;
+  var picked = (sccShopComboOptions(combo.dataset.kind, combo.dataset.collection, combo.dataset.entity) || []).find(function(o) { return String(o.id) === id; });
+  sccShopComboClose(combo);
+  if (byPointer) combo.querySelector('.scc-shop-combo-input').blur(); // also hides a phone keyboard
+  if (picked) sccShopComboChoose(combo, picked.id, picked.label);
+}
+function sccShopComboChoose(combo, id, label) {
+  var c = combo.dataset.collection, e = combo.dataset.entity;
+  if (combo.dataset.kind === 'stock') { sccVendorAddStock(c, e, id); return; }
+  combo.dataset.value = id;
+  combo.dataset.label = label;
+  combo.querySelector('.scc-shop-combo-input').value = label;
+  if (combo.dataset.kind === 'player') sccVendorPickPlayer(id, c, e);
+  else sccVendorSellPick(combo, c, e);
 }
 
 function sccVendorPickPlayer(playerId, collection, entityId) {
@@ -30279,8 +30476,8 @@ function sccVendorBuyStart(btn, stockId, collection, entityId) {
   if (!player) {
     showDMToast('Pick who is buying first', 'error');
     var sec = btn.closest('.scc-shop-section');
-    var sel = sec && sec.querySelector('.scc-shop-buyer-row select');
-    if (sel) sel.focus();
+    var input = sec && sec.querySelector('.scc-shop-buyer-row .scc-shop-combo-input');
+    if (input) { input.focus(); sccShopComboOpen(input); }
     return;
   }
   var stock = (typeof VENDOR_STOCK !== 'undefined' ? VENDOR_STOCK : []).find(function(s) { return s.id === stockId; });
@@ -30422,7 +30619,7 @@ function sccVendorBuyConfirm(btn, collection, entityId) {
 
 // ── Sell to this shop ──
 // The selling player is the shop's Player select. Their unequipped inventory
-// rows load into the item select the first time it is opened, each priced by
+// rows load into the item combo the first time it is opened, each priced by
 // default at half its catalog cost per unit; the DM can type any other price.
 // Equipped rows are left out so the sheet's equipped map never points at a
 // row that no longer exists.
@@ -30430,17 +30627,10 @@ function sccVendorSellHtml(collection, entityId, player) {
   var c = escQ(collection), e = escQ(entityId);
   var st = SCC_SHOP_SELL[sccShopKey(collection, entityId)] || {};
   var rows = player ? SCC_SHOP_SELL_ROWS[player.id] : null;
-  var itemsAll = typeof ITEMS !== 'undefined' ? ITEMS : [];
-  var opts = '<option value="">' + (!player ? 'Pick a player above first' : (rows && !rows.length ? 'Nothing unequipped to sell' : 'Choose an item to sell&#8230;')) + '</option>';
-  (rows || []).forEach(function(r) {
-    var item = itemsAll.find(function(x) { return x.id === r.item_id; });
-    var name = r.custom_name || (item ? item.name : r.item_id) || 'Item';
-    opts += '<option value="' + sccEsc(r.id) + '"' + (st.invId === r.id ? ' selected' : '') + '>' + sccEsc(name) + (r.quantity > 1 ? ' (x' + r.quantity + ')' : '') + '</option>';
-  });
+  var chosen = (rows || []).find(function(r) { return r.id === st.invId; });
   return '<div class="scc-shop-sell">'
-    + '<div class="scc-ql-section-label">Sell to this shop' + (player ? ' as ' + sccEsc(player.name) : '') + '</div>'
     + '<div class="scc-shop-sell-row">'
-      + '<select class="scc-input scc-shop-sell-item"' + (player ? '' : ' disabled') + ' onfocus="sccVendorSellLoad(\'' + c + '\',\'' + e + '\')" onmousedown="sccVendorSellLoad(\'' + c + '\',\'' + e + '\')" onchange="sccVendorSellPick(this,\'' + c + '\',\'' + e + '\')">' + opts + '</select>'
+      + sccShopComboHtml('sell', collection, entityId, { value: chosen ? chosen.id : '', label: chosen ? sccShopSellLabel(chosen) : '', placeholder: !player ? 'Pick a player above first' : (rows && !rows.length ? 'Nothing unequipped to sell' : 'Choose an item to sell&#8230;'), aria: 'Item to sell', cls: 'scc-input', disabled: !player })
       + '<input type="number" min="1" value="' + (st.qty || 1) + '" class="scc-shop-qty-input scc-shop-sell-qty" aria-label="Quantity" oninput="sccVendorSellEdit(this,\'' + c + '\',\'' + e + '\')">'
       + '<input type="number" min="0" step="0.01" class="scc-shop-sell-price" value="' + (st.price != null ? st.price : '') + '" placeholder="gp each" aria-label="Price per item in gp" oninput="sccVendorSellEdit(this,\'' + c + '\',\'' + e + '\')">'
       + '<button class="scc-gold-btn-sm"' + (player ? '' : ' disabled') + ' onclick="sccVendorSell(this,\'' + c + '\',\'' + e + '\')">Sell</button>'
@@ -30457,14 +30647,14 @@ function sccVendorSellLoad(collection, entityId) {
     sccVendorRedraw(collection, entityId);
   }).catch(function() { delete SCC_SHOP_SELL_ROWS[player.id]; showDMToast('Could not load ' + player.name + '\'s inventory', 'error'); });
 }
-function sccVendorSellPick(sel, collection, entityId) {
+function sccVendorSellPick(combo, collection, entityId) {
   var key = sccShopKey(collection, entityId);
   var player = sccShopPlayer(collection, entityId);
-  var row = player ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === sel.value; }) : null;
+  var row = player ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === combo.dataset.value; }) : null;
   var item = row ? (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === row.item_id; }) : null;
   var price = (item && item.cost_gp != null) ? (Math.floor(Math.round(item.cost_gp * 100) / 2) / 100) : null;
   SCC_SHOP_SELL[key] = { invId: row ? row.id : null, qty: 1, price: price };
-  var wrap = sel.closest('.scc-shop-sell-row');
+  var wrap = combo.closest('.scc-shop-sell-row');
   if (wrap) {
     wrap.querySelector('.scc-shop-sell-price').value = price != null ? price : '';
     wrap.querySelector('.scc-shop-sell-qty').value = 1;
@@ -30485,8 +30675,8 @@ function sccVendorSell(btn, collection, entityId) {
   var player = sccShopPlayer(collection, entityId);
   if (!player) { showDMToast('Pick who is selling first', 'error'); return; }
   var wrap = btn.closest('.scc-shop-sell-row');
-  var sel = wrap && wrap.querySelector('.scc-shop-sell-item');
-  var row = sel ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === sel.value; }) : null;
+  var combo = wrap && wrap.querySelector('.scc-shop-combo');
+  var row = combo ? (SCC_SHOP_SELL_ROWS[player.id] || []).find(function(r) { return r.id === combo.dataset.value; }) : null;
   if (!row) { showDMToast('Choose an item to sell first', 'error'); return; }
   var qty = Math.max(1, parseInt(wrap.querySelector('.scc-shop-sell-qty').value) || 1);
   var have = row.quantity || 1;
@@ -30530,34 +30720,9 @@ function sccVendorToggleAddRow(collection, entityId) {
   wrap.style.display = open ? 'block' : 'none';
   if (btn && btn.classList.contains('scc-shop-add-toggle')) btn.innerHTML = open ? '&#8722; Hide' : '+ Add item to stock';
   if (open) {
-    var input = wrap.querySelector('.scc-picker-search');
-    if (input) input.focus();
+    var input = wrap.querySelector('.scc-shop-combo-input');
+    if (input) { input.focus(); sccShopComboOpen(input); }
   }
-}
-
-function sccVendorSearchStock(collection, entityId, query) {
-  var dropId = 'scc-shop-search-drop-' + collection + '-' + entityId;
-  var drop = document.getElementById(dropId);
-  if (!drop) return;
-  query = (query || '').toLowerCase().trim();
-  if (!query) { drop.classList.remove('open'); drop.innerHTML = ''; return; }
-  var items = typeof ITEMS !== 'undefined' ? ITEMS : [];
-  var already = sccVendorStockFor(collection, entityId).map(function(s) { return s.item_id; });
-  var results = items.filter(function(i) {
-    return i.name.toLowerCase().indexOf(query) >= 0 && already.indexOf(i.id) === -1;
-  }).slice(0, 10);
-  if (!results.length) {
-    drop.innerHTML = '<div class="scc-picker-option-sub" style="padding:0.5rem 0.85rem;">No matches.</div>';
-    drop.classList.add('open');
-    return;
-  }
-  drop.innerHTML = results.map(function(item) {
-    return '<div class="scc-picker-option" onclick="sccVendorAddStock(\'' + escQ(collection) + '\',\'' + escQ(entityId) + '\',\'' + escQ(item.id) + '\')">'
-      + sccEsc(item.name)
-      + '<div class="scc-picker-option-sub">' + sccEsc(item.category || '') + (item.cost_gp != null ? ' &middot; ' + item.cost_gp + ' gp' : '') + '</div>'
-    + '</div>';
-  }).join('');
-  drop.classList.add('open');
 }
 
 // Same "refresh whichever surface is actually showing this entity" pattern
