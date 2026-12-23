@@ -9327,12 +9327,12 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-box--skipped { opacity: 0.4; filter: grayscale(1); outline: 1px dashed var(--scc-border-mid); outline-offset: -1px; }
 .scc-fg-check-status { align-self: center; margin-left: auto; flex-shrink: 0; }
 .scc-fg-check-for + .scc-fg-check-status { margin-left: 0; }
-.scc-fg-check--ab-str { --fg-check-art: url('assets/images/character-sheet/ability-scores/ability-str.png'); }
-.scc-fg-check--ab-dex { --fg-check-art: url('assets/images/character-sheet/ability-scores/ability-dex.png'); }
-.scc-fg-check--ab-con { --fg-check-art: url('assets/images/character-sheet/ability-scores/ability-con.png'); }
-.scc-fg-check--ab-int { --fg-check-art: url('assets/images/character-sheet/ability-scores/ability-int.png'); }
-.scc-fg-check--ab-wis { --fg-check-art: url('assets/images/character-sheet/ability-scores/ability-wis.png'); }
-.scc-fg-check--ab-cha { --fg-check-art: url('assets/images/character-sheet/ability-scores/ability-cha.png'); }
+.scc-fg-check--ab-str { --fg-check-art: url('assets/images/field-guide/check-art-str.webp'); }
+.scc-fg-check--ab-dex { --fg-check-art: url('assets/images/field-guide/check-art-dex.webp'); }
+.scc-fg-check--ab-con { --fg-check-art: url('assets/images/field-guide/check-art-con.webp'); }
+.scc-fg-check--ab-int { --fg-check-art: url('assets/images/field-guide/check-art-int.webp'); }
+.scc-fg-check--ab-wis { --fg-check-art: url('assets/images/field-guide/check-art-wis.webp'); }
+.scc-fg-check--ab-cha { --fg-check-art: url('assets/images/field-guide/check-art-cha.webp'); }
 .scc-fg-check.scc-fg-check--passed { border-color: var(--green); }
 .scc-fg-check.scc-fg-check--failed { border-color: var(--red); }
 .scc-fg-check--skipped { opacity: 0.5; filter: grayscale(1); }
@@ -9541,7 +9541,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
      by the card's right edge. --fg-check-art is set per ability below. */
   background:
     linear-gradient(var(--fg-art-veil), var(--fg-art-veil)),
-    var(--fg-check-art, none) right -4rem center / 17rem 17rem no-repeat,
+    var(--fg-check-art, none) right -3rem center / max(50%, 17rem) auto no-repeat,
     var(--surface-0);
   border: 1.5px solid var(--border-strong);
   border-radius: 14px;
@@ -9563,17 +9563,18 @@ button.qd-person:hover { border-color: var(--blue-100); }
   margin-bottom: 0.35rem;
 }
 .scc-fg-check-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.5rem; }
-/* DC badge: a d20-shaped hexagon with the number to beat, large and centred,
-   so a check is spotted at a glance while scrolling. */
-.scc-fg-check-dc {
-  flex: none; width: 4.1rem; height: 4.6rem;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: var(--gold); color: var(--gold-text-on);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  font-family: var(--font-sans); font-weight: 700; line-height: 1;
-}
-.scc-fg-check-dc small { font-size: 0.68rem; letter-spacing: 0.12em; margin-bottom: 0.15rem; }
-.scc-fg-check-dc b { font-size: 1.9rem; }
+/* DC badge: a gold d20 seen face on, the number to beat on the front face.
+   Drawn by sccFgCheckDieHtml(). */
+.scc-fg-check-dc { flex: none; width: 5.4rem; height: 6.05rem; }
+.scc-fg-check-dc svg { display: block; width: 100%; height: 100%; filter: drop-shadow(var(--fg-die-shadow)); }
+.scc-fg-check-dc polygon { stroke: var(--gold-bright); stroke-width: 1; stroke-linejoin: round; }
+.scc-fg-die-face { fill: var(--gold); }
+.scc-fg-die-lit { fill: color-mix(in srgb, var(--gold) 82%, var(--surface-0)); }
+.scc-fg-die-mid { fill: color-mix(in srgb, var(--gold) 64%, var(--surface-0)); }
+.scc-fg-die-dark { fill: color-mix(in srgb, var(--gold) 48%, var(--surface-0)); }
+.scc-fg-check-dc text { fill: var(--gold-text-on); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
+.scc-fg-die-label { font-size: 9px; letter-spacing: 0.08em; }
+.scc-fg-die-num { font-size: 25px; }
 /* ANV-37: player portraits ([for:...] marker). Reuses the featured-thumbnail
    portrait-over-name items (.scc-fg-featured-item/-img/-fallback/-name),
    sized down to 44px for a check header. The check's title + DC line sit on
@@ -20372,6 +20373,19 @@ function sccFgCheckAbility(name, contested) {
   var found = String(name).toLowerCase().replace(/\u2019/g, "'").match(new RegExp(Object.keys(SCC_FG_CHECK_ABILITY).join('|'), 'g'));
   return found ? SCC_FG_CHECK_ABILITY[found[contested ? found.length - 1 : 0]] : '';
 }
+function sccFgCheckDieHtml(dc) {
+  var face = function(cls, pts) { return '<polygon class="scc-fg-die-' + cls + '" points="' + pts + '"/>'; };
+  return '<div class="scc-fg-check-dc" role="img" aria-label="' + (dc ? 'DC ' + dc : 'Contested') + '"><svg viewBox="0 0 100 112" aria-hidden="true">'
+    + face('lit', '50,2 4,29 50,24') + face('lit', '50,2 96,29 50,24')
+    + face('mid', '4,29 50,24 18,80') + face('mid', '96,29 50,24 82,80')
+    + face('dark', '4,29 4,83 18,80') + face('dark', '96,29 96,83 82,80')
+    + face('mid', '4,83 18,80 50,110') + face('mid', '96,83 82,80 50,110')
+    + face('dark', '18,80 82,80 50,110')
+    + face('face', '50,24 82,80 18,80')
+    + (dc ? '<text class="scc-fg-die-label" x="50" y="49">DC</text><text class="scc-fg-die-num" x="50" y="74">' + dc + '</text>'
+          : '<text class="scc-fg-die-num" x="50" y="72">VS</text>')
+    + '</svg></div>';
+}
 function sccFgStyleSkillChecks(html) {
   return (html || '').replace(
     /<p>\s*\uD83C\uDFB2\s*(?:<em>([^<]+?)<\/em>\s*)?<strong>(?:(Contested:[^<]+?)|([^<]+?)\s+DC\s+(\d+))<\/strong>([\s\S]*?)<\/p>((?:\s*<p>(?:(?!\uD83C\uDFB2)[\s\S])*?<\/p>)*)/g,
@@ -20431,7 +20445,7 @@ function sccFgStyleSkillChecks(html) {
       var abKey = sccFgCheckAbility(ability, !!contested);
       return '<div class="scc-fg-check' + (abKey ? ' scc-fg-check--ab-' + abKey : '') + (chkSt !== 'available' ? ' scc-fg-check--' + chkSt : '') + '">'
         + '<div class="scc-fg-check-top">'
-        + '<div class="scc-fg-check-dc">' + (dc ? '<small>DC</small><b>' + dc + '</b>' : '<b>VS</b>') + '</div>'
+        + sccFgCheckDieHtml(dc)
         + '<div class="scc-fg-check-main">'
         + titleHtml
         + '<div class="scc-fg-check-head"><span class="scc-fg-check-name">' + sccEsc(ability.trim().replace(/^Contested:\s*/, '')) + '</span>' + npcChips + '</div>'
