@@ -1027,7 +1027,7 @@
     levels.forEach(function (l, i) {
       rhA[i] = Math.max.apply(null, l.map(function (st) { return st[hk] * F; }).concat([0]));
       rowW[i] = l.length * w + Math.max(0, l.length - 1) * gx;
-      var lab = 85 * (Math.min(F, 2.2) + 0.4) * Math.min(3, maxIn[i + 1] || 0);
+      var lab = 100 * (F + 0.4) * Math.min(3, maxIn[i + 1] || 0);
       gapH[i] = 90 * Math.min(F, 2) + 22 * Math.min(F, 3) * (gapCount[i] || 0) + lab;
     });
     // wrap the chain into K side-by-side columns of roughly equal height
@@ -1039,7 +1039,7 @@
       if (bn < K - 1 && i < levels.length - 1 && acc >= tot * (bn + 1) / K) bn++;
     });
     var nb = bn + 1, labTop = 0;
-    levels.forEach(function (l, i) { if (i > 0 && bandOf[i] !== bandOf[i - 1]) labTop = Math.max(labTop, 85 * (Math.min(F, 2.2) + 0.4) * Math.min(3, maxIn[i] || 0)); });
+    levels.forEach(function (l, i) { if (i > 0 && bandOf[i] !== bandOf[i - 1]) labTop = Math.max(labTop, 100 * (F + 0.4) * Math.min(3, maxIn[i] || 0)); });
     var y0 = nb > 1 ? 40 + 70 * Math.min(F, 2) + 180 * Math.min(F, 3) + labTop : 40, y = y0, H = 0;
     levels.forEach(function (l, i) {
       if (i > 0 && bandOf[i] !== bandOf[i - 1]) { H = Math.max(H, y); y = y0; }
@@ -1137,7 +1137,7 @@
       var el = document.querySelector('#sf-far-labels .sf-fl[data-e="' + i + '"]'); if (!el) return;
       if (!ed.pts) { el.style.display = 'none'; return; }
       el.style.display = '';
-      el.style.left = ed.x2 + 'px'; el.style.top = (ed.y2 - 45 * Math.min(F, 2.2) - (ed.ii % 3) * 85 * (Math.min(F, 2.2) + 0.4)) + 'px';
+      el.style.left = ed.x2 + 'px'; el.style.top = (ed.y2 - 45 * F - (ed.ii % 3) * 100 * (F + 0.4)) + 'px';
       el.style.transform = 'translate(-50%,-100%) scale(' + lf.toFixed(3) + ')';
     });
   }
