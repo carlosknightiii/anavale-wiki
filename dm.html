@@ -6524,6 +6524,10 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-npc3-trait--plain span { color: var(--dm-text-muted); }
 .scc-npc3-trait--good span { color: var(--dm-green); }
 .scc-npc3-trait--bad span { color: var(--dm-red); }
+.scc-npc3-chips { margin-top: 0.6rem; }
+.scc-npc3-chips-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dm-text-muted); }
+.scc-npc3-chips > div:last-child { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.scc-npc3-chips > div:last-child span { background: var(--dm-surface-mid); border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.85rem; font-weight: 500; }
 .scc-npc3-rows { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; }
 .scc-npc3-dm-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dm-only); }
 .scc-npc3-row { background: var(--dm-surface-mid); border-radius: 14px; }
@@ -10678,26 +10682,6 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-opening-field-form .scc-picker-search-wrap { flex: 1 1 100%; position: relative; }
 .scc-fg-opening-field-form input[type="text"], .scc-fg-opening-field-form textarea { width: 100%; box-sizing: border-box; }
 .scc-fg-opening-field-form textarea { flex: 1 1 100%; }
-/* ── NPC Visualization sub-fields (world_characters.vis_*), on a Spoken
-   Dialogue box's speaker -- collapsed by default so it doesn't bloat the
-   always-visible reading flow of a dialogue box a DM is scanning quickly
-   mid-scene; expands on click for prep or a specific player question. */
-.scc-fg-spoken-vis-toggle {
-  display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer;
-  font-family: var(--font-sans); font-size: 0.68rem; font-weight: 700; color: var(--blue);
-  margin-bottom: 0.5rem;
-}
-.scc-fg-spoken-vis-toggle:hover, .scc-fg-spoken-vis-toggle.open { text-decoration: underline; }
-.scc-fg-vis-wrap { margin-bottom: 0.6rem; }
-.scc-fg-vis-panel { background: rgba(255,255,255,0.03); border-radius: var(--dm-radius-sm); padding: 0.6rem 0.75rem; }
-.scc-fg-vis-summary { font-style: italic; color: var(--dm-text-muted); font-size: 0.8rem !important; margin-bottom: 0.5rem !important; }
-.scc-fg-vis-row { display: flex; gap: 0.5rem; padding: 0.2rem 0; font-size: 0.78rem; }
-/* Was var(--dm-text-muted) (55% opacity) -- washed out next to the value
-   column, which already renders at full contrast. A row label (Appearance,
-   Clothes, Demeanor, etc.) is what a DM is scanning for, not secondary
-   info -- matching the value's own full-contrast color. */
-.scc-fg-vis-row-label { flex: 0 0 170px; font-family: var(--font-sans); font-weight: 700; color: var(--dm-text); }
-.scc-fg-vis-row-text { flex: 1; color: var(--dm-text); line-height: 1.4; }
 /* ── Scenario reference section, merged in from the old standalone tab ── */
 .scc-fg-scenario-section { margin-top: 2rem; }
 .scc-tab-btn--guide { background: rgba(167,243,208,0.08); border-color: rgba(167,243,208,0.3); color: #6ee7b7; }
@@ -20545,52 +20529,6 @@ function sccFgRenderStagingCue(b) {
   + '</p>';
 }
 
-// Spoken Dialogue — a distinct callout (speaker portrait, name, pronouns,
-// optional tone_note), not a plain colored box. Degrades gracefully to a
-// plain blue box if the speaker reference doesn't resolve to a real entity
-// (missing data, deleted NPC, etc.) rather than rendering something broken.
-// NPC Visualization sub-fields (world_characters.vis_*, built in Phase 1) --
-// confirmed via a full grep that nothing anywhere in dm.html read any of
-// these 10 columns before this. Real, populated content on ~26 NPCs
-// (physical appearance, clothes, demeanor, voice/mannerisms, distinguishing
-// features, weapons, age, species, height, plus a vis_summary narrative
-// paragraph) with nowhere for a DM to see it at the table. Wired in here,
-// on a Spoken Dialogue box's own speaker -- the exact place a DM most needs
-// "what does this person look/sound like" while actually running the
-// scene. Only populated fields render (same "no placeholder rows for
-// missing data" convention as the creature stat-block builder).
-var SCC_FG_VIS_FIELDS = [
-  { key: 'vis_physical_appearance', label: 'Appearance', icon: '&#128100;' },
-  { key: 'vis_clothes', label: 'Clothes', icon: '&#128085;' },
-  { key: 'vis_demeanor', label: 'Demeanor', icon: '&#127917;' },
-  { key: 'vis_voice_mannerisms', label: 'Voice &amp; Mannerisms', icon: '&#128483;' },
-  { key: 'vis_distinguishing_features', label: 'Distinguishing Features', icon: '&#10024;' },
-  { key: 'vis_weapons', label: 'Weapons', icon: '&#9876;' },
-  { key: 'vis_age', label: 'Age', icon: '&#8987;' },
-  { key: 'vis_species', label: 'Species', icon: '&#129497;' },
-  { key: 'vis_height', label: 'Height', icon: '&#128207;' }
-];
-
-function sccFgVisualizationHtml(entity) {
-  var rows = SCC_FG_VIS_FIELDS.filter(function(f) { return entity[f.key]; }).map(function(f) {
-    return '<div class="scc-fg-vis-row"><span class="scc-fg-vis-row-label">' + f.icon + ' ' + f.label + '</span><span class="scc-fg-vis-row-text">' + sccEsc(entity[f.key]) + '</span></div>';
-  }).join('');
-  if (!rows && !entity.vis_summary) return '';
-  return '<div class="scc-fg-vis-panel">'
-    + (entity.vis_summary ? '<p class="scc-fg-vis-summary">' + sccEsc(entity.vis_summary) + '</p>' : '')
-    + rows
-  + '</div>';
-}
-
-// Pure local show/hide -- no fetch, nothing to preserve scroll around.
-function sccFgToggleVis(el) {
-  var panel = el.nextElementSibling;
-  if (!panel) return;
-  var open = panel.style.display !== 'none';
-  panel.style.display = open ? 'none' : 'block';
-  el.classList.toggle('open', !open);
-}
-
 // Category-driven text treatment (round 8 architecture fix, 2026-08-28) --
 // the single source of which class controls a box's own body-paragraph
 // font-size/color. Derived directly and unconditionally from b.category,
@@ -20651,13 +20589,13 @@ function sccFgRenderSpokenDialogue(b) {
   // b.label is set, full stop.
   var labelHeaderHtml = b.label ? '<div class="scc-fg-box-label">' + sccEsc(b.label) + '</div>' : '';
 
-  // Speaker header + Visualize toggle -- independent of label entirely.
+  // Speaker header -- independent of label entirely. Clicking it opens the
+  // NPC card, which holds what they look and sound like.
   // Shows whenever speaker resolves to a real entity, full stop. A
   // speaker that's set but doesn't resolve (bad id, or the entity list
   // hasn't loaded yet) renders neither -- there's no portrait/name to
   // show for an entity that doesn't exist, same as before this rewrite.
   var speakerHeaderHtml = '';
-  var visToggleHtml = '';
   // S3 audit note 25: speaker.name overrides the displayed name once the
   // players know the NPC's real name (e.g. "Veran" for the Grusk Color
   // Extractor creature entry). Portrait/link still come from the entity.
@@ -20681,11 +20619,6 @@ function sccFgRenderSpokenDialogue(b) {
         + (entity.pronouns ? '<span class="scc-fg-spoken-pronouns">' + sccEsc(entity.pronouns) + '</span>' : '')
       + '</div>'
     + '</div>';
-    var visHtml = sccFgVisualizationHtml(entity);
-    visToggleHtml = visHtml
-      ? '<div class="scc-fg-spoken-vis-toggle" onclick="sccFgToggleVis(this)" title="Show what they look and sound like">&#128065; Visualize</div>'
-        + '<div class="scc-fg-vis-wrap" style="display:none">' + visHtml + '</div>'
-      : '';
   }
 
   return '<div class="scc-fg-box scc-fg-box--blue ' + sccFgTextClass('spoken_dialogue') + (entity ? ' scc-fg-spoken' : '') + spokenCompletedCls + '">'
@@ -20695,7 +20628,6 @@ function sccFgRenderSpokenDialogue(b) {
     + featuredHtml
     + labelHeaderHtml
     + speakerHeaderHtml
-    + visToggleHtml
     + toneHtml
     + sccFgLinkify(b.html || '')
   + '</div>';
@@ -26336,6 +26268,8 @@ function sccNpcCompanionsHtml(c) {
 }
 function sccNpcHeroHtml(c) {
   var place = String(c.location || '').replace(/\s*\([^)]*\)/g, '').split(',').pop().trim();
+  var city = (typeof CITIES !== 'undefined' ? CITIES : []).find(function(x) { return x.id === place; });
+  if (city) place = city.name;
   var role = String(c.role || c.category || '').split('\u00b7')[0].replace(/\s*\([^)]*\)/g, '').trim();
   var sub = [role, place].filter(Boolean).join(', ');
   var status = (c.status || '').toLowerCase();
@@ -26398,6 +26332,12 @@ function sccNpcTraitsHtml(glance) {
     return '<div class="scc-npc3-trait scc-npc3-trait--' + (p[2] === 'g' ? 'good' : p[2] === 'b' ? 'bad' : 'plain') + '"><span>' + sccIcon(p[0]) + '</span>' + sccEsc(p[1] || p[0]) + '</div>';
   }).join('') + '</div>';
 }
+// Habits and marks as short chips (from the vis_* text, DM 2026-12-23).
+function sccNpcChipsHtml(icon, title, items) {
+  if (!items || !items.length) return '';
+  return '<div class="scc-npc3-chips"><div class="scc-npc3-chips-head">' + sccIcon(icon) + '<span>' + title + '</span></div><div>'
+    + items.map(function(t) { return '<span>' + sccEsc(t) + '</span>'; }).join('') + '</div></div>';
+}
 // One expandable row. Every row on the card uses this so they match.
 function sccNpcRowHtml(icon, title, bodyHtml, dm) {
   return '<details class="scc-npc3-row' + (dm ? ' scc-npc3-row--dm' : '') + '"><summary>' + sccIcon(icon) + '<span>' + title + '</span>' + sccIcon('plus') + '</summary><div class="scc-npc3-row-body">' + bodyHtml + '</div></details>';
@@ -26417,9 +26357,25 @@ function sccBuildNpcCardBodyHtml(c, opts) {
     + sccTalkCalloutHtml(c)
     + (opts && opts.hero ? '' : sccNpcCompanionsHtml(c))
     + sccNpcStatsHtml(c, glance)
-    + sccNpcTraitsHtml(glance);
+    + sccNpcTraitsHtml(glance)
+    + sccNpcChipsHtml('hand', 'Habits', glance.does)
+    + sccNpcChipsHtml('eye', 'Spot them by', glance.marks);
 
   var rows = '';
+  // With no portrait the DM still needs the look in words.
+  var looks = '';
+  if (!c.image) {
+    if (c.vis_physical_appearance) looks += sccNpcSectionHtml('Appearance', sccEsc(c.vis_physical_appearance));
+    if (c.vis_clothes) looks += sccNpcSectionHtml('Clothes', sccEsc(c.vis_clothes));
+    if (c.vis_weapons) looks += sccNpcSectionHtml('Weapons', sccEsc(c.vis_weapons));
+  }
+  if (looks) rows += sccNpcRowHtml('shirt', 'Looks and gear', looks);
+  var manner = '';
+  if (c.vis_demeanor) manner += sccNpcSectionHtml('Demeanor', sccEsc(c.vis_demeanor));
+  if (c.vis_voice_mannerisms) manner += sccNpcSectionHtml('Voice and mannerisms', sccEsc(c.vis_voice_mannerisms));
+  if (c.vis_distinguishing_features) manner += sccNpcSectionHtml('Distinguishing features', sccEsc(c.vis_distinguishing_features));
+  if (c.vis_summary && c.vis_summary !== c.read_aloud) manner += sccNpcSectionHtml('First impression', sccEsc(c.vis_summary));
+  if (manner) rows += sccNpcRowHtml('drama', 'Demeanor and features', manner);
   var who = sccNpcGenderKey(c) === 'f' ? 'she knows' : sccNpcGenderKey(c) === 'm' ? 'he knows' : 'they know';
   var twist = sccNpcBulletsHtml('Twist', glance.twist) + sccNpcBulletsHtml('Knows', glance.knows)
     + (c.player_knowledge ? sccNpcSectionHtml('In full', sccEsc(c.player_knowledge)) : '');
