@@ -160,7 +160,7 @@ There is no dropdown table-of-contents anymore (it was removed). The only naviga
 
 **Quirk (ANV-24):** `sccFgStripAskedPrefix` strips a leading "If Asked," from rail labels, so a `question_panel` label must not equal an h1/h2 label once that prefix is removed, or the rail shows two identical entries.
 
-**Author-facing takeaway:** if you want something to show up in the jump rail, make it a real `h1` or `h2` — that's now sufficient on its own, you don't need to nest it under a quest beat the way you used to. Rail labels are auto-derived from the heading's own text (split at the first em-dash, else first parenthesis, else first 3 words, then hard-truncated to 20 characters) — the full text survives as a hover tooltip, so don't worry about writing a "short version," just write a real heading and expect it to get truncated in the rail itself.
+**Author-facing takeaway:** if you want something to show up in the jump rail, make it a real `h1` or `h2` — that's now sufficient on its own, you don't need to nest it under a quest beat the way you used to. The scene menu (the rail, restyled 2026-12-23) shows each heading in full, wrapping to a second line if needed, minus a leading "If Asked," and a trailing parenthetical.
 
 ### 3.2 Quest-section gold banding
 

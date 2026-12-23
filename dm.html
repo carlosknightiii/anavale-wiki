@@ -3967,32 +3967,16 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
           <!-- ANV-43: pinned time-of-day bar, built by js/dm-calendar.js (DmClock) -->
           <div class="tb-wrap" id="scc-time-bar"></div>
           <div class="scc-fg-layout">
-          <!-- Vertical scroll progress indicator -- fixed to the viewport,
-               populated dynamically from the document's own h1 headings
-               (see sccFgBuildScrollIndicator()) whenever a session's
-               Field Guide document renders. Backdrop is a separate element
-               (not a background on the indicator itself) since its left
-               edge is set from the indicator's own measured position via
-               sccFgPositionScrollBackdrop() -- the indicator's width is
-               intrinsic to its label content, not a fixed value CSS alone
-               could reference. -->
-          <!-- ANV-23 (2026-09-18): on desktop (>=769px + hover) the rail is
-               hidden by default and slides out from a thin right-edge
-               trigger strip (#scc-fg-scroll-trigger, only shown while the
-               rail has entries -- see sccFgSetRailTrigger()). DOM order is
-               deliberate: trigger, then indicator, then backdrop, so plain
-               CSS sibling selectors (`~`) can reveal both the rail and its
-               backdrop from either the trigger's or the rail's own :hover.
-               No effect at <=768px (all the rules are inside the desktop
-               media block) or on touch-only wide devices. -->
+          <!-- Scene menu: fixed to the right edge, filled from the rendered
+               document by sccFgBuildScrollIndicator(). DOM order (trigger,
+               menu, edge buttons) is what the CSS `~` selectors rely on. -->
           <div class="scc-fg-scroll-trigger" id="scc-fg-scroll-trigger"></div>
           <div class="scc-fg-scroll-indicator" id="scc-fg-scroll-indicator"></div>
-          <div class="scc-fg-scroll-backdrop" id="scc-fg-scroll-backdrop"></div>
           <!-- S3 audit note 9: tiny edge buttons. Left opens the Live Session
                tools drawer, right shows the jump rail. Each stays open until
                clicked again (the hover reveal still works too). -->
           <button type="button" class="scc-tip scc-tip--right scc-fg-edge-btn scc-fg-edge-btn--left" id="scc-fg-edge-tools" data-tip="Live Session tools" aria-label="Live Session tools" aria-pressed="false" onclick="sccFgEdgeTools()">&#129520;</button>
-          <button type="button" class="scc-tip scc-tip--left scc-fg-edge-btn scc-fg-edge-btn--right" id="scc-fg-edge-rail" data-tip="Jump to a section" aria-label="Jump to a section" aria-pressed="false" onclick="sccFgEdgeRail()">&#9776;</button>
+          <button type="button" class="scc-tip scc-tip--left scc-fg-edge-btn scc-fg-edge-btn--right" id="scc-fg-edge-rail" data-tip="Scene menu" aria-label="Scene menu" aria-pressed="false" onclick="sccFgEdgeRail()">&#9776;</button>
           <!-- rendered guide doc, now the only column -->
           <!-- "Jump to a scenario..." dropdown removed (item 3, round 7,
                2026-08-28) -- its data source (session_notes.session_scenarios)
@@ -8908,232 +8892,65 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-colorkey-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .scc-fg-doc { background: var(--scc-surface); }
 .scc-fg-doc-inner { padding: 1.5rem 1.75rem 3rem; margin: 0 auto; }
-/* ── Vertical scroll progress indicator (item 13, 2026-08-27 rebuild) --
-   one dot+label per real h1/quest-Beat-h2 in the currently-rendered
-   document, derived dynamically at render time (sccFgCollectScrollEntries()
-   walks the live DOM, nothing hardcoded to Session 1). Built directly
-   against the DM-approved reference implementation stored in this
-   feature's own requests-table row -- buffer-zone layout (dots/line can
-   never be positioned into a fixed 14px dead zone top/bottom, which is
-   what actually produces the soft-edge look, not a gradient mask that
-   can misalign with a real dot), two separate position arrays kept
-   throughout the JS (dotPositions, the true px/maxScroll percentage,
-   vs. drawPositions, a spacing-adjusted copy used only for on-screen
-   placement -- collapsing these into one array was the root cause of
-   two of round 3's real bugs: clicking a dot didn't line up with where
-   the fill line stopped, and the fix line could overshoot on scroll).
-   h1/h2 entries stay flat among themselves -- no indentation/nesting for
-   quest Beats under their parent quest heading, confirmed reversed from
-   round 3's own nested treatment per the DM's final approved mockup, and
-   NOT revisited here. A second, genuinely nested tier was added
-   2026-09-12 for a different, later, explicit DM ask: each scenario_cards
-   module's own card titles now nest one level under whichever heading
-   precedes it (--sub dot/label modifiers below), since a scenario card
-   title is a sub-item of its section, not a sibling section of its own --
-   a distinct question from the round-3 Beat-nesting reversal, not a
-   quiet re-litigation of it. */
+/* ── Scene menu (DM 2026-12-23: legible, modern) -- a solid panel listing
+   every section of the rendered Field Guide, current one highlighted. The
+   entries come from sccFgCollectScrollEntries(). */
 .scc-fg-scroll-indicator {
-  position: fixed; top: 50%; right: 2px; transform: translateY(-50%);
-  display: none; height: 50vh; width: 150px; z-index: 40; pointer-events: none;
+  position: fixed; top: 50%; right: 8px; z-index: 460;
+  display: none; flex-direction: column; box-sizing: border-box;
+  width: var(--fg-menu-w); max-height: min(80vh, 46rem); overflow: hidden;
+  background: var(--dm-surface); border: 1px solid var(--dm-border-mid);
+  border-radius: var(--dm-radius-lg); box-shadow: var(--shadow-lg);
+  font-family: var(--font-body);
+  /* Hidden until the right edge is hovered, the menu button is clicked, or a
+     phone swipes in from the right. */
+  visibility: hidden; transform: translate(calc(100% + 12px), -50%);
+  transition: transform 0.24s ease 0.35s, visibility 0s linear 0.6s;
 }
-.scc-fg-scroll-line-track { position: absolute; inset: 0; pointer-events: none; }
-.scc-fg-scroll-base-line { position: absolute; right: 15px; width: 2px; background: var(--fg-scroll-line); }
-.scc-fg-scroll-fill-line {
-  position: absolute; right: 15px; width: 2px; background: var(--dm-gold);
-  height: 0; transition: height 0.05s linear;
+.scc-fg-scroll-indicator:has(:focus-visible),
+.scc-fg-scroll-indicator.scc-fg-scroll-indicator--pinned,
+.scc-fg-scroll-indicator.scc-fg-scroll-indicator--near,
+.scc-fg-scroll-indicator.scc-fg-scroll-indicator--revealed {
+  visibility: visible; transform: translate(0, -50%); transition: transform 0.24s ease;
 }
-.scc-fg-scroll-dot {
-  position: absolute; right: 11px; transform: translateY(-50%);
-  width: 10px; height: 10px; border-radius: 50%; cursor: pointer; pointer-events: auto;
-  background: var(--fg-scroll-dot-bg); border: 1px solid var(--fg-scroll-dot-border);
-  transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s; z-index: 2;
+/* Hover only where there is a real pointer: a tap on a phone leaves a stuck
+   :hover that would hold the menu open after jumping. */
+@media (hover: hover) {
+  .scc-fg-scroll-trigger--on:hover ~ .scc-fg-scroll-indicator,
+  .scc-fg-scroll-indicator:hover { visibility: visible; transform: translate(0, -50%); transition: transform 0.24s ease; }
+  .scc-fg-scroll-trigger--on:hover ~ .scc-fg-edge-btn--right,
+  .scc-fg-scroll-indicator:hover ~ .scc-fg-edge-btn--right { right: calc(var(--fg-menu-w) + 8px); }
 }
-.scc-fg-scroll-dot--reached { background: var(--dm-gold); border-color: var(--dm-gold); }
-/* h2 tier (2026-09-17, visual hierarchy pass) -- sized and offset between
-   the h1-level default above and the card sub-tier below, same right-offset
-   ladder the sub-tier already established (11px h1 -> 12px h2 -> 13px card)
-   so all three read as genuinely graduated depth on the shared guide line,
-   not just two states plus an outlier. */
-.scc-fg-scroll-dot--h2 { width: 8px; height: 8px; right: 12px; }
-/* Sub-tier (scenario_cards card titles, 2026-09-12) -- smaller, centered on
-   the SAME shared guide line as a major dot (right:13px keeps its visual
-   center aligned with the line at right:15px, same math the major dot at
-   right:11px/width:10px already uses) so it still reads as "on the rail,"
-   just a lesser stop on it, not a disconnected floating mark. Dimmed via
-   opacity, not color, on purpose -- color is what --reached overrides, and
-   opacity composes with that instead of fighting it for cascade order. */
-.scc-fg-scroll-dot--sub { width: 6px; height: 6px; right: 13px; opacity: 0.85; }
-/* Hover (2026-09-17, DM-approved Variant B): scale + a subtle gold halo,
-   applied once here since the base class is present on every tier's dot
-   regardless of --h2/--sub modifier -- no per-tier hover rule needed. A
-   box-shadow ring, not a background-color swap, so it doesn't fight the
-   dot's own state color (black at rest, solid gold once --reached). */
-.scc-fg-scroll-dot:hover { transform: translateY(-50%) scale(1.07); box-shadow: 0 0 0 4px var(--gold-subtle); }
-/* Left accent bars by level (2026-09-17, DM-approved Variant B mockup,
-   requests row 540712d9; indentation model corrected same day -- see
-   below): the base rule below IS the h1 (major-section) treatment --
-   solid 3px gold, least indentation -- since h1 was always this rail's
-   implicit default tier before h2/card got their own modifiers, and
-   giving h1 its own empty --h1 rule would just duplicate these values for
-   no behavioral difference. h2 and card/sub each override border width+
-   color+indentation below, in the same graduated direction as their dot's
-   right-offset ladder above: thinner border, more muted color, more
-   indentation as depth increases.
-
-   Root cause of the original ship (fixed here): only `right` was set, and
-   WIDTH was left to shrink-wrap the text (auto width + white-space:nowrap)
-   -- so a label's actual on-screen left edge, where border-left renders
-   the bar, was really `right-offset + text-width`, and text-width (this
-   dataset alone ranges roughly 50-110px depending on the real title)
-   swamps the 3-4px step that was supposed to read as the indent between
-   tiers. A short h1 title could render its bar further left than a long
-   sub-item's, and two same-tier items could land 40+px apart -- bar
-   position was effectively driven by string length, not by depth, which
-   reads as "bars scattered with a gap before their own text," not the
-   clean per-tier column the approved mockup shows.
-
-   Fixed by anchoring BOTH edges instead of just one: `right` now stays a
-   shared, tier-independent value (the end nearest the dots), and a new
-   tier-specific `left` pins where the bar itself actually sits -- CSS
-   derives width as `container width - left - right`, which no longer
-   depends on the text at all, so every label at a given tier has its bar
-   in the exact same column regardless of what it says, and the whole
-   column shifts further right (closer to the dots) as depth increases,
-   same direction as a normal nested list. The one thing this trades away:
-   width is now genuinely bounded (it wasn't before -- a label could grow
-   past the indicator's own box with nothing to stop it, which is exactly
-   what made the dynamic backdrop-width measurement below necessary in the
-   first place), so text-overflow:ellipsis is added as a real safety net
-   for the rare title too long for its tier's column -- the full text is
-   still always available via this same element's pre-existing `title=`
-   attribute. The indicator's own box widened 130px -> 150px (both here
-   and in its mobile --revealed counterpart) to keep that ellipsis case
-   rare against this dataset's real titles, not the common case. */
-/* Own tight background per label, 2026-09-18 (round 3 of the same-day
-   backdrop saga): the page-wide .scc-fg-scroll-backdrop below can't
-   simultaneously stay dark enough to hide white text against this app's
-   near-black page bg AND stay light enough not to blank out a bright
-   colored box (Read Aloud green, DM-only purple, etc.) sitting behind the
-   rail -- those are contradictory goals for ONE flat overlay spanning the
-   rail's full ~180px-wide, 50vh-tall footprint regardless of what's under
-   it at any given point. Confirmed via a real DM screenshot: raising the
-   backdrop's peak to fix the first problem (round 2) visibly erased the
-   Read Aloud box's own green background and trailing text instead.
-   Fixed at the right scope instead of tuning the wrong knob a third time:
-   each label gets its OWN solid, tightly-sized dark pill (this rule's
-   existing padding already defines that footprint -- no layout change),
-   so contrast for the rail's actual text is guaranteed regardless of
-   what's underneath, without needing the big backdrop to do that job.
-   The backdrop below drops back to a light, genuinely optional wash. */
+.scc-fg-menu-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+  padding: 0.75rem 1rem 0.6rem; border-bottom: 1px solid var(--dm-border);
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dm-text-muted);
+}
+.scc-fg-menu-count { letter-spacing: 0; font-weight: 400; }
+.scc-fg-menu-list { overflow-y: auto; overscroll-behavior: contain; padding: 0.35rem; min-height: 0; }
 .scc-fg-scroll-label {
-  position: absolute; left: 0; right: 20px; transform: translateY(-50%);
-  font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700;
-  color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  cursor: pointer; pointer-events: auto;
-  transition: color 0.15s, transform 0.15s, background-color 0.15s;
-  border-left: 3px solid var(--dm-gold); padding: 0.1rem 0.35rem 0.1rem 0.5rem;
-  background: rgba(10,9,7,0.92); border-radius: 3px;
+  display: block; width: 100%; box-sizing: border-box; text-align: left; cursor: pointer;
+  font-family: inherit; font-size: 0.9rem; font-weight: 400; line-height: 1.35; color: var(--dm-text);
+  background: none; border: none; border-left: 3px solid transparent; border-radius: var(--dm-radius-sm);
+  padding: 0.4rem 0.6rem 0.4rem 0.7rem; overflow-wrap: break-word;
 }
-.scc-fg-scroll-label--reached { color: var(--dm-gold); }
-.scc-fg-scroll-label--h2 {
-  left: 10px; border-left: 2px solid var(--gold-border-mid); padding-left: 0.7rem;
+.scc-fg-scroll-label:hover, .scc-fg-scroll-label:focus-visible { background: var(--dm-surface-high); outline: none; }
+.scc-fg-scroll-label:focus-visible { border-left-color: var(--dm-border-gold); }
+.scc-fg-scroll-label--h1 { font-weight: 700; font-size: 0.95rem; margin-top: 0.35rem; }
+.scc-fg-scroll-label--sub { padding-left: 1.6rem; font-size: 0.82rem; color: var(--dm-text-muted); }
+.scc-fg-scroll-label.scc-fg-scroll-label--current {
+  background: var(--gold-subtle); border-left-color: var(--dm-gold); color: var(--dm-gold); font-weight: 700;
 }
-.scc-fg-scroll-label--sub {
-  left: 20px; font-size: 0.62rem; font-weight: 600; opacity: 0.85;
-  border-left: 1px solid var(--dm-text-muted); padding-left: 0.9rem;
-}
-.scc-fg-scroll-label:hover { transform: translateY(-50%) scale(1.07); background: var(--gold-subtle); }
-/* Backdrop behind the indicator -- 80% opaque black behind the rail itself,
-   fading to transparent over a fixed pixel-width ramp, NOT a percentage of
-   the box's own width (position/width set by sccFgPositionScrollBackdrop()).
-   Real bug, fixed 2026-09-18: this rule used to ramp 0%->100% across the
-   box's ENTIRE width (leftPx to the viewport's right edge). That's exactly
-   the "percentage-of-a-growing-box" bug this same comment already warned
-   about for the fill line and the vertical mask below -- it just hadn't
-   been applied to this gradient itself yet. On a normal-width viewport the
-   box is narrow enough that this went unnoticed, but .scc-fg-doc has no
-   max-width (dropped 2026-08-20), so real document content runs edge-to-
-   edge -- on a wide desktop viewport the box's own left edge sits well
-   into that real text, and a 0%->100% ramp spread across the box's full
-   ~200px+ width was still only ~30-40% opaque by the time it reached the
-   actual right edge of visible content, a real, visible darkening over
-   readable text, not a subtle rail-only fade. Fixed the same way the
-   mobile --revealed backdrop below already solves this (pixel stops, not
-   percentage): transparent at the box's own left edge, ramping to fully
-   solid within a fixed SCC_FG_RAIL_LABEL_BUFFER_PX (see the matching JS
-   constant), then held flat at 0.8 for the remainder of the box -- so the
-   visible fade is always the same ~30px strip immediately left of the
-   rail's own label text, never smeared across whatever extra width the
-   box happens to have. A real top/bottom mask on this static, non-
-   animating element is safe from that same growing-box bug -- the
-   backdrop's own height never changes during scroll, only the indicator's
-   dots do, so a percentage-based vertical mask has nothing to grow against. */
-.scc-fg-scroll-backdrop {
-  position: fixed; top: 0; bottom: 0; right: 0; z-index: 39;
-  display: none; pointer-events: none;
-  /* Peak brought back down 0.97 -> 0.35, 2026-09-18 (round 3, same day):
-     round 2 raised this to 0.97 to fix ghosted white text against the
-     page's own near-black bg, but that same high opacity also blanked out
-     any bright colored box (Read Aloud green, DM-only purple) sitting
-     behind the rail -- a real, worse regression, confirmed via a DM
-     screenshot. Legibility for the rail's OWN text is now handled by each
-     .scc-fg-scroll-label's own tight background (above), so this backdrop
-     no longer needs to carry that job alone -- it's back to a light,
-     genuinely optional ambient wash marking "you're near the rail," not a
-     mechanism relied on to hide content. */
-  background: linear-gradient(to right, rgba(0,0,0,0) 0px, rgba(0,0,0,0.35) 30px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
-}
-/* ── Desktop auto-hide for the right-edge jump rail (ANV-23, 2026-09-18) ──
-   Same behavior as the left Live Session sidebar's auto-hide (see that
-   block, near .scc-live-sidebar-btn): on a real desktop (>=769px AND a
-   pointer that can hover) the rail + its backdrop stay hidden until the
-   mouse nears the RIGHT edge, slide in over the page, stay put while the
-   mouse is over either the trigger strip or the rail itself, and slide
-   back out 0.35s after it leaves both (transition-delay on the hidden
-   state, reset to 0s while revealed, so reveal is instant and a small
-   wobble off the edge doesn't snap it shut).
-   Pure CSS: .scc-fg-scroll-trigger is a 12px full-height fixed strip
-   (only present while the rail has entries, via --on); DOM order is
-   trigger, indicator, backdrop so `~` reaches the rail and the backdrop
-   from either's :hover. The rail's own box gets pointer-events:auto here
-   (it is none at base, because at base only the dots/labels should be
-   clickable through the transparent box) so hovering the GAPS between
-   labels counts as still over the rail, not a hover loss.
-   z-index: the rail (base 40) sat UNDER .dm-shell-header (sticky, 400),
-   and a tall rail (one 24px slot per entry, centered vertically) reaches
-   up into that header on a normal-height viewport -- the same overlap the
-   left drawer hit. Raised to 450 (backdrop 449, trigger 449), still far
-   below every modal layer (900+).
-   Scoped to (hover: hover) so a wide touch-only device keeps today's
-   always-visible rail (no way to hover it into view); <=768px is
-   untouched entirely -- it keeps its own dots-only + swipe-to-reveal
-   behavior in the mobile block far below. */
+/* The menu button moves beside the open menu so neither covers the other. */
+.scc-fg-scroll-indicator--pinned ~ .scc-fg-edge-btn--right,
+.scc-fg-scroll-indicator--near ~ .scc-fg-edge-btn--right,
+.scc-fg-scroll-indicator--revealed ~ .scc-fg-edge-btn--right { right: calc(var(--fg-menu-w) + 8px); }
+/* Desktop: a thin right-edge strip opens the scene menu on hover. */
 .scc-fg-scroll-trigger { display: none; }
 @media (min-width: 769px) and (hover: hover) {
   .scc-fg-scroll-trigger.scc-fg-scroll-trigger--on {
     display: block; position: fixed; top: 0; bottom: 0; right: 0;
     width: 12px; z-index: 449;
-  }
-  .scc-fg-scroll-indicator {
-    z-index: 450; pointer-events: auto;
-    transform: translate(calc(100% + 2px), -50%);
-    transition: transform 0.28s ease 0.35s;
-  }
-  .scc-fg-scroll-backdrop {
-    z-index: 449; opacity: 0;
-    transition: opacity 0.28s ease 0.35s;
-  }
-  .scc-fg-scroll-trigger--on:hover ~ .scc-fg-scroll-indicator,
-  .scc-fg-scroll-indicator:hover {
-    transform: translate(0, -50%);
-    transition-delay: 0s;
-  }
-  .scc-fg-scroll-trigger--on:hover ~ .scc-fg-scroll-backdrop,
-  .scc-fg-scroll-indicator:hover ~ .scc-fg-scroll-backdrop {
-    opacity: 1;
-    transition-delay: 0s;
   }
 }
 .scc-fg-link {
@@ -9917,22 +9734,14 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-edge-btn:hover, .scc-fg-edge-btn:focus-visible { opacity: 1; }
 .scc-fg-edge-btn--left { left: 0; border-left: none; border-radius: 0 10px 10px 0; }
 .scc-fg-edge-btn--right { right: 0; border-right: none; border-radius: 10px 0 0 10px; transition: opacity 0.15s, background 0.15s, right 0.28s ease; }
-.scc-fg-edge-btn--right.scc-fg-edge-btn--on { right: var(--scc-fg-rail-w, 0px); }
 .scc-fg-edge-btn--on { opacity: 1; background: var(--dm-gold); color: var(--surface-0); }
 .scc-fg-edge-btn.scc-tip[data-tip]::after { z-index: 460; }
 @media (min-width: 769px) and (hover: hover) {
   .scc-live-sidebar.scc-live-sidebar--pinned .scc-live-sidebar-drawer,
   .scc-live-sidebar.scc-live-sidebar--near .scc-live-sidebar-drawer { transform: translate(0, -50%); transition-delay: 0s; }
-  .scc-fg-scroll-indicator.scc-fg-scroll-indicator--pinned,
-  .scc-fg-scroll-indicator.scc-fg-scroll-indicator--near { transform: translate(0, -50%); transition-delay: 0s; }
-  .scc-fg-scroll-backdrop.scc-fg-scroll-backdrop--pinned,
-  .scc-fg-scroll-backdrop.scc-fg-scroll-backdrop--near { opacity: 1; transition-delay: 0s; }
 }
 @media (max-width: 768px) {
   .scc-fg-edge-btn { width: 22px; height: 40px; top: 60%; z-index: 495; }
-  /* The phone rail keeps a 26px dot column on the right edge: sit beside it. */
-  .scc-fg-edge-btn--right { right: 28px; border-right: 1px solid var(--scc-border-gold); border-radius: 10px; }
-  .scc-fg-edge-btn--right.scc-fg-edge-btn--on { right: calc(var(--scc-fg-rail-w, 0px) + 2px); }
 }
 /* collapsed:true boxes -- header-only until tapped. */
 .scc-fg-box--collapsible { padding-top: 0.55rem; padding-bottom: 0.55rem; }
@@ -11266,9 +11075,10 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .dm-qa-open .dm-qa-panel { transform: none; visibility: visible; }
 .dm-qa-open .dm-app { margin-right: var(--dm-qa-panel-w); }
 .dm-qa-open .scc-fg-scroll-indicator,
-.dm-qa-open .scc-fg-scroll-backdrop,
 .dm-qa-open .scc-fg-scroll-trigger.scc-fg-scroll-trigger--on,
 .dm-qa-open .scc-fg-edge-btn--right { right: var(--dm-qa-panel-w); }
+.dm-qa-open .scc-fg-scroll-indicator--pinned ~ .scc-fg-edge-btn--right,
+.dm-qa-open .scc-fg-scroll-indicator--near ~ .scc-fg-edge-btn--right { right: calc(var(--dm-qa-panel-w) + var(--fg-menu-w)); }
 .dm-qa-open .scc-quicknote-fab { right: calc(var(--dm-qa-panel-w) + 1.5rem); }
 .dm-qa-head { display: flex; gap: 0.5rem; align-items: center; padding: 0.75rem; border-bottom: 1px solid var(--dm-border); }
 .dm-qa-select { flex: 1; min-width: 0; }
@@ -11296,7 +11106,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .dm-qa-empty { color: var(--dm-text-muted); font-size: 0.9rem; }
 @media (max-width: 768px) {
   .dm-qa-open .dm-app { margin-right: 0; }
-  .dm-qa-open .scc-fg-scroll-indicator, .dm-qa-open .scc-fg-scroll-backdrop, .dm-qa-open .scc-fg-edge-btn--right { right: 0; }
+  .dm-qa-open .scc-fg-scroll-indicator { right: 8px; }
+  .dm-qa-open .scc-fg-edge-btn--right { right: 0; }
   .dm-qa-open .scc-quicknote-fab { right: 1.5rem; }
 }
 .scc-quicknote-fab {
@@ -13215,79 +13026,6 @@ button.qd-person:hover { border-color: var(--blue-100); }
   .scc-live-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 0.3rem; margin-bottom: 0.75rem; padding-bottom: 0.6rem; scrollbar-width: none; }
   .scc-live-tabs::-webkit-scrollbar { display: none; }
   .scc-live-tab-btn { flex: 0 0 auto; padding: 0.35rem 0.7rem; font-size: 0.74rem; }
-  /* Field Guide's fixed right-edge scroll rail: its 130px of section labels
-     (plus the gradient backdrop behind them) sat on top of the session
-     header's Notes tab and the document's right edge at 390px. Keep the
-     10px jump dots, drop the labels and backdrop by default (see the
-     swipe-to-reveal block right below for how/when they come back). */
-  .scc-fg-scroll-indicator { width: 26px; }
-  /* Swipe-to-reveal (DM request, 2026-09-14; smooth-reveal + legibility
-     follow-up, 2026-09-14): a right-edge swipe-left touch gesture
-     (sccFgEnsureRailSwipeBound()) adds --revealed to the indicator +
-     backdrop to bring the real labels back on demand, auto-hiding again
-     after SCC_FG_RAIL_REVEAL_HOLD_MS with no further touch.
-     Hidden via opacity (not display:none) specifically so the reveal can
-     transition smoothly -- a CSS transition cannot animate across a
-     display:none boundary at all (nothing to interpolate from), which is
-     why the first cut of this feature had to snap instantly. Opacity is
-     the one property in play here that's PURELY visual: unlike the width
-     transition tried (and deliberately rejected, see below) and unlike a
-     transform, it never changes what getBoundingClientRect() reports for
-     an element, at any point during the animation -- so
-     sccFgPositionScrollBackdrop()'s label-position measurement (below)
-     stays exactly as accurate mid-fade as it is at rest. No transform
-     was added here for that same reason: a translateX slide would look
-     nice but, unlike opacity, does shift the reported rect while
-     animating, reopening exactly the kind of measurement race this
-     comment is about closing, not just moving it from width to transform. */
-  .scc-fg-scroll-label {
-    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
-  }
-  .scc-fg-scroll-backdrop {
-    opacity: 0; transition: opacity 0.2s ease;
-  }
-  /* Higher specificity (two classes) is what lets --revealed win over the
-     plain .scc-fg-scroll-label/-backdrop opacity:0 above -- both rules
-     have the same specificity otherwise, so source order alone would be
-     fragile against a future reorder; two classes settles it for good.
-     Deliberately no width transition on .scc-fg-scroll-indicator itself:
-     found live that adding one makes sccFgSetRailRevealed()'s immediate
-     sccFgPositionScrollBackdrop() call measure the box's PRE-transition
-     width (getBoundingClientRect() forces a reflow of the just-applied
-     class, but the transition itself hasn't started animating on the
-     very next frame), leaving the backdrop's left edge positioned too
-     far right to actually sit behind the now-wider revealed labels --
-     the exact legibility bug this backdrop exists to prevent. The width
-     rule stays (unanimated, snaps instantly) since dot/label position is
-     driven entirely by `right:Npx` off the indicator's own right edge,
-     which :right:2px pins in place regardless of width -- widening never
-     visually moves anything, so there's nothing lost by leaving it un-
-     animated. */
-  .scc-fg-scroll-indicator--revealed { width: 150px; }
-  .scc-fg-scroll-indicator--revealed .scc-fg-scroll-label {
-    opacity: 1; pointer-events: auto;
-  }
-  /* Real DM-reported legibility bug, fixed 2026-09-14: a long label (e.g.
-     "The River, Getting Worse") renders far wider than the indicator's
-     own 130px box -- position:absolute with no clipping lets it overflow
-     freely -- so the backdrop, previously sized off the indicator's own
-     box, covered only a narrow strip near the dots while the label's own
-     leftmost text sat uncovered, directly over busy document content.
-     sccFgPositionScrollBackdrop() now measures each real, currently-
-     visible label's own left edge (not the indicator box) and sizes the
-     backdrop to the widest one actually on screen. This override also
-     darkens the reveal specifically (not touched on desktop, where the
-     backdrop is already always-on and untouched by this ask): a wider
-     but equally faint gradient wouldn't fix legibility on its own. Pixel
-     (not percentage) stops so the fade-to-solid ramp always completes
-     within a fixed 60px of the backdrop's own left edge regardless of
-     how wide a given label makes that box -- matched to the 60px JS
-     buffer below so the ramp's transparent end always falls in the empty
-     space before any label text starts, never underneath it. */
-  .scc-fg-scroll-backdrop.scc-fg-scroll-backdrop--revealed {
-    opacity: 1;
-    background: linear-gradient(to right, rgba(0,0,0,0) 0px, rgba(0,0,0,0.9) 60px, rgba(0,0,0,0.97) 100%);
-  }
   /* 3) side margins */
   /* min-width:0: as a flex child of .dm-main the panel otherwise grows to
      its content's min width (Manage's table, the Sessions list grid --
@@ -19393,10 +19131,9 @@ function sccEdgeSetNear(side, on) {
   } else {
     var trig = document.getElementById('scc-fg-scroll-trigger');
     var wrap = document.getElementById('scc-fg-scroll-indicator');
-    var bd = document.getElementById('scc-fg-scroll-backdrop');
     var active = on && trig && trig.classList.contains('scc-fg-scroll-trigger--on');
+    if (active) sccFgRevealCurrentScene();
     if (wrap) wrap.classList.toggle('scc-fg-scroll-indicator--near', !!active);
-    if (bd) bd.classList.toggle('scc-fg-scroll-backdrop--near', !!active);
   }
 }
 function sccEdgePanelRight(side) {
@@ -19435,21 +19172,19 @@ function sccEdgeProximityInit() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sccEdgeProximityInit);
 else sccEdgeProximityInit();
+function sccFgRevealCurrentScene() { sccFgSetCurrentScene(SCC_FG_SCROLL_STATE.current, true); }
 function sccFgEdgeRail() {
+  sccFgRevealCurrentScene();
   var btn = document.getElementById('scc-fg-edge-rail');
   var wrap = document.getElementById('scc-fg-scroll-indicator');
   if (!wrap) return;
   var on;
   if (sccFgIsHoverDesktop()) {
     on = wrap.classList.toggle('scc-fg-scroll-indicator--pinned');
-    var bd = document.getElementById('scc-fg-scroll-backdrop');
-    if (bd) bd.classList.toggle('scc-fg-scroll-backdrop--pinned', on);
   } else {
     on = !wrap.classList.contains('scc-fg-scroll-indicator--revealed');
     sccFgSetRailRevealed(on);
   }
-  // Sit just left of the open rail so the button never covers its dots.
-  document.documentElement.style.setProperty('--scc-fg-rail-w', (on ? wrap.getBoundingClientRect().width : 0) + 'px');
   if (btn) { btn.classList.toggle('scc-fg-edge-btn--on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 }
 function sccLiveOpenPopup(key) {
@@ -23407,21 +23142,8 @@ function sccFgCollectScrollEntriesFrom(root, entries) {
   });
 }
 
-// Real px/maxScroll state computed once per build, reused by the scroll
-// listener on every tick -- dotPositions in particular is the TRUE
-// percentage array (never touched after this function returns) that both
-// the fill-line height and each dot/label's reached state are always
-// compared against; drawPositions is a separate, spacing-adjusted COPY
-// used only to place elements on screen. Collapsing these into one array
-// was the root cause of two real round-3 bugs (clicking a dot didn't
-// line up with where the fill line actually stopped, and minimum-gap
-// spacing could desync the fill line from the dot it was supposed to
-// match) -- see this feature's own requests-table row for the full
-// bug-by-bug history. maxScroll is the same denominator used both here
-// and in sccFgUpdateScrollIndicator()'s fill-percentage calculation, by
-// design -- two different denominators was the OTHER round-3 bug class.
 var SCC_FG_RAIL_CHILDREN = false;
-var SCC_FG_SCROLL_STATE = { dotPositions: [], trackHeightPx: 0, bufferPx: 14, maxScroll: 0 };
+var SCC_FG_SCROLL_STATE = { entries: [], current: -1, holdUntil: 0 };
 
 // Desktop auto-hide trigger strip (ANV-23) -- a class, not inline display,
 // so the strip only ever exists inside the (min-width:769px)+(hover:hover)
@@ -23434,112 +23156,38 @@ function sccFgBuildScrollIndicator() {
   var wrap = document.getElementById('scc-fg-scroll-indicator');
   if (!wrap) return;
   var entries = sccFgCollectScrollEntries();
-  if (!entries.length) { wrap.innerHTML = ''; wrap.style.display = 'none'; wrap.style.height = ''; sccFgSetRailTrigger(false); sccFgPositionScrollBackdrop(false); return; }
-  wrap.style.display = 'block';
+  SCC_FG_SCROLL_STATE = { entries: entries, current: -1, holdUntil: 0 };
+  if (!entries.length) { wrap.innerHTML = ''; wrap.style.display = 'none'; sccFgSetRailTrigger(false); return; }
+  wrap.style.display = 'flex';
   sccFgSetRailTrigger(true);
-  wrap.style.height = '50vh'; // reset to the CSS default before measuring "natural" height below
-  var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  var offsetsPx = entries.map(function(e) { return e.el.getBoundingClientRect().top + window.scrollY; });
-  // True percentage, clamped to 100 -- shares maxScroll with the fill-line
-  // calculation in sccFgUpdateScrollIndicator(), never recomputed against
-  // a different denominator (e.g. total document height) anywhere else.
-  var dotPositions = offsetsPx.map(function(px) { return Math.min(px / maxScroll, 1) * 100; });
-
-  var minGapPx = 24;
-  var bufferPx = 14;
-  var naturalHeightPx = wrap.getBoundingClientRect().height;
-  var requiredHeightPx = entries.length * minGapPx;
-  var trackHeightPx = Math.max(naturalHeightPx, requiredHeightPx) - 2 * bufferPx;
-  wrap.style.height = (trackHeightPx + 2 * bufferPx) + 'px';
-  var minGapPct = (minGapPx / trackHeightPx) * 100;
-
-  // drawPositions: a spacing-enforced COPY, used only for visual
-  // placement -- dotPositions (above) is never mutated.
-  var drawPositions = dotPositions.slice();
-  for (var i = 1; i < drawPositions.length; i++) {
-    if (drawPositions[i] - drawPositions[i - 1] < minGapPct) {
-      drawPositions[i] = drawPositions[i - 1] + minGapPct;
-    }
-  }
-
-  var dotsHtml = entries.map(function(entry, i) {
-    var topPx = bufferPx + (drawPositions[i] / 100) * trackHeightPx;
-    // Every entry gets an explicit tier suffix now (h1/h2/sub), not just
-    // card-level entries -- the visual-hierarchy pass (2026-09-17) needs a
-    // real CSS hook to differentiate h1 from h2, which a bare/empty
-    // modifier for both never provided.
-    var tierSuffix = entry.tier === 'card' ? 'sub' : entry.tier;
-    var tierMod = ' scc-fg-scroll-dot--' + tierSuffix;
-    var tierModLabel = ' scc-fg-scroll-label--' + tierSuffix;
-    return '<div class="scc-fg-scroll-dot' + tierMod + '" data-idx="' + i + '" style="top:' + topPx + 'px" onclick="sccFgScrollIndicatorJump(' + i + ')" title="' + sccEsc(entry.full) + '"></div>'
-      + '<div class="scc-fg-scroll-label' + tierModLabel + '" data-idx="' + i + '" style="top:' + topPx + 'px" onclick="sccFgScrollIndicatorJump(' + i + ')" title="' + sccEsc(entry.full) + '">' + sccEsc(entry.label) + '</div>';
+  var rows = entries.map(function(entry, i) {
+    var tier = entry.tier === 'card' ? 'sub' : entry.tier;
+    return '<button type="button" class="scc-fg-scroll-label scc-fg-scroll-label--' + tier + '" data-idx="' + i + '" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccEsc(sccFgStripAskedPrefix(entry.full).replace(/\s*\([^)]*\)\s*$/, '')) + '</button>';
   }).join('');
-  wrap.innerHTML = '<div class="scc-fg-scroll-line-track">'
-      + '<div class="scc-fg-scroll-base-line" style="top:' + bufferPx + 'px;height:' + trackHeightPx + 'px"></div>'
-      + '<div class="scc-fg-scroll-fill-line" id="scc-fg-scroll-fill-line" style="top:' + bufferPx + 'px"></div>'
-    + '</div>' + dotsHtml;
-
-  SCC_FG_SCROLL_STATE = { dotPositions: dotPositions, trackHeightPx: trackHeightPx, bufferPx: bufferPx, maxScroll: maxScroll };
-  sccFgPositionScrollBackdrop(true);
+  wrap.innerHTML = '<div class="scc-fg-menu-head"><span>Scenes</span><span class="scc-fg-menu-count" id="scc-fg-menu-count"></span></div>'
+    + '<div class="scc-fg-menu-list" id="scc-fg-menu-list">' + rows + '</div>';
   sccFgUpdateScrollIndicator();
 }
 
-// Left edge of the gradient backdrop (see the CSS comment on
-// .scc-fg-scroll-backdrop) is set from the WIDEST real, currently-visible
-// label's own measured left edge, not the indicator box's own left edge.
-// Real DM-reported bug, fixed 2026-09-14: a label is position:absolute
-// with no clipping, so a long one (e.g. "The River, Getting Worse")
-// routinely renders far wider than the indicator's own 130px box and
-// overflows past it -- sizing the backdrop off the box alone left that
-// overflowing text sitting uncovered, directly over busy document
-// content. SCC_FG_RAIL_LABEL_BUFFER_PX pads further left of the widest
-// label so the backdrop's own fade-to-solid ramp (see the matching pixel
-// stops on .scc-fg-scroll-backdrop and .scc-fg-scroll-backdrop--revealed)
-// completes in the empty space before any label text starts, never
-// underneath it.
-//
-// Shrunk 60 -> 30 on 2026-09-18 alongside the base .scc-fg-scroll-backdrop
-// rule moving from percentage to pixel gradient stops (see that CSS
-// comment): the two constants are meant to stay in lockstep -- this is
-// how far past the label's own left edge the box extends, and the CSS
-// ramp is meant to finish exactly at that edge, not partway through real
-// document content. 30px is comfortably wider than the ramp needs to be
-// for antialiasing at any label's edge, without reopening the original
-// wide-viewport bug this same fix just closed.
-//
-// "Currently visible" is read from real, discrete state (the --revealed
-// class, or the >768px desktop breakpoint where labels have no reveal
-// gate at all) rather than each label's live getComputedStyle() opacity
-// -- immediately after sccFgSetRailRevealed() toggles that class, the
-// fade-in transition hasn't actually started animating yet, so which way
-// a synchronous opacity read would resolve at that exact instant isn't
-// reliably specified. The class/breakpoint check has no such ambiguity:
-// it's the same discrete state before, during, and after the fade.
-var SCC_FG_RAIL_LABEL_BUFFER_PX = 30;
-function sccFgPositionScrollBackdrop(visible) {
-  var backdrop = document.getElementById('scc-fg-scroll-backdrop');
-  if (!backdrop) return;
+// Highlights one row and keeps it in view inside the menu's own scroll box.
+function sccFgSetCurrentScene(i, opening) {
   var wrap = document.getElementById('scc-fg-scroll-indicator');
-  if (!visible || !wrap) { backdrop.style.display = 'none'; return; }
-  // ANV-23: on desktop the rail can be translated offscreen (auto-hide), and
-  // getBoundingClientRect() includes that transform -- measured mid-slide or
-  // while hidden, every label would read ~150px too far right and the
-  // backdrop would land in the wrong place. Subtract the CURRENT horizontal
-  // translate (0 when not auto-hiding) so the backdrop is always sized for
-  // the rail's revealed position, whatever the animation is doing right now.
-  var slideX = 0;
-  try { slideX = new DOMMatrix(getComputedStyle(wrap).transform).m41 || 0; } catch (e) {}
-  var leftPx = wrap.getBoundingClientRect().left - slideX;
-  var labelsVisible = wrap.classList.contains('scc-fg-scroll-indicator--revealed') || window.innerWidth > 768;
-  if (labelsVisible) {
-    var labels = wrap.querySelectorAll('.scc-fg-scroll-label');
-    for (var i = 0; i < labels.length; i++) {
-      var labelLeft = labels[i].getBoundingClientRect().left - slideX;
-      if (labelLeft < leftPx) leftPx = labelLeft;
-    }
+  var list = document.getElementById('scc-fg-menu-list');
+  if (!wrap || !list) return;
+  SCC_FG_SCROLL_STATE.current = i;
+  var rows = list.querySelectorAll('.scc-fg-scroll-label');
+  Array.prototype.forEach.call(rows, function(row, n) {
+    row.classList.toggle('scc-fg-scroll-label--current', n === i);
+    if (n === i) row.setAttribute('aria-current', 'location'); else row.removeAttribute('aria-current');
+  });
+  var count = document.getElementById('scc-fg-menu-count');
+  if (count) count.textContent = (i >= 0 ? (i + 1) + ' of ' : '') + rows.length;
+  var cur = rows[i];
+  // Don't yank the list while the DM is using it, except as the menu opens.
+  if (cur && (opening || !wrap.matches(':hover'))) {
+    var lr = list.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+    if (cr.top < lr.top || cr.bottom > lr.bottom) list.scrollTop += cr.top - lr.top - (lr.height - cr.height) / 2;
   }
-  backdrop.style.left = Math.max(0, leftPx - SCC_FG_RAIL_LABEL_BUFFER_PX) + 'px';
-  backdrop.style.display = 'block';
 }
 
 function sccFgScrollIndicatorJump(i) {
@@ -23565,6 +23213,12 @@ function sccFgScrollIndicatorJump(i) {
   // banner -- the time bar was hiding the section heading. 'auto' (instant),
   // not 'smooth', for long jumps.
   sccJumpScrollTo(target, 12, 'auto');
+  // The last few scenes can't scroll all the way up, so trust the click.
+  SCC_FG_SCROLL_STATE.holdUntil = Date.now() + 300;
+  sccFgSetCurrentScene(i);
+  if (!sccFgIsHoverDesktop()) {
+    sccFgSetRailRevealed(false);
+  }
 }
 
 // Recursive search for a block carrying a given b.id, mirroring
@@ -23717,27 +23371,22 @@ function sccFgEnsureBackScrollWatch() {
   }, { passive: true });
 }
 
-// Fill-line height and each dot/label's reached state are both driven by
-// the SAME pct (window.scrollY / SCC_FG_SCROLL_STATE.maxScroll) and
-// compared against the TRUE dotPositions array computed at build time --
-// never the spacing-adjusted draw positions used for on-screen placement,
-// and never a separately-recomputed denominator. This is the exact fix
-// for round 3's fill-line-overshoots-the-clicked-dot bug.
+// The current scene is the last heading at or above the reading line, just
+// under the sticky bars. Positions are read live, so late-loading images
+// cannot leave it stale.
 function sccFgUpdateScrollIndicator() {
   var wrap = document.getElementById('scc-fg-scroll-indicator');
   if (!wrap || wrap.style.display === 'none') return;
   var state = SCC_FG_SCROLL_STATE;
-  if (!state.dotPositions.length) return;
-  var pct = state.maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / state.maxScroll)) : 0;
-  var fillLine = document.getElementById('scc-fg-scroll-fill-line');
-  if (fillLine) fillLine.style.height = (pct * state.trackHeightPx) + 'px';
-  var dotEls = wrap.querySelectorAll('.scc-fg-scroll-dot');
-  var labelEls = wrap.querySelectorAll('.scc-fg-scroll-label');
-  state.dotPositions.forEach(function(truePct, i) {
-    var reached = (pct * 100) >= truePct - 0.5;
-    if (dotEls[i]) dotEls[i].classList.toggle('scc-fg-scroll-dot--reached', reached);
-    if (labelEls[i]) labelEls[i].classList.toggle('scc-fg-scroll-label--reached', reached);
-  });
+  if (!state.entries.length || Date.now() < state.holdUntil) return;
+  var line = sccFgStickyTopOffset() + 80;
+  var current = -1;
+  for (var i = 0; i < state.entries.length; i++) {
+    var el = state.entries[i].el;
+    if (!el.getClientRects().length) continue;
+    if (el.getBoundingClientRect().top <= line) current = i;
+  }
+  sccFgSetCurrentScene(current);
 }
 
 var SCC_FG_SCROLL_LISTENER_BOUND = false;
@@ -23767,29 +23416,19 @@ function sccFgEnsureScrollListenerBound() {
 // tracking to stay correct across rotation) costs nothing on desktop.
 var SCC_FG_RAIL_REVEAL_EDGE_PX = 40; // swipe must START within this many px of the real screen edge
 var SCC_FG_RAIL_REVEAL_THRESHOLD_PX = 36; // minimum leftward travel before it counts as reveal, not a scroll/tap
-var SCC_FG_RAIL_REVEAL_HOLD_MS = 4000; // auto-hide this long after the last touch interaction
+var SCC_FG_RAIL_REVEAL_HOLD_MS = 8000; // auto-hide this long after the last touch interaction
 var SCC_FG_RAIL_REVEAL_TIMER = null;
 var SCC_FG_RAIL_TOUCH_START = null; // {x, y} while a candidate edge-swipe is in progress, else null
 
 function sccFgSetRailRevealed(revealed) {
   var wrap = document.getElementById('scc-fg-scroll-indicator');
-  var backdrop = document.getElementById('scc-fg-scroll-backdrop');
   if (!wrap) return;
+  if (revealed && !wrap.classList.contains('scc-fg-scroll-indicator--revealed')) sccFgRevealCurrentScene();
   wrap.classList.toggle('scc-fg-scroll-indicator--revealed', revealed);
   var edgeBtn = document.getElementById('scc-fg-edge-rail');
   if (edgeBtn && !sccFgIsHoverDesktop()) {
     edgeBtn.classList.toggle('scc-fg-edge-btn--on', !!revealed); edgeBtn.setAttribute('aria-pressed', revealed ? 'true' : 'false');
-    document.documentElement.style.setProperty('--scc-fg-rail-w', (revealed ? wrap.getBoundingClientRect().width : 0) + 'px');
   }
-  if (backdrop) backdrop.classList.toggle('scc-fg-scroll-backdrop--revealed', revealed);
-  // Re-measure now, not at the next scheduled build: sccFgPositionScrollBackdrop()
-  // sizes the backdrop off each real label's OWN measured position, and
-  // that position only means anything once --revealed has been toggled
-  // (it reads that exact class to decide whether labels count as visible
-  // at all -- see its own comment) -- reusing a stale pre-reveal position
-  // would leave the gradient sized for zero visible labels instead of the
-  // real ones now on screen.
-  if (wrap.style.display !== 'none') sccFgPositionScrollBackdrop(true);
   if (SCC_FG_RAIL_REVEAL_TIMER) { clearTimeout(SCC_FG_RAIL_REVEAL_TIMER); SCC_FG_RAIL_REVEAL_TIMER = null; }
   if (revealed) {
     SCC_FG_RAIL_REVEAL_TIMER = setTimeout(function() { sccFgSetRailRevealed(false); }, SCC_FG_RAIL_REVEAL_HOLD_MS);
@@ -23804,6 +23443,9 @@ function sccFgEnsureRailSwipeBound() {
     var wrap = document.getElementById('scc-fg-scroll-indicator');
     if (!wrap || wrap.style.display === 'none' || !e.touches.length) { SCC_FG_RAIL_TOUCH_START = null; return; }
     var t = e.touches[0];
+    // The menu button toggles itself; touching the menu restarts its timer.
+    if (t.target.closest && t.target.closest('#scc-fg-edge-rail')) { SCC_FG_RAIL_TOUCH_START = null; return; }
+    if (wrap.contains(t.target) && wrap.classList.contains('scc-fg-scroll-indicator--revealed')) { sccFgSetRailRevealed(true); SCC_FG_RAIL_TOUCH_START = null; return; }
     // wrap.contains(t.target) exempts a tap ON the rail itself (a dot, or
     // a now-revealed label further from the edge than the reveal zone)
     // from the "outside" check below -- found live: without this, tapping
