@@ -30098,6 +30098,12 @@ function sccShopMoney(cp) {
   if (c) parts.push(c + ' cp');
   return parts.length ? parts.join(' ') : '0 gp';
 }
+// A live animal for sale (horse, pony, mule): items.mount_creature_id is
+// set. Buying one never makes an inventory row; shop_buy_mount charges the
+// gold and creates a companion (own world entry + character_attachments),
+// one animal per purchase, named just "Pony" / "Draft Horse" so the player
+// can name it on their sheet (requests 13643def).
+function sccShopIsMount(item) { return !!(item && item.mount_creature_id); }
 function sccShopListPriceCp(stock) {
   var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === stock.item_id; });
   var p = (stock.price_gp_override != null) ? stock.price_gp_override : (item && item.cost_gp != null ? item.cost_gp : null);
@@ -30114,7 +30120,9 @@ var SCC_SHOP_ERRORS = {
   no_sheet: 'that character has no sheet',
   item_not_found: 'that item is no longer in their pack',
   wrong_character: 'that item belongs to someone else',
-  equipped: 'it is equipped: unequip it on the sheet first'
+  equipped: 'it is equipped: unequip it on the sheet first',
+  not_a_mount: 'this listing is not an animal',
+  use_shop_buy_mount: 'this is a live animal: reload DM Tools to buy it as a companion'
 };
 function sccShopRpc(fn, args) {
   return fetch(SCC_URL + '/rest/v1/rpc/' + fn, {
@@ -30197,7 +30205,7 @@ function sccVendorShopSectionHtml(collection, entityId) {
       + '</div>'
       + '<div class="scc-shop-row-actions">'
         + (canBuy
-          ? '<div class="scc-shop-buy-controls"><input type="number" min="1" value="1" class="scc-shop-qty-input" aria-label="How many"><button class="scc-gold-btn-sm" onclick="sccVendorBuyStart(this,\'' + escQ(s.id) + '\',\'' + c + '\',\'' + e + '\')">Buy</button></div>'
+          ? '<div class="scc-shop-buy-controls">' + (sccShopIsMount(item) ? '' : '<input type="number" min="1" value="1" class="scc-shop-qty-input" aria-label="How many">') + '<button class="scc-gold-btn-sm" onclick="sccVendorBuyStart(this,\'' + escQ(s.id) + '\',\'' + c + '\',\'' + e + '\')">Buy</button></div>'
           : '<span class="scc-shop-unavailable">' + (outOfStock ? 'Out of stock' : (!players.length ? 'No players' : 'No price set')) + '</span>')
         + '<button class="scc-shop-del" title="Remove from stock" onclick="sccVendorRemoveStock(\'' + escQ(s.id) + '\',\'' + c + '\',\'' + e + '\')">&#10005;</button>'
       + '</div>'
@@ -30282,6 +30290,8 @@ function sccVendorBuyStart(btn, stockId, collection, entityId) {
   var row = btn.closest('.scc-shop-row');
   var qtyEl = row && row.querySelector('.scc-shop-qty-input');
   var qty = Math.max(1, parseInt(qtyEl && qtyEl.value) || 1);
+  var stockItem = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === stock.item_id; });
+  if (sccShopIsMount(stockItem)) qty = 1;
   if (stock.quantity != null && qty > stock.quantity) { showDMToast('Only ' + stock.quantity + ' in stock', 'error'); return; }
   var pending = { stockId: stockId, playerId: player.id, qty: qty, unitCp: unitCp, goldCp: null, busy: false };
   SCC_SHOP_PENDING[key] = pending;
@@ -30299,12 +30309,16 @@ function sccVendorBuyStart(btn, stockId, collection, entityId) {
 function sccVendorConfirmHtml(collection, entityId, stock, item, player, pending) {
   var c = escQ(collection), e = escQ(entityId);
   var listCp = sccShopListPriceCp(stock);
+  var mount = sccShopIsMount(item);
   return '<div class="scc-shop-confirm">'
     + '<div class="scc-shop-confirm-title">' + sccEsc(player.name) + ' buys</div>'
     + '<div class="scc-shop-confirm-line">'
-      + '<input type="number" min="1" class="scc-shop-qty-input scc-shop-confirm-qty" value="' + pending.qty + '" aria-label="How many" oninput="sccVendorBuyEdit(this,\'' + c + '\',\'' + e + '\')">'
-      + '<span>&times; ' + sccEsc(item ? item.name : stock.item_id) + '</span>'
+      + (mount
+        ? '<span>' + sccEsc(item.name) + '</span>'
+        : '<input type="number" min="1" class="scc-shop-qty-input scc-shop-confirm-qty" value="' + pending.qty + '" aria-label="How many" oninput="sccVendorBuyEdit(this,\'' + c + '\',\'' + e + '\')">'
+          + '<span>&times; ' + sccEsc(item ? item.name : stock.item_id) + '</span>')
     + '</div>'
+    + (mount ? '<div class="scc-shop-confirm-hint">Joins ' + sccEsc(player.name.split(' ')[0]) + '&#8217;s companions as &#8220;' + sccEsc(item.name) + '&#8221;, not their pack. They can name it on their sheet.</div>' : '')
     + '<div class="scc-shop-confirm-line">'
       + '<span class="scc-shop-price-caption">Price each</span>'
       + '<div class="scc-shop-price-badges scc-shop-confirm-price">' + sccShopCoinInputsHtml(pending.unitCp, 'oninput="sccVendorBuyEdit(this,\'' + c + '\',\'' + e + '\')"') + '</div>'
@@ -30367,6 +30381,8 @@ function sccVendorBuyConfirm(btn, collection, entityId) {
   if (!stock) { sccVendorBuyCancel(collection, entityId); return; }
   var item = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === stock.item_id; });
   var name = item ? item.name : 'Item';
+  var mount = sccShopIsMount(item);
+  if (mount) pending.qty = 1;
   var listCp = sccShopListPriceCp(stock);
   var haggled = listCp != null && pending.unitCp !== listCp;
   var note = 'Bought at ' + sccVendorDisplayName(stock)
@@ -30374,7 +30390,10 @@ function sccVendorBuyConfirm(btn, collection, entityId) {
     + (SCC_SESSION ? ' (Session ' + SCC_SESSION.session_number + ')' : '');
   pending.busy = true;
   btn.disabled = true; btn.innerHTML = 'Buying&#8230;';
-  sccShopRpc('shop_buy', { p_stock_id: stock.id, p_character: player.id, p_qty: pending.qty, p_unit_cp: pending.unitCp, p_note: note }).then(function(res) {
+  var call = mount
+    ? sccShopRpc('shop_buy_mount', { p_stock_id: stock.id, p_character: player.id, p_unit_cp: pending.unitCp, p_note: note, p_session: SCC_SESSION ? SCC_SESSION.session_number : null })
+    : sccShopRpc('shop_buy', { p_stock_id: stock.id, p_character: player.id, p_qty: pending.qty, p_unit_cp: pending.unitCp, p_note: note });
+  call.then(function(res) {
     if (!res.ok) {
       pending.busy = false;
       showDMToast('Nothing changed: ' + (res.code === 'not_enough_gold' ? player.name + ' ' : '') + res.why, 'error');
@@ -30385,9 +30404,19 @@ function sccVendorBuyConfirm(btn, collection, entityId) {
     sccSyncGoldCaches(player.id, d.gold_cp);
     if (d.stock_left != null) stock.quantity = d.stock_left;
     delete SCC_SHOP_PENDING[key];
-    showDMToast(player.name + ' bought ' + (pending.qty > 1 ? pending.qty + ' \u00d7 ' : '') + name + ' for ' + sccShopMoney(d.total_cp) + '. Gold left: ' + sccShopMoney(d.gold_cp), 'success');
+    showDMToast(player.name + ' bought ' + (pending.qty > 1 ? pending.qty + ' \u00d7 ' : '') + name + ' for ' + sccShopMoney(d.total_cp) + (mount ? ' (now a companion)' : '') + '. Gold left: ' + sccShopMoney(d.gold_cp), 'success');
     sccVendorRedraw(collection, entityId);
-    sccShopRefreshPlayerCaches(player.id);
+    if (mount) {
+      // The new world entry and attachment were written by the RPC; pull
+      // them into this page's caches so the companions widget shows it now.
+      if (d.entry_id) sccFetch('world_characters', '&id=eq.' + encodeURIComponent(d.entry_id)).then(function(rows) {
+        if (!Array.isArray(rows) || !rows[0]) return;
+        if (typeof CHARACTERS !== 'undefined' && Array.isArray(CHARACTERS)) CHARACTERS.push(rows[0]); else window.CHARACTERS = [rows[0]];
+      });
+      sccFgRefreshAttachmentsCache();
+    } else {
+      sccShopRefreshPlayerCaches(player.id);
+    }
   });
 }
 
