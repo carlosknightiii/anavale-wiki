@@ -6,6 +6,8 @@
 
 ---
 
+**2026-12-23 (cloud project thread, PRs 109 and this one) - Shop dropdown rows show picture, quantity and price (`dm.html`).** The sell and add-to-stock lists draw each row with `sccShopOptionHtml()`: item art, name over "Has N" (or the category), price right-aligned under a sticky header. The sell list's price is the default sale price (half catalog); the catalog price shows in the line under the picked item. Carlos asked to see quantities and default prices without guessing, then for a friendlier layout.
+
 **2026-12-23 (project thread "Track XP alongside milestone levels", PR 102, `885fefb`, `requests` d7595cb0) - XP runs in parallel to milestone levels.**
 - The DM decides levels. XP is a record and never levels anyone up. DM Tools sets `character_sheet.level_ready_for`, which is what opens "Level up ready" and the Level Up picks on the sheet.
 - Awards are rows in `xp_awards`, one per hero, grouped by `batch_id`. A trigger keeps `character_sheet.xp` equal to the sum and `quest_progress.xp_awarded` in step, so no code writes a total. A unique index stops a quest beat paying twice.
