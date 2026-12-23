@@ -42,11 +42,17 @@ function breadcrumb(segments) {
   return '<nav class="wiki-breadcrumb">' + parts.join('<span class="sep">›</span>') + '</nav>';
 }
 
+// Titles past 10 characters step down a size so long names don't swamp the header
+function titleSizeClass(title) {
+  var n = String(title || '').length;
+  return n > 20 ? ' is-xlong' : (n > 10 ? ' is-long' : '');
+}
+
 // Standard page header HTML
 function pageHeader(category, title, subtitle) {
   return '<div class="page-header">'
     + '<div class="page-category">' + esc(category) + '</div>'
-    + '<h1 class="page-title">' + esc(title) + '</h1>'
+    + '<h1 class="page-title' + titleSizeClass(title) + '">' + esc(title) + '</h1>'
     + (subtitle ? '<p class="page-subtitle">' + esc(subtitle) + '</p>' : '')
     + '</div>';
 }
@@ -1726,7 +1732,7 @@ function renderMagazine(el, o) {
     + '<div class="nx-hero-scrim"></div>'
     + '<div class="nx-hero-text">'
       + (o.eyebrow ? '<div class="nx-hero-eyebrow">' + esc(o.eyebrow) + '</div>' : '')
-      + '<h1 class="nx-hero-title">' + esc(o.title) + '</h1>'
+      + '<h1 class="nx-hero-title' + titleSizeClass(o.title) + '">' + esc(o.title) + '</h1>'
       + (o.epithet ? '<div class="nx-hero-epithet">' + esc(o.epithet) + '</div>' : '')
       + (o.motto ? '<div class="nx-hero-motto">&ldquo;' + esc(o.motto) + '&rdquo;</div>' : '')
     + '</div>'
@@ -2061,7 +2067,7 @@ function renderNationMagazine(nation, el) {
     + '<div class="nx-hero-scrim"></div>'
     + '<div class="nx-hero-text">'
       + '<div class="nx-hero-eyebrow">' + esc(titleCase(nation.region)) + ' &middot; Nation</div>'
-      + '<h1 class="nx-hero-title">' + esc(nation.name) + '</h1>'
+      + '<h1 class="nx-hero-title' + titleSizeClass(nation.name) + '">' + esc(nation.name) + '</h1>'
       + (x.epithet ? '<div class="nx-hero-epithet">' + esc(x.epithet) + '</div>' : '')
       + (x.motto ? '<div class="nx-hero-motto">&ldquo;' + esc(x.motto) + '&rdquo;</div>' : '')
     + '</div>'
