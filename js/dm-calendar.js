@@ -158,7 +158,57 @@
     });
     updateBar();
     if (root.DmPartyLocation) root.DmPartyLocation.render();
+    watchStuck(host);
   }
+
+  // Once the bar is pinned it shrinks to a slim version (.tb-wrap--stuck).
+  // A spacer under it takes up the height it gave back, so the document
+  // never jumps and the pinned state can't flicker on and off.
+  var stuckEls = null;
+  function watchStuck(host) {
+    var mark = document.createElement('div');
+    var spacer = document.createElement('div');
+    host.parentNode.insertBefore(mark, host);
+    host.parentNode.insertBefore(spacer, host.nextSibling);
+    stuckEls = { host: host, mark: mark, spacer: spacer };
+    var queued = false;
+    var queue = function() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function() { queued = false; Clock.syncStuck(); });
+    };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    // Location, art or wrapping changes resize the bar while it is pinned.
+    if ('ResizeObserver' in window) new ResizeObserver(queue).observe(host);
+  }
+  Clock.syncStuck = function() {
+    if (!stuckEls) return;
+    var host = stuckEls.host;
+    if (!host.offsetParent) return;
+    var cs = getComputedStyle(document.documentElement);
+    var pinAt = (parseFloat(cs.getPropertyValue('--dm-env-banner-h')) || 0) + (parseFloat(cs.getPropertyValue('--dm-header-visible-h')) || 0);
+    var stuck = getComputedStyle(host).position === 'sticky' && stuckEls.mark.getBoundingClientRect().top < pinAt - 1;
+    var gap = 0;
+    if (stuck) {
+      host.classList.remove('tb-wrap--stuck');
+      var full = host.offsetHeight;
+      host.classList.add('tb-wrap--stuck');
+      gap = Math.max(0, full - host.offsetHeight);
+    } else host.classList.remove('tb-wrap--stuck');
+    stuckEls.spacer.style.height = gap + 'px';
+  };
+  // Height of the pinned (slim) bar, whether or not it is pinned right now:
+  // in-document jumps need it to land just under the bar.
+  Clock.stuckHeight = function() {
+    var host = stuckEls && stuckEls.host;
+    if (!host || !host.offsetParent || getComputedStyle(host).position !== 'sticky') return 0;
+    var was = host.classList.contains('tb-wrap--stuck');
+    host.classList.add('tb-wrap--stuck');
+    var h = host.offsetHeight;
+    if (!was) host.classList.remove('tb-wrap--stuck');
+    return h;
+  };
 
   function paint(mins) {
     if (!barEls) return;
@@ -189,6 +239,7 @@
     var header = document.querySelector('.dm-shell-header');
     var h = (header && !header.classList.contains('dm-shell-header--hidden')) ? header.offsetHeight : 0;
     document.documentElement.style.setProperty('--dm-header-visible-h', h + 'px');
+    Clock.syncStuck();
   };
 
   // ═══ 2. Scenario cards that advance time ═══════════════════════════
