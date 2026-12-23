@@ -899,13 +899,14 @@
     var routes = 0, ends = 0;
     st.kids.forEach(function (g) { if (g.opts) g.opts.forEach(function (o) { routes++; if (o.isEnding) ends++; }); });
     if (routes) h += '<div class="sf-fc-routes">' + routes + ' route' + (routes > 1 ? 's' : '') + (ends ? ', ' + ends + ' end the night' : '') + '</div>';
+    if (st.kinds.ending) h += '<div class="sf-fc-endbar">END &middot; the night can stop here</div>';
     return h + '</div>';
   }
   function farStart() {
     var here = D.notes[CUR] || {}, prev = D.notes[CUR - 1];
     var party = Object.keys(D.ent.pc || {}).map(function (id) { return avatar({ type: 'pc', id: id }, 44); }).join('');
     var rec = bullets(recapOf({ here: here, prev: prev }), 3, 90);
-    return '<div class="sf-fc sf-fc--start" data-key="__start"><div class="sf-fc-title">Where they left off</div><div class="sf-fc-party">' + party + '</div>' +
+    return '<div class="sf-fc sf-fc--start" data-key="__start"><div class="sf-fc-startflag">START HERE</div><div class="sf-fc-title">Where they left off</div><div class="sf-fc-party">' + party + '</div>' +
       (rec.length ? '<ul>' + rec.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
   function stopOf(n, stops) {
@@ -1003,7 +1004,7 @@
         if (r.K < K) break;
         r.sc = Math.min(vw / r.W, vh / r.H); r.text = (mode === 1 ? 40 : 34) * F * r.sc; r.F = F;
         // prefer fewer columns unless more columns read clearly bigger
-        if (!best || r.text > best.text * 1.08) best = r;
+        if (!best || r.text > best.text * 1.12) best = r;
       }
     });
     FAR.dim[mode] = best;
@@ -1040,7 +1041,7 @@
     });
     var nb = bn + 1, labTop = 0;
     levels.forEach(function (l, i) { if (i > 0 && bandOf[i] !== bandOf[i - 1]) labTop = Math.max(labTop, 100 * (F + 0.4) * Math.min(3, maxIn[i] || 0)); });
-    var y0 = nb > 1 ? 40 + 70 * Math.min(F, 2) + 180 * Math.min(F, 3) + labTop : 40, y = y0, H = 0;
+    var y0 = nb > 1 ? 40 + 110 * Math.min(F, 3) + 70 * Math.min(F, 2) + 180 * Math.min(F, 3) + labTop : 40, y = y0, H = 0;
     levels.forEach(function (l, i) {
       if (i > 0 && bandOf[i] !== bandOf[i - 1]) { H = Math.max(H, y); y = y0; }
       pos[i] = { y: y, h: rhA[i] };
@@ -1077,6 +1078,16 @@
       st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
       st.el.style.transform = 'translate(-50%,-50%) scale(' + d.F + ')';
     });
+    layer.querySelectorAll('.sf-part, .sf-part-arrow').forEach(function (e) { e.parentNode.removeChild(e); });
+    if (d.K > 1) {
+      var ph = '';
+      for (var bi = 0; bi < d.K; bi++) {
+        var lbl = bi === 0 ? 'Part 1 &middot; Start' : bi === d.K - 1 ? 'Part ' + (bi + 1) + ' &middot; Endings' : 'Part ' + (bi + 1);
+        ph += '<div class="sf-part' + (bi === 0 ? ' is-first' : bi === d.K - 1 ? ' is-last' : '') + '" style="left:' + (d.bandX[bi] + d.bandW[bi] / 2) + 'px;top:20px;width:' + (d.bandW[bi] / d.F) + 'px;transform:translate(-50%,0) scale(' + d.F + ')">' + lbl + '</div>';
+        if (bi < d.K - 1) ph += '<div class="sf-part-arrow" style="left:' + (d.bandX[bi] + d.bandW[bi] + d.lanes) + 'px;top:20px;transform:translate(-50%,0) scale(' + d.F + ')">&#10140;</div>';
+      }
+      layer.insertAdjacentHTML('beforeend', ph);
+    }
     var stg = document.getElementById('sf-stage');
     stg.style.width = Math.max(G.width, FAR.W) + 'px'; stg.style.height = Math.max(G.height, FAR.H) + 'px';
     layer.style.width = FAR.W + 'px'; layer.style.height = FAR.H + 'px';
