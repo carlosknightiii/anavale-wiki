@@ -26,11 +26,11 @@
 
   /* The five kinds the DM asked to see. Graphics are the sheet's own art. */
   var KINDS = {
-    quest:   { label: 'Questline',        img: 'board',      cls: 'quest' },
-    flavor:  { label: 'Flavor path',      img: 'talk_masks', cls: 'flavor' },
-    irrev:   { label: 'No turning back',  img: null,         cls: 'irrev', svg: ONE_WAY },
-    combat:  { label: 'Combat',           img: 'init',       cls: 'combat' },
-    ending:  { label: 'Possible ending',  img: 'rest_long',  cls: 'ending' }
+    quest:   { label: 'Quest',            img: 'board',      cls: 'quest', def: 'Moves one of the party\'s quests forward' },
+    flavor:  { label: 'Story',            img: 'talk_masks', cls: 'flavor', def: 'Color and characters only, no quest and no fight' },
+    irrev:   { label: 'No turning back',  img: null,         cls: 'irrev', svg: ONE_WAY, def: 'A choice that cannot be undone' },
+    combat:  { label: 'Combat',           img: 'init',       cls: 'combat', def: 'A fight can happen here' },
+    ending:  { label: 'Possible ending',  img: 'rest_long',  cls: 'ending', def: 'The night can reasonably stop here' }
   };
   var KIND_ORDER = ['quest', 'flavor', 'irrev', 'combat', 'ending'];
 
@@ -707,7 +707,7 @@
   function renderLegend() {
     var el = document.getElementById('sf-legend');
     el.innerHTML = KIND_ORDER.map(function (kind) {
-      return '<button class="sf-legend-btn' + (HILITE === kind ? ' is-on' : '') + '" data-kind="' + kind + '" title="Highlight: ' + esc(KINDS[kind].label) + '">' + kindBadge(kind) + '</button>';
+      return '<button class="sf-legend-btn' + (HILITE === kind ? ' is-on' : '') + '" data-kind="' + kind + '" title="' + esc(KINDS[kind].label + ': ' + KINDS[kind].def) + ' (click to highlight)">' + kindBadge(kind) + '</button>';
     }).join('');
   }
   function applyHilite() {
@@ -981,7 +981,7 @@
     var lab = '';
     FAR.gedges.forEach(function (ge, i) {
       var t = ge.trip; if (!t || t.same) return;
-      lab += '<div class="sf-fl ' + (t.mi ? 'is-far' : 'is-unknown') + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span>On foot ' + esc(t.foot) + '</span><span class="mt">Mounted ' + esc(t.mount) + '</span>' : '<span>' + esc(t.text) + '</span>') + '</div>';
+      lab += '<div class="sf-fl ' + (t.mi ? 'is-far' : 'is-unknown') + '" data-e="' + i + '">' + (t.mi ? '<b>' + esc(t.text) + '</b><span><i class="sf-fl-ico">&#128099;</i>' + esc(t.foot) + '</span><span><i class="sf-fl-ico">&#128014;</i>' + esc(t.mount) + '</span>' : '<span>' + esc(t.text) + '</span>') + '</div>';
     });
     document.getElementById('sf-far-labels').innerHTML = lab;
     measureFar();
@@ -1111,14 +1111,17 @@
       r.headMax = Math.max.apply(null, real.map(function (g) { return g.head; }).concat([0]));
       r.minCards = real.length ? Math.min.apply(null, real.map(function (g) { return g.cardsH; })) : P.start;
       var maxGh = Math.max.apply(null, real.map(function (g) { return r.headMax + g.cardsH + P.pad; }).concat([0]));
+      var run = 0, prevG = null;
+      real.slice().sort(function (p, q) { return p.col - q.col; }).forEach(function (g) { run = prevG && prevG.col === g.col - 1 ? run + 1 : 0; g.sidx = run; prevG = g; });
+      r.stag = real.some(function (g) { return g.sidx > 0; }) ? 0.3 * maxGh : 0;
       real.forEach(function (g) { g.head = r.headMax; g.gh = maxGh; });
       var aoff = maxGh / 2, shift = hasStart ? Math.max(0, P.start / 2 - aoff) : 0;
-      r.h = rowPad * 2 + shift + Math.max(maxGh, hasStart ? aoff + P.start / 2 : 0);
+      r.h = rowPad * 2 + shift + r.stag + Math.max(maxGh, hasStart ? aoff + P.start / 2 : 0);
       r.y = y; r.top = y + rowPad + shift; r.anchor = r.top + aoff; y += r.h;
     });
     // columns, with wider gaps where a distance label has to fit
     var labW = 2700 * U, colW = [], gap = [], rkN = {}, maxRk = [];
-    for (var c = 0; c < nCols; c++) { colW[c] = 0; gap[c] = 420 * U; maxRk[c] = 0; }
+    for (var c = 0; c < nCols; c++) { colW[c] = 0; gap[c] = 560 * U; maxRk[c] = 0; }
     groups.forEach(function (g) { colW[g.col] = Math.max(colW[g.col], g.gw); });
     FAR.gedges.forEach(function (ge) {
       ge.skip = ge.b.col <= ge.a.col;
@@ -1126,12 +1129,12 @@
       ge.rk = rkN[ge.b.col] = (rkN[ge.b.col] == null ? 0 : rkN[ge.b.col] + 1);
       maxRk[ge.b.col] = Math.max(maxRk[ge.b.col], ge.rk);
       var lab = ge.trip && !ge.trip.same;
-      gap[ge.b.col] = Math.max(gap[ge.b.col], (lab ? labW + 420 * U : 420 * U) + ge.rk * 110 * U);
+      gap[ge.b.col] = Math.max(gap[ge.b.col], (lab ? labW + 560 * U : 560 * U) + ge.rk * 110 * U);
     });
-    var colX = [], x = P.HW + 200 * U;
+    var colX = [], x = P.HW + 700 * U;
     for (c = 0; c < nCols; c++) { colX[c] = x + (c ? gap[c] : 0); x = colX[c] + colW[c]; }
     var W = x + 260 * U;
-    var itemW = 5200 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(7 / per) * 600 * U + 500 * U;
+    var itemW = 5200 * U, per = Math.max(1, Math.floor((W - 200 * U) / itemW)), legH = Math.ceil(9 / per) * 600 * U + 500 * U;
     // stretch the rows so the whole chart has the same shape as the screen and leaves no empty bands
     var vpr = document.getElementById('sf-viewport').getBoundingClientRect();
     var want = W * Math.max(0.3, (vpr.height - 40) / Math.max(400, vpr.width - 40)) - legH - 160 * U;
@@ -1140,7 +1143,8 @@
     y += extra * rows.length;
     groups.forEach(function (g) {
       g.x = colX[g.col];
-      g.y = g.isStart ? g.row.anchor - P.start / 2 : g.row.top;
+      g.y = g.isStart ? g.row.anchor - P.start / 2 : g.row.top + (g.sidx % 2) * g.row.stag;
+      g.ay = g.y + (g.isStart ? P.start / 2 : g.gh / 2);
       g.cpos = g.stops.map(function (s, i) {
         var n = g.stops.length, ox = P.stack ? (P.off || 0) * i : (P.cw + P.cgap) * i;
         return { st: s, cx: g.x + P.pad + ox + P.cw / 2, cy: g.y + g.head + s[hk] / 2, z: n - i };
@@ -1152,17 +1156,17 @@
     var inSeen = {};
     FAR.gedges.forEach(function (ge) {
       if (ge.skip) { ge.geo[mode] = null; return; }
-      var a = ge.a, b = ge.b, x1 = a.x + a.gw, y1 = a.row.anchor, x2 = b.x, y2 = b.row.anchor;
+      var a = ge.a, b = ge.b, x1 = a.x + a.gw, y1 = a.ay, x2 = b.x, y2 = b.ay;
       var xm = y1 === y2 ? x1 : colX[a.col] + colW[a.col] + 230 * U + ge.rk * 110 * U;
       var pts = y1 === y2 ? [[x1, y1], [x2, y2]] : [[x1, y1], [xm, y1], [xm, y2], [x2, y2]];
       var k = inSeen[b.id] = (inSeen[b.id] || 0) + 1;
       ge.geo[mode] = { pts: pts, lx: (xm + x2) / 2, ly: y2 + (k > 1 ? 330 * U : 0), below: k > 1 };
     });
     groups.forEach(function (g) {
-      if (outN[g.id] > 1) gates.push({ txt: 'OR', cls: 'is-or', x: g.x + g.gw + 115 * U, y: g.row.anchor });
+      if (outN[g.id] > 1) gates.push({ txt: 'OR', cls: 'is-or', x: g.x + g.gw + 115 * U, y: g.ay });
       if (inN[g.id] > 1) {
         var alt = FAR.gedges.some(function (ge) { return !ge.skip && ge.b === g && ge.style !== 'main'; });
-        gates.push({ txt: alt ? 'OR' : 'AND', cls: alt ? 'is-or' : 'is-and', x: g.x - 170 * U, y: g.row.anchor });
+        gates.push({ txt: alt ? 'OR' : 'AND', cls: alt ? 'is-or' : 'is-and', x: g.x - 170 * U, y: g.ay });
       }
     });
     var H = y + 160 * U + legH;
@@ -1181,7 +1185,9 @@
     var sp = function (c) { return '<i class="sf-lg-sw ' + c + '"></i>'; };
     return '<div class="sf-legend">' +
       it(sp('sf-lg-sw--quest'), 'Quest') + it(sp('sf-lg-sw--story'), 'Story') + it(sp('sf-lg-sw--detour'), 'Optional detour') +
-      it(SHIELD_SVG.replace('sf-grp-shield', 'sf-lg-shield'), 'Combat') + it('<i class="sf-lg-start"></i>', 'Start') +
+      it(SHIELD_SVG.replace('sf-grp-shield', 'sf-lg-shield'), 'Combat') +
+      it('<svg class="sf-lg-ico sf-lg-ico--irrev" viewBox="0 0 24 24">' + ONE_WAY + '</svg>', 'No turning back') +
+      it(sp('sf-lg-sw--ending'), 'Possible ending') + it('<i class="sf-lg-start"></i>', 'Start') +
       it('<i class="sf-lg-line"></i>', 'Main route') + it('<i class="sf-lg-line sf-lg-line--opt"></i>', 'Optional route') +
       '</div>';
   }
