@@ -1011,59 +1011,82 @@
     best.apply();
   }
   function layoutOnce(mode, F, K) {
-    var hk = mode === 2 ? 'hComp' : 'hFull', w = (mode === 2 ? CARD2_W : CARD_W) * F, gx = mode === 2 ? 120 * F * 0.55 : 200;
+    var hk = mode === 2 ? 'hComp' : 'hFull', w = (mode === 2 ? CARD2_W : CARD_W) * F;
     var levels = [];
     FAR.cards.forEach(function (st) { (levels[st.level] = levels[st.level] || []).push(st); });
     levels = levels.map(function (l) { return l || []; });
-    // edges per gap decide how tall each gap between rows is
-    var gapCount = levels.map(function () { return 0; }), maxIn = levels.map(function () { return 0; });
-    var inN = {};
+    var LN = ['main', 'detour'], LNAME = { main: 'Main story', detour: 'Side detour' };
+    var labW = 210 * (F + 0.4), nL = levels.length;
+    // which gaps need room for a distance label, and how many lines run through each
+    var hasLab = levels.map(function () { return false; }), cnt = levels.map(function () { return 0; });
     FAR.edges.forEach(function (ed) {
       if (ed.b.level === 0) return;
-      gapCount[ed.a.level]++; if (ed.b.level - 1 !== ed.a.level) gapCount[ed.b.level - 1]++;
-      inN[ed.b.n.key] = (inN[ed.b.n.key] || 0) + 1;
+      var t = ed.trip; if (t && !t.same) hasLab[ed.b.level] = true;
+      cnt[ed.b.level]++; cnt[ed.a.level + 1] = (cnt[ed.a.level + 1] || 0) + 1;
     });
-    levels.forEach(function (l, i) { l.forEach(function (st) { maxIn[i] = Math.max(maxIn[i], inN[st.n.key] || 0); }); });
-    var pos = {}, rowW = [], gapH = [], rhA = [];
-    levels.forEach(function (l, i) {
-      rhA[i] = Math.max.apply(null, l.map(function (st) { return st[hk] * F; }).concat([0]));
-      rowW[i] = l.length * w + Math.max(0, l.length - 1) * gx;
-      var lab = 100 * (F + 0.4) * Math.min(3, maxIn[i + 1] || 0);
-      gapH[i] = 90 * Math.min(F, 2) + 22 * Math.min(F, 3) * (gapCount[i] || 0) + lab;
-    });
-    // wrap the chain into K side-by-side columns of roughly equal height
-    var tot = 0; levels.forEach(function (l, i) { tot += rhA[i] + gapH[i]; });
-    K = Math.max(1, Math.min(K || 1, levels.length));
+    var gapB = levels.map(function (l, i) { return 110 * F + 28 * F * Math.min(cnt[i] || 0, 6) + (hasLab[i] ? labW : 0); });
+    // wrap into K rows of roughly equal width
+    var tot = 0; levels.forEach(function (l, i) { tot += w + gapB[i]; });
+    K = Math.max(1, Math.min(K || 1, nL));
     var bandOf = [], bn = 0, acc = 0;
     levels.forEach(function (l, i) {
-      bandOf[i] = bn; acc += rhA[i] + gapH[i];
-      if (bn < K - 1 && i < levels.length - 1 && acc >= tot * (bn + 1) / K) bn++;
+      bandOf[i] = bn; acc += w + gapB[i];
+      if (bn < K - 1 && i < nL - 1 && acc >= tot * (bn + 1) / K) bn++;
     });
-    var nb = bn + 1, labTop = 0;
-    levels.forEach(function (l, i) { if (i > 0 && bandOf[i] !== bandOf[i - 1]) labTop = Math.max(labTop, 100 * (F + 0.4) * Math.min(3, maxIn[i] || 0)); });
-    var y0 = nb > 1 ? 40 + 110 * Math.min(F, 3) + 70 * Math.min(F, 2) + 180 * Math.min(F, 3) + labTop : 40, y = y0, H = 0;
+    var nb = bn + 1, cross = 0, longOut = [], crossIn = [];
+    for (var q = 0; q < nb; q++) { longOut[q] = 0; crossIn[q] = 0; }
+    FAR.edges.forEach(function (ed) {
+      if (ed.b.level === 0) return;
+      var ba = bandOf[ed.a.level], bb = bandOf[ed.b.level];
+      if (ba !== bb) { cross++; longOut[ba]++; crossIn[bb]++; }
+      else if (ed.b.level !== ed.a.level + 1) longOut[ba]++;
+    });
+    var gut = 120 * F + 24 * F * Math.min(cross, 10), step = 26 * F;
+    // cells: level x lane
+    var cell = levels.map(function (l) { var c = {}; l.forEach(function (st) { var k = st.n.lane === 'detour' ? 'detour' : 'main'; (c[k] = c[k] || []).push(st); }); return c; });
+    var bandX = [], bandW = [], lx = [];
+    for (q = 0; q < nb; q++) { bandX[q] = gut; bandW[q] = 0; }
     levels.forEach(function (l, i) {
-      if (i > 0 && bandOf[i] !== bandOf[i - 1]) { H = Math.max(H, y); y = y0; }
-      pos[i] = { y: y, h: rhA[i] };
-      y += rhA[i] + gapH[i];
+      var b = bandOf[i];
+      bandW[b] += gapB[i]; lx[i] = bandX[b] + bandW[b]; bandW[b] += w;
     });
-    H = Math.max(H, y);
-    var bandW = [], bandX = [];
-    for (var q = 0; q < nb; q++) bandW[q] = w;
-    levels.forEach(function (l, i) { bandW[bandOf[i]] = Math.max(bandW[bandOf[i]], rowW[i]); });
-    var laneN = 0; FAR.edges.forEach(function (ed) { if (ed.b.level <= ed.a.level + 1 && ed.b.level !== ed.a.level + 1) laneN++; else if (ed.b.level > ed.a.level + 1) laneN++; });
-    var lanes = Math.min(laneN, 10) * LANE * Math.min(F, 2) + 120;
-    var cx0 = lanes;
-    for (q = 0; q < nb; q++) { bandX[q] = cx0; cx0 += bandW[q] + 2 * lanes; }
-    var W = cx0 - 2 * lanes + lanes, maxW = bandW[0];
-    return { F: F, K: nb, W: W, H: H, bandOf: bandOf, bandX: bandX, bandW: bandW, levels: levels, pos: pos, gapH: gapH, rowW: rowW, maxW: maxW, lanes: lanes, w: w, gx: gx, hk: hk, mode: mode,
+    var y = 40, bands = [], laneInfo = {};
+    var pad = 40 * F;
+    for (q = 0; q < nb; q++) {
+      var info = { header: y, lanes: [], x0: bandX[q], w: bandW[q] };
+      var topM = 110 * F + 40 * F + step * Math.min(crossIn[q], 8);
+      var ly = y + topM; info.laneTop = ly;
+      LN.forEach(function (ln) {
+        var mh = 0, any = false;
+        levels.forEach(function (l, i) {
+          if (bandOf[i] !== q || !cell[i][ln]) return; any = true;
+          var s = 0; cell[i][ln].forEach(function (st, k) { s += st[hk] * F + (k ? 40 * F : 0); }); mh = Math.max(mh, s);
+        });
+        if (!any) return;
+        var rowH = mh + 2 * pad + 40 * F;
+        info.lanes.push({ key: ln, name: LNAME[ln], top: ly, h: rowH, inner: ly + pad + 40 * F, ih: mh });
+        ly += rowH + 24 * F;
+      });
+      info.bottom = ly - 24 * F;
+      info.chB = info.bottom + 40 * F; info.chT = info.laneTop - 30 * F;
+      y = info.bottom + 60 * F + step * Math.min(longOut[q], 12) + 30 * F;
+      bands.push(info);
+    }
+    var maxBW = Math.max.apply(null, bandW), W = gut + maxBW + 160 * F, H = y;
+    return { F: F, K: nb, W: W, H: H, bandOf: bandOf, bandX: bandX, bandW: bandW, bands: bands, gapB: gapB, lx: lx, gut: gut, w: w, hk: hk, mode: mode, levels: levels, cell: cell, labW: labW, step: step, lanes: gut,
       apply: function () {
         var self = this;
         self.levels.forEach(function (l, i) {
-          var bi = self.bandOf[i], x = self.bandX[bi] + (self.bandW[bi] - self.rowW[i]) / 2;
-          l.forEach(function (st) {
-            st['cx' + mode] = x + self.w / 2; st['cy' + mode] = self.pos[i].y + self.pos[i].h / 2; st['w' + mode] = self.w; st['h' + mode] = st[self.hk] * self.F;
-            x += self.w + self.gx;
+          var info = self.bands[self.bandOf[i]];
+          info.lanes.forEach(function (ln) {
+            var cs = self.cell[i][ln.key]; if (!cs) return;
+            var s = 0; cs.forEach(function (st, k) { s += st[self.hk] * self.F + (k ? 40 * self.F : 0); });
+            var yy = ln.inner + (ln.ih - s) / 2;
+            cs.forEach(function (st) {
+              var hh = st[self.hk] * self.F;
+              st['cx' + mode] = self.lx[i] + self.w / 2; st['cy' + mode] = yy + hh / 2; st['w' + mode] = self.w; st['h' + mode] = hh;
+              yy += hh + 40 * self.F;
+            });
           });
         });
       } };
@@ -1078,16 +1101,18 @@
       st.el.style.left = st.cx + 'px'; st.el.style.top = st.cy + 'px';
       st.el.style.transform = 'translate(-50%,-50%) scale(' + d.F + ')';
     });
-    layer.querySelectorAll('.sf-part, .sf-part-arrow').forEach(function (e) { e.parentNode.removeChild(e); });
-    if (d.K > 1) {
-      var ph = '';
-      for (var bi = 0; bi < d.K; bi++) {
+    layer.querySelectorAll('.sf-part, .sf-lane').forEach(function (e) { e.parentNode.removeChild(e); });
+    var ph = '';
+    d.bands.forEach(function (bd, bi) {
+      if (d.K > 1) {
         var lbl = bi === 0 ? 'Part 1 &middot; Start' : bi === d.K - 1 ? 'Part ' + (bi + 1) + ' &middot; Endings' : 'Part ' + (bi + 1);
-        ph += '<div class="sf-part' + (bi === 0 ? ' is-first' : bi === d.K - 1 ? ' is-last' : '') + '" style="left:' + (d.bandX[bi] + d.bandW[bi] / 2) + 'px;top:20px;width:' + (d.bandW[bi] / d.F) + 'px;transform:translate(-50%,0) scale(' + d.F + ')">' + lbl + '</div>';
-        if (bi < d.K - 1) ph += '<div class="sf-part-arrow" style="left:' + (d.bandX[bi] + d.bandW[bi] + d.lanes) + 'px;top:20px;transform:translate(-50%,0) scale(' + d.F + ')">&#10140;</div>';
+        ph += '<div class="sf-part' + (bi === 0 ? ' is-first' : bi === d.K - 1 ? ' is-last' : '') + '" style="left:' + bd.x0 + 'px;top:' + bd.header + 'px;transform:scale(' + d.F + ')">' + lbl + '</div>';
       }
-      layer.insertAdjacentHTML('beforeend', ph);
-    }
+      bd.lanes.forEach(function (ln) {
+        ph += '<div class="sf-lane sf-lane--' + ln.key + '" style="left:' + (bd.x0 - 20 * d.F) + 'px;top:' + ln.top + 'px;width:' + (bd.w + 40 * d.F) + 'px;height:' + ln.h + 'px"><span style="transform:scale(' + d.F + ')">' + ln.name + '</span></div>';
+      });
+    });
+    layer.insertAdjacentHTML('afterbegin', ph);
     var stg = document.getElementById('sf-stage');
     stg.style.width = Math.max(G.width, FAR.W) + 'px'; stg.style.height = Math.max(G.height, FAR.H) + 'px';
     layer.style.width = FAR.W + 'px'; layer.style.height = FAR.H + 'px';
@@ -1097,28 +1122,35 @@
   /* orthogonal routes between rows. Neighbouring rows use the gap between
      them; longer jumps leave by the side lanes so nothing crosses a card. */
   function routeFar() {
-    var d = FAR.dim[FAR.mode], F = d.F, exitN = {}, entN = {}, gapRank = {}, laneK = 0;
+    var d = FAR.dim[FAR.mode], F = d.F, rk = {};
+    function rank(k) { rk[k] = (rk[k] || 0) + 1; return rk[k] - 1; }
     var outOf = {}, intoN = {};
     FAR.edges.forEach(function (ed) { (outOf[ed.a.n.key] = outOf[ed.a.n.key] || []).push(ed); (intoN[ed.b.n.key] = intoN[ed.b.n.key] || []).push(ed); });
-    Object.keys(outOf).forEach(function (k) { outOf[k].sort(function (p, q) { return p.b.cx - q.b.cx; }); });
-    Object.keys(intoN).forEach(function (k) { intoN[k].sort(function (p, q) { return p.a.cx - q.a.cx; }); });
-    var sp = Math.min(F, 2.5) * 70;
-    function rank(gap) { gapRank[gap] = (gapRank[gap] || 0) + 1; return gapRank[gap] - 1; }
+    Object.keys(outOf).forEach(function (k) { outOf[k].sort(function (p, q) { return p.b.cy - q.b.cy; }); });
+    Object.keys(intoN).forEach(function (k) { intoN[k].sort(function (p, q) { return p.a.cy - q.a.cy; }); });
+    var st = d.step;
     FAR.edges.forEach(function (ed) {
       var a = ed.a, b = ed.b;
       if (b.level === 0) { ed.pts = null; return; }
       var oi = outOf[a.n.key].indexOf(ed), on = outOf[a.n.key].length, ii = intoN[b.n.key].indexOf(ed), inn = intoN[b.n.key].length;
-      var x1 = a.cx + (oi - (on - 1) / 2) * Math.min(sp, (a.fw - 120) / Math.max(1, on)), y1 = a.cy + a.fh / 2;
-      var x2 = b.cx + (ii - (inn - 1) / 2) * Math.min(sp, (b.fw - 120) / Math.max(1, inn)), y2 = b.cy - b.fh / 2;
-      ed.ii = ii; ed.x2 = x2; ed.y2 = y2;
-      var step = 30 * Math.min(F, 3), pts;
-      if (b.level === a.level + 1 && d.bandOf[b.level] === d.bandOf[a.level]) {
-        var yy = y1 + 60 * Math.min(F, 2) + rank('g' + a.level) * step;
-        pts = [[x1, y1], [x1, yy], [x2, yy], [x2, y2]]; ed.kind = 'next'; ed.yy = yy;
+      var x1 = a.cx + a.fw / 2, y1 = a.cy + (oi - (on - 1) / 2) * Math.min(40 * F, a.fh / (on + 1));
+      var x2 = b.cx - b.fw / 2, y2 = b.cy + (ii - (inn - 1) / 2) * Math.min(40 * F, b.fh / (inn + 1));
+      ed.ii = ii; ed.x2 = x2; ed.y2 = y2; ed.h = true;
+      var ba = d.bandOf[a.level], bb = d.bandOf[b.level], pts;
+      var xv, xT;
+      if (ba === bb && b.level === a.level + 1) {
+        var xm = x1 + 28 * F + rank('z' + b.level) * st;
+        pts = [[x1, y1], [xm, y1], [xm, y2], [x2, y2]]; ed.kind = 'next';
       } else {
-        var right = b.level > a.level || true, lane = laneK++ % 10, ba = d.bandOf[a.level], xl = (b.cx >= a.cx ? d.bandX[ba] + d.bandW[ba] + 60 + lane * LANE * Math.min(F, 2) : d.bandX[ba] - 60 - lane * LANE * Math.min(F, 2));
-        var ya = y1 + 60 * Math.min(F, 2) + rank('g' + a.level) * step, yb = y2 - 70 * Math.min(F, 2) - 110 * F * 0.8 * Math.min(2, inn) * 0 - rank('h' + (b.level - 1)) * step;
-        pts = [[x1, y1], [x1, ya], [xl, ya], [xl, yb], [x2, yb], [x2, y2]]; ed.kind = 'long'; ed.yy = yb;
+        xv = x1 + 28 * F + rank('z' + (a.level + 1)) * st;
+        xT = x2 - d.gapB[b.level] + 28 * F + rank('z' + b.level) * st;
+      if (ba === bb) {
+        var chY = d.bands[ba].chB + rank('cb' + ba) * st;
+        pts = [[x1, y1], [xv, y1], [xv, chY], [xT, chY], [xT, y2], [x2, y2]]; ed.kind = 'long';
+      } else {
+        var chB = d.bands[ba].chB + rank('cb' + ba) * st, chT = d.bands[bb].chT - rank('ct' + bb) * st, gx = 50 * F + rank('gu') * 24 * F;
+        pts = [[x1, y1], [xv, y1], [xv, chB], [gx, chB], [gx, chT], [xT, chT], [xT, y2], [x2, y2]]; ed.kind = 'wrap';
+      }
       }
       ed.pts = pts;
     });
@@ -1134,10 +1166,10 @@
       if (!ed.pts) return;
       var pts = ed.pts.map(function (q) { return q.slice(); });
       var last = pts[pts.length - 1], prev = pts[pts.length - 2];
-      var tip = [last[0], last[1]], base = [tip[0], tip[1] - ar];
+      var tip = [last[0], last[1]], base = [tip[0] - ar, tip[1]];
       pts[pts.length - 1] = base;
       var path = 'M' + pts.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L');
-      var tri = [[tip[0], tip[1]], [base[0] - ar * 0.55, base[1]], [base[0] + ar * 0.55, base[1]]];
+      var tri = [[tip[0], tip[1]], [base[0], base[1] - ar * 0.55], [base[0], base[1] + ar * 0.55]];
       var col = ed.jc != null ? ' sf-jc' + ed.jc : '';
       d += '<path class="sf-fe sf-fe--' + ed.style + col + '" d="' + path + '" vector-effect="non-scaling-stroke"/>' +
         '<path class="sf-fa sf-fa--' + ed.style + col + '" d="M' + tri.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + 'z"/>';
@@ -1148,8 +1180,8 @@
       var el = document.querySelector('#sf-far-labels .sf-fl[data-e="' + i + '"]'); if (!el) return;
       if (!ed.pts) { el.style.display = 'none'; return; }
       el.style.display = '';
-      el.style.left = ed.x2 + 'px'; el.style.top = (ed.y2 - 45 * F - (ed.ii % 3) * 100 * (F + 0.4)) + 'px';
-      el.style.transform = 'translate(-50%,-100%) scale(' + lf.toFixed(3) + ')';
+      el.style.left = (ed.x2 - 20 * F) + 'px'; el.style.top = (ed.y2 - 14 * F - (ed.ii % 3) * 120 * (F + 0.4)) + 'px';
+      el.style.transform = 'translate(-100%,-100%) scale(' + lf.toFixed(3) + ')';
     });
   }
   /* crossing a zoom threshold swaps layouts: keep the scene nearest the
