@@ -999,8 +999,8 @@
     var best = null, cands = mode === 1 ? [1] : [2, 2.6, 3.2, 4, 5, 6];
     cands.forEach(function (F) {
       var r = layoutOnce(mode, F);
-      var text = (mode === 1 ? 40 : 34) * F * Math.min(vw / r.W, Math.max(vh / r.H, 0.2));
-      r.sc = Math.max(vw / r.W * 0, Math.min(vw / r.W, Math.max(vh / r.H, 0.2))); r.text = text; r.F = F;
+      var text = (mode === 1 ? 40 : 34) * F * Math.min(vw / r.W, vh / r.H);
+      r.sc = Math.min(vw / r.W, vh / r.H); r.text = text; r.F = F;
       if (!best || (mode === 2 ? r.text > best.text : false)) best = r;
     });
     FAR.dim[mode] = best;
@@ -1154,7 +1154,7 @@
     applyFar();
   }
   function zoomAt(f, cx, cy) {
-    var ns = Math.min(2.5, Math.max(0.05, VIEW.s * f));
+    var ns = Math.min(2.5, Math.max(0.008, VIEW.s * f));
     VIEW.x = cx - (cx - VIEW.x) * (ns / VIEW.s);
     VIEW.y = cy - (cy - VIEW.y) * (ns / VIEW.s);
     VIEW.s = ns; applyView();
@@ -1165,7 +1165,7 @@
       var mode = FAR.dim[1].sc * 0.97 >= FAR_COMPACT ? 1 : 2;
       var sc = Math.min(FAR.dim[mode].sc * 0.97, mode === 1 ? FAR_AT - 0.02 : FAR_COMPACT - 0.01);
       setFarMode(mode); INFAR = true;
-      VIEW.s = Math.max(0.05, sc);
+      VIEW.s = Math.max(0.008, sc);
       VIEW.x = (vp.width - FAR.W * VIEW.s) / 2; VIEW.y = 20; applyView();
       return;
     }
