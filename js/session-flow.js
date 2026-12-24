@@ -1105,7 +1105,7 @@
       if (P.stack && n > 1) lw = Math.max(lw, Math.max.apply(null, g.stops.map(function (s) { return s.n.title.length; })) * 140 * U + 330 * U + g.padL * U);
       g.lw = lw; g.lines = Math.min(3, Math.max(1, Math.ceil(est / lw)));
       g.listed = !!(P.stack && n > 1);
-      g.head = (340 * U + g.lines * tf * 1.1) * (P.stack ? 0.62 : 1) + (g.listed ? n * 290 * U + 140 * U : 0);
+      g.head = (340 * U + g.lines * tf * 1.1) * (P.stack ? 0.9 : 1) + (g.listed ? n * 290 * U + 140 * U : 0);
       g.cardsH = g.listed ? 0 : Math.max.apply(null, g.stops.map(function (s) { return s[hk] * cs; }));
       g.gw = lw + 2 * P.pad;
     });
@@ -1262,7 +1262,7 @@
     if (!FAR || !G || !FAR.W) return;
     var d = FAR.dim[FAR.mode], U = d.U, zinv = 1 / VIEW.s;
     // below the switch the overview type shrinks smoothly toward the size the readable view has at the switch, so nothing jumps
-    var kU = FAR.mode === 2 ? Math.min(1, Math.max(0.34, 19 * zinv / 280)) : 1;
+    var kU = FAR.mode === 2 ? Math.min(0.85, Math.max(0.34, 19 * zinv / 280)) : 1;
     document.getElementById('sf-far').style.setProperty('--sf-u', (U * kU).toFixed(3));
     var sw = Math.round(Math.max(36 * U, 3 * zinv)), tag = FAR.mode + ':' + sw;
     if (FAR.lastSw === tag) return;
