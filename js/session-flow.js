@@ -759,21 +759,24 @@
     var ra = (n.blocks || []).find(function (b) { return b.category === 'read_aloud'; });
     if (ra) { var ri = scanInfo([ra]); lead = lead.concat(ri.featured, ri.links); }
     if (n.firstScene && n.opening) lead.push(n.opening);
-    lead = lead.concat((n.info && n.info.featured) || [], (n.info && n.info.links) || []);
+    // Only a place the scene itself declares or opens with counts. A place that is just mentioned somewhere in the text
+    // (paper from Prismhold, a town the party is heading to) never sets where the scene happens.
+    if (n.h2 && n.h2.location && n.h2.location.id) lead.unshift({ type: n.h2.location.type || 'poi', id: n.h2.location.id, declared: true });
     var cands = [];
     for (var i = 0; i < lead.length; i++) {
       var f = lead[i];
       if (['poi', 'city', 'nation'].indexOf(f.type) < 0) continue;
       var e = D.ent[f.type] && D.ent[f.type][f.id];
-      if (e) cands.push({ type: f.type, id: f.id, e: e });
+      if (e) cands.push({ type: f.type, id: f.id, e: e, declared: !!f.declared });
     }
     // a place named in the scene's own title wins over one that is only mentioned (the Ferry scene is at the ferry, not at the town it is heading to)
     var title = ' ' + String(n.title || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ') + ' ';
     var named = cands.filter(function (cd) {
       return String(cd.e.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').some(function (wd) { return wd.length >= 4 && ['the', 'of', 'at', 'and'].indexOf(wd) < 0 && title.indexOf(' ' + wd + ' ') >= 0; });
     });
-    var pickd = named[0] || cands[0] || null;
-    if (pickd) pickd.named = !!named[0];
+    var decl = cands.filter(function (cd) { return cd.declared; })[0];
+    var pickd = decl || named[0] || cands[0] || null;
+    if (pickd) { pickd.named = !!named[0] || !!decl; pickd.src = decl ? 'declared' : named[0] ? 'title' : 'narration'; }
     return pickd;
   }
   function locOf(ref) {
@@ -845,12 +848,14 @@
     stops.forEach(function (st) {
       var lane = st.n.lane;
       // a detour scene that only mentions another place stays where its detour already is
-      if (st.loc && lane !== 'main' && carry[lane] && st.ref && !st.ref.named) st.loc = Object.assign({}, carry[lane], { inherited: true });
-      else if (st.loc) carry[lane] = st.loc;
+      if (st.loc && lane !== 'main' && carry[lane] && st.ref && !st.ref.named) { st.loc = Object.assign({}, carry[lane], { inherited: true }); st.locSrc = 'inherited'; }
+      else if (st.loc) { carry[lane] = st.loc; st.locSrc = st.ref ? st.ref.src : 'inferred'; }
       else if (carry[lane] && !(lane === 'main' && !G.edges.some(function (e) { return e.to === st.n.key && e.style !== 'jump' && e.style !== 'side'; }))) {
-        st.loc = Object.assign({}, carry[lane], { inherited: true });
+        st.loc = Object.assign({}, carry[lane], { inherited: true }); st.locSrc = 'inherited';
       }
+      if (!st.loc) st.locSrc = 'none';
     });
+    try { window.SF_AUDIT = stops.map(function (st) { return { num: st.num, title: st.n.title, lane: st.n.lane, place: st.loc ? st.loc.name : null, src: st.locSrc || (st.loc && st.loc.inherited ? 'inherited' : 'none') }; }); } catch (e) {}
     return { stops: stops, byKey: byKey };
   }
 
@@ -1024,10 +1029,14 @@
       g.combat = g.stops.some(function (s) { return s.kinds.combat; });
       var f = g.stops[0], l = f.loc;
       g.rowKey = townKey(f);
-      g.rowName = l ? (l.town ? l.town.name : l.name) : 'Elsewhere';
+      g.rowName = l ? (l.town ? l.town.name : l.name) : 'Location not set';
       g.rowImg = l ? (l.town ? l.town.img : l.img) : '';
-      g.name = g.kind === 'quest' ? D.quests[g.q].name : (l ? l.name : f.n.title);
-      g.qimg = g.kind === 'quest' ? (D.quests[g.q].thumbnail ? absImg(D.quests[g.q].thumbnail) : '') : (l && l.img ? l.img : '');
+      // a place name only labels a group when every scene in it really is there; otherwise the group is labelled by its town
+      var strong = function (x) { return x.locSrc === 'declared' || x.locSrc === 'title' || x.locSrc === 'narration'; };
+      var sure = l && strong(f) && g.stops.every(function (x) { return x.loc && x.loc.id === l.id && (strong(x) || g.kind === 'detour'); });
+      var lbl = !l ? null : (sure || !l.town) ? l : l.town;
+      g.name = g.kind === 'quest' ? D.quests[g.q].name : (lbl ? lbl.name : f.n.title);
+      g.qimg = g.kind === 'quest' ? (D.quests[g.q].thumbnail ? absImg(D.quests[g.q].thumbnail) : '') : (lbl && lbl.img ? lbl.img : '');
       g.kicker = g.kind === 'quest' ? 'Quest' : g.kind === 'detour' ? 'Optional detour' : 'Story';
     });
     var first = groups[1]; S.rowKey = first ? first.rowKey : '__none'; S.rowName = first ? first.rowName : ''; S.rowImg = first ? first.rowImg : '';
