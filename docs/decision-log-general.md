@@ -6,6 +6,8 @@
 
 ---
 
+**2026-12-27 (project thread, Supabase egress) - Test browsers use placeholder pictures.** The free plan went to 12.9 of 5 GB cached egress. Daily spikes on the Supabase usage page followed the days of heavy build and browser testing (6.84 GB on Dec 23). Per-file records were not retained, so this is the most likely cause, not a proven one. Rule added to CLAUDE.md section 9.
+
 **2026-12-23 (project thread "Session Flow", PRs through 154) - Session Flow page (`session-flow.html`, `js/session-flow.js`, `css/session-flow.css`), DM-only.**
 - A zoomable flow chart for session prep, driven by live Supabase (`field_guide_sessions`, `quest_progress`, `quests`, world entities). It shows where the players left off and the possible endings, and tells questlines, flavor paths, no-turning-back choices and combat apart. Same password seal as `dm.html` (`sessionStorage.dm_auth`), local dev skips it, `noindex`, never linked from the wiki. Only write is `session_flow_marks`.
 - Far zoom (approved from a Figma mockup): towns are rows, time runs left to right. Related scenes are grouped (quest, story, optional detour), stacked top-left with a count badge below 30% zoom, red shield on groups with combat, START circle, thick routes, bottom legend. Between 30% and 70% the groups unstack.
