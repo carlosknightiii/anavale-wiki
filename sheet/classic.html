@@ -9369,6 +9369,33 @@
     }
   }
 
+  // Shrink to at most 800px before upload: the portrait never displays larger.
+  // Falls back to the original file if the browser cannot decode or encode it.
+  function shrinkPhoto(file) {
+    return new Promise(function(resolve) {
+      var img = new Image();
+      var src = URL.createObjectURL(file);
+      function done(blob) { URL.revokeObjectURL(src); resolve(blob && blob.size < file.size ? blob : file); }
+      img.onerror = function() { done(null); };
+      // Safari cannot write WebP (it hands back a PNG), so use JPEG there.
+      function encode(canvas) {
+        canvas.toBlob(function(blob) {
+          if (blob && blob.type === 'image/webp') return done(blob);
+          canvas.toBlob(done, 'image/jpeg', 0.85);
+        }, 'image/webp', 0.82);
+      }
+      img.onload = function() {
+        var scale = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        encode(canvas);
+      };
+      img.src = src;
+    });
+  }
+
   // Replace flow: a single upsert:true upload, no separate remove() call
   // first. The old remove()-then-upload() pattern was fragile — it hit
   // "The resource already exists" for players replacing an existing photo
@@ -9379,9 +9406,12 @@
     var file = input.files && input.files[0];
     if (!file || !CHAR_ID) return;
     showToast('Uploading…');
-    var path = 'characters/' + CHAR_ID;
-    sb.storage.from('character-photos').upload(path, file, { upsert: true, cacheControl: '3600', contentType: file.type })
-      .then(function(res) {
+    // A new path per upload, so the picture can be cached for a year without going stale.
+    var path = 'characters/' + CHAR_ID + '-' + Date.now();
+    shrinkPhoto(file).then(function(photo) {
+    file = photo;
+    return sb.storage.from('character-photos').upload(path, file, { upsert: true, cacheControl: '31536000', contentType: file.type });
+    }).then(function(res) {
         if (res.error) { showToast('Upload failed — ' + res.error.message, true); return; }
         var url = SB_URL + '/storage/v1/object/public/character-photos/' + path;
         PHOTO_URL = url;

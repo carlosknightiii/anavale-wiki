@@ -56,10 +56,10 @@
   function trunc(t,n){t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1).replace(/\s+\S*$/,'')+'...':t}
   function skiKey(t){t=String(t);if(SKI[t])return SKI[t];var k=Object.keys(SKI).filter(function(n){return t.indexOf(n)===0})[0];return k?SKI[k]:''}
   function chip(k,t,src,o){o=o||{};var c=o.c||KIND[k][0],lab=src?'FROM CHAPTER '+src:KIND[k][1],ic='';
-    if(o.ab)ic='<img class="vi" src="'+H.U(AC[o.ab][1])+'" alt="">';
+    if(o.ab)ic='<img loading="lazy" decoding="async" class="vi" src="'+H.U(AC[o.ab][1])+'" alt="">';
     else if(o.html)ic=o.html;
-    else if(skiKey(t))ic='<img class="vi" src="'+H.U(skiKey(t))+'" alt="">';
-    else if(o.img)ic='<img class="vi" src="'+o.img+'" alt="">';
+    else if(skiKey(t))ic='<img loading="lazy" decoding="async" class="vi" src="'+H.U(skiKey(t))+'" alt="">';
+    else if(o.img)ic='<img loading="lazy" decoding="async" class="vi" src="'+o.img+'" alt="">';
     else ic='<span class="vi" style="display: inline-flex; align-items: center; justify-content: center; background: #2b3555; color: '+c+'; font-weight: 700">'+esc(String(t).charAt(0))+'</span>';
     var v=o.v?'<span class="v">'+esc(o.v)+'</span>':'';
     return '<span class="s7-chip'+(k==='story'?' story':'')+'" style="--c: '+c+'"><span class="vb">'+ic+v+'</span><span><small>'+lab+'</small>'+esc(t)+'</span></span>'}
@@ -145,7 +145,7 @@
     var h='<div class="s7-title"><span class="r4-h" style="font-size: 30px">Your Story</span><span style="font-size: 15px; color: #9aa5c2">The tale of '+esc(ch.name)+', from '+X+' first breath to today</span></div>'
       +'<div class="s7-gains"><div class="hd"><b>What your story gave you</b><span style="font-size: 14px; color: #9aa5c2">Every bonus below is already counted on your sheet. The chapter it came from is in each badge.</span></div>'+gh+'</div><div class="s7-book"><div class="s7-spine"></div>';
     chapters.forEach(function(c,i){var side=i%2?'r':'l';
-      h+='<div class="s7-ch '+side+'"><div class="s7-node"><i>'+c.n+'</i><span>'+c.lbl+'</span></div><div class="s7-pic" onPointerMove="{{par}}" onPointerLeave="{{parOff}}"><div class="fr"><img class="main" src="'+c.main+'" alt="'+esc(c.title)+'"></div>'+(c.inset?'<img class="inset" src="'+c.inset+'" alt="">':'')+'</div>'
+      h+='<div class="s7-ch '+side+'"><div class="s7-node"><i>'+c.n+'</i><span>'+c.lbl+'</span></div><div class="s7-pic" onPointerMove="{{par}}" onPointerLeave="{{parOff}}"><div class="fr"><img loading="lazy" decoding="async" class="main" src="'+c.main+'" alt="'+esc(c.title)+'"></div>'+(c.inset?'<img loading="lazy" decoding="async" class="inset" src="'+c.inset+'" alt="">':'')+'</div>'
        +'<div class="s7-page"><div class="chn">CHAPTER '+c.n+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.text)+'</p>'+(c.you?'<div class="you">'+esc(c.you)+'</div>':'')
        +(c.chips.length?'<div class="s7-gave"><span class="lb">THIS GAVE YOU</span><div class="s7-chips">'+c.chips.map(function(e){return chipHtml(Object.assign({},e,{src:'',cimg:c.main}))}).join('')+'</div></div>':'')+'</div></div>'});
     h+='<div class="s7-end"><span>To be continued...</span></div></div>';

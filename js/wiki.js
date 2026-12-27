@@ -73,7 +73,7 @@ function renderNotFound(el, hash) {
 function entryImage(src, alt, extraClass) {
   if (!src) return '';
   var cls = 'entry-hero-image' + (extraClass ? ' ' + extraClass : '');
-  return '<img class="' + cls + '" src="' + esc(src)
+  return '<img loading="lazy" decoding="async" class="' + cls + '" src="' + esc(src)
     + '" alt="' + esc(alt || '') + '">';
 }
 
@@ -1050,7 +1050,7 @@ function renderHome(el) {
         + '<div class="type-card-video-overlay"></div>'
       + '</div>'
       + '<div class="type-card-content">'
-        + '<img class="type-card-icon" src="' + t.icon + '" alt="' + t.name + '">'
+        + '<img loading="lazy" decoding="async" class="type-card-icon" src="' + t.icon + '" alt="' + t.name + '">'
         + '<div class="type-card-name">' + t.name + '</div>'
         + '<div class="type-card-element">' + t.element + '</div>'
         + '<div class="type-card-desc">' + t.desc + '</div>'
@@ -1459,7 +1459,7 @@ function renderGods(el) {
 
     var imgHtml = c.image
       ? '<div style="width:100%;border-radius:8px 8px 0 0;overflow:hidden;margin-bottom:1.25rem;">'
-        + '<img src="' + esc(c.image) + '" alt="' + esc(c.name) + '" '
+        + '<img loading="lazy" decoding="async" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" '
         + 'style="width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center top;display:block;" '
         + 'onerror="this.parentElement.style.display=\'none\'">'
         + '</div>'
@@ -1575,7 +1575,7 @@ function cityCard(city) {
   if (vis === 'hidden') return '';
 
   var imgHtml = city.image
-    ? '<img class="settlement-card-img" src="' + esc(city.image)
+    ? '<img loading="lazy" decoding="async" class="settlement-card-img" src="' + esc(city.image)
       + '" alt="' + esc(city.name) + '">'
     : '<div class="settlement-card-img settlement-card-img-placeholder"></div>';
 
@@ -1724,8 +1724,8 @@ function renderMagazine(el, o) {
   var sections = (o.sections || []).filter(function(s) { return s && s[1]; });
 
   var hero = '<header class="nx-hero ' + acc + (h.img ? (h.portrait ? ' is-portrait' : ' has-img') : '') + '">'
-    + (h.img && !h.portrait ? '<img class="nx-hero-img" src="' + esc(h.img) + '" alt="' + esc(h.caption || o.title) + '">' : '')
-    + (h.img && h.portrait ? '<img class="nx-hero-portrait" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
+    + (h.img && !h.portrait ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(h.img) + '" alt="' + esc(h.caption || o.title) + '">' : '')
+    + (h.img && h.portrait ? '<img loading="lazy" decoding="async" class="nx-hero-portrait" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
     + (!h.img && h.emblem ? '<img class="nx-hero-sigil" src="' + esc(h.emblem) + '" alt="" aria-hidden="true">' : '')
     + (h.art ? h.art : '')
     + (!h.img && !h.emblem && !h.art ? '<div class="nx-hero-glyph" aria-hidden="true">' + esc(String(o.title || '').replace(/^the\s+/i, '').charAt(0)) + '</div>' : '')
@@ -1750,7 +1750,7 @@ function renderMagazine(el, o) {
   if (ib) {
     var rows = (ib.rows || []).filter(function(r) { return r && r[1]; });
     var fig = ib.figure && ib.figure.img
-      ? '<figure class="nx-ib-sigil' + (ib.figure.round ? ' is-photo' : '') + '"><img src="' + esc(ib.figure.img) + '" alt="' + esc(ib.name || o.title) + '" onerror="this.parentNode.style.display=\'none\'">'
+      ? '<figure class="nx-ib-sigil' + (ib.figure.round ? ' is-photo' : '') + '"><img loading="lazy" decoding="async" src="' + esc(ib.figure.img) + '" alt="' + esc(ib.name || o.title) + '" onerror="this.parentNode.style.display=\'none\'">'
         + (ib.figure.caption ? '<figcaption>' + esc(ib.figure.caption) + '</figcaption>' : '') + '</figure>'
       : '';
     ibHtml = '<aside class="nx-infobox ' + acc + '">'
@@ -1937,7 +1937,7 @@ function nationInfoboxHtml(nation) {
       + '<div class="nx-ib-name">' + esc(nation.name) + '</div>'
       + (x.epithet ? '<div class="nx-ib-epithet">' + esc(x.epithet) + '</div>' : '')
     + '</div>'
-    + (url ? '<figure class="nx-ib-sigil"><img src="' + esc(url) + '" alt="Sigil of ' + esc(nation.name) + '" onerror="this.parentNode.style.display=\'none\'">'
+    + (url ? '<figure class="nx-ib-sigil"><img loading="lazy" decoding="async" src="' + esc(url) + '" alt="Sigil of ' + esc(nation.name) + '" onerror="this.parentNode.style.display=\'none\'">'
         + (sig.design ? '<figcaption>' + esc(sig.design) + '</figcaption>' : '') + '</figure>' : '')
     + (x.motto ? '<div class="nx-ib-motto"><span>Motto</span>&ldquo;' + esc(x.motto) + '&rdquo;</div>' : '')
     + '<dl class="nx-ib-rows">'
@@ -2062,7 +2062,7 @@ function renderNationMagazine(nation, el) {
       }).join('') + '</ol></nav>' : '';
 
   var hero = '<header class="nx-hero nx-k-' + esc(id) + (cfg.hero ? ' has-img' : '') + '">'
-    + (cfg.hero ? '<img class="nx-hero-img" src="' + esc(cfg.hero) + '" alt="' + esc(cfg.heroCaption || nation.name) + '">' : '')
+    + (cfg.hero ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(cfg.hero) + '" alt="' + esc(cfg.heroCaption || nation.name) + '">' : '')
     + (!cfg.hero && NX && NX.sigilUrl(id) ? '<img class="nx-hero-sigil" src="' + esc(NX.sigilUrl(id)) + '" alt="" aria-hidden="true">' : '')
     + '<div class="nx-hero-scrim"></div>'
     + '<div class="nx-hero-text">'
@@ -2532,7 +2532,7 @@ function plOpenLightbox(src, alt, url) {
   box.className = 'plc-lightbox';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
-  box.innerHTML = '<div class="plc-lb-stage"><img src="' + esc(src) + '" alt="' + esc(alt || '') + '" draggable="false"></div>'
+  box.innerHTML = '<div class="plc-lb-stage"><img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(alt || '') + '" draggable="false"></div>'
     + '<div class="plc-lb-tools">'
       + '<button type="button" data-z="out" aria-label="Zoom out">&#8722;</button>'
       + '<button type="button" data-z="fit" aria-label="Fit to screen">Fit</button>'

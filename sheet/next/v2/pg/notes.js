@@ -114,7 +114,7 @@
     function render(){
       if(!box){box=document.createElement('div');box.className='r6-at';box.setAttribute('role','listbox');document.body.appendChild(box);
         box.addEventListener('pointerdown',function(e){e.preventDefault();var it=e.target.closest('[data-i]');if(it)pick(+it.getAttribute('data-i'))})}
-      box.innerHTML=list.length?list.map(function(x,i){var img=x.e.img&&x.e.img.indexOf('/_blob/')!==0?'<img src="'+esc2(x.e.img)+'" alt="">':'<span class="r6-atl">'+esc2(x.n.charAt(0))+'</span>';
+      box.innerHTML=list.length?list.map(function(x,i){var img=x.e.img&&x.e.img.indexOf('/_blob/')!==0?'<img loading="lazy" decoding="async" src="'+esc2(x.e.img)+'" alt="">':'<span class="r6-atl">'+esc2(x.n.charAt(0))+'</span>';
         return '<div class="r6-ati'+(i===sel?' on':'')+'" role="option" data-i="'+i+'">'+img+'<span class="r6-atn">'+esc2(x.n)+'</span><span class="r6-att">'+esc2(x.e.type==='People'?'Person':x.e.type.replace(/s$/,''))+'</span></div>'}).join('')
         :'<div class="r6-ate">No match yet. Keep typing, or press Esc.</div>';
       var r=ctx.rect,w=300,x=Math.max(8,Math.min(r.left,window.innerWidth-w-8)),y=r.bottom+6;

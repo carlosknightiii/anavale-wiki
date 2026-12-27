@@ -29,7 +29,7 @@
       xpTxt='<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><div class="l6-bar"><i style="width: '+pct+'%"></i></div><b>'+cur.toLocaleString()+' / '+hi.toLocaleString()+' XP</b></div>'
         +'<div style="font-size: 13px; color: #9aa5c2">'+'Level '+nl+' usually comes around '+hi.toLocaleString()+' XP, but your DM decides when you level up.</div>'}
     else if(!maxed)xpTxt='<div style="font-size: 13px; color: #9aa5c2">Your DM decides when you level up. Your picks open here when it is time.</div>';
-    h+='<div class="l6-xp"><img src="'+art+'" alt="'+esc(cn)+'"><div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 200px"><div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span class="r4-h" style="font-size: 24px">'+esc(cn)+(ready?', level '+lv+' to '+nl:', level '+lv)+'</span></div>'+xpTxt+'</div></div>';
+    h+='<div class="l6-xp"><img loading="lazy" decoding="async" src="'+art+'" alt="'+esc(cn)+'"><div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 200px"><div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span class="r4-h" style="font-size: 24px">'+esc(cn)+(ready?', level '+lv+' to '+nl:', level '+lv)+'</span></div>'+xpTxt+'</div></div>';
     var LD={sub:[],spells:[],nSp:nSp,needSub:needSub,needSp:needSp,die:die,avg:avg,con:con,gain:Math.max(1,avg+con),nl:nl,maxed:maxed,subs:{},ms1:ms1,hpOld:hpOld};
     var nxt=(LV.f[nl]||[]).map(parts).filter(function(f){return f.n!=='SUB'});
     // The picks only open once the DM says so, so nobody can level up from XP or by opening #level.

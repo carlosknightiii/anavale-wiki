@@ -3,7 +3,7 @@
   window.R6page=window.R6page||{};
   function cap(s){return String(s||'').replace(/-/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()})}
   function row(l,v){return '<div style="display: flex; gap: 8px; font-size: 13px; line-height: 1.4"><span style="flex: none; width: 92px; color: '+MUT+'">'+l+'</span><span style="color: #e8e8f0">'+v+'</span></div>'}
-  function avatar(url,name,sz){return url?'<img src="'+esc(url)+'" alt="'+esc(name)+'" style="width: 100%; height: 100%; object-fit: cover; display: block">':'<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#1e2a4a;color:#fff;font-weight:700;font-size:'+Math.round(sz*.4)+'px">'+esc(String(name).charAt(0).toUpperCase())+'</span>'}
+  function avatar(url,name,sz){return url?'<img loading="lazy" decoding="async" src="'+esc(url)+'" alt="'+esc(name)+'" style="width: 100%; height: 100%; object-fit: cover; display: block">':'<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#1e2a4a;color:#fff;font-weight:700;font-size:'+Math.round(sz*.4)+'px">'+esc(String(name).charAt(0).toUpperCase())+'</span>'}
   function die(n){return '<svg width="32" height="32" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3l17 15-17 23L5 18z" fill="#e8a33a" stroke="#7c3f0a" stroke-width="2"/><path d="M5 18l17 6 17-6M22 24v17" stroke="#7c3f0a" stroke-width="1.6" fill="none"/><text x="22" y="20" text-anchor="middle" font-family="Roboto" font-weight="700" font-size="10" fill="#3b1d04">'+n+'</text></svg>'}
   function featMax(f,lv){var m=f.max_at_level||{},best=0;Object.keys(m).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)best=m[k]});return best}
   // ---- Your Quests: built live from quests.status, quests.personal_pc and quest_progress ----
@@ -49,13 +49,13 @@
     if(!names.length)return esc(t);
     var re=new RegExp('(^|[^A-Za-z0-9])('+names.map(function(n){return n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|')+')(?![A-Za-z0-9])','g'),out='',last=0,m;
     while((m=re.exec(t))){var i=m.index+m[1].length,n=m[2],e=E[n];out+=esc(t.slice(last,i));last=i+n.length;
-      out+='<span class="h6-ent r4-tipwrap" role="button" tabindex="0" data-r6ent="'+esc(n)+'">'+esc(n)+'<span class="r4-tip r4-left h6-enttip">'+(e.img?'<img src="'+esc(H.img(e.img))+'" alt="">':'')+'<span><b>'+esc(e.full||e.n)+'</b><span class="ty">'+esc(e.type)+'</span>'+(e.d?'<span class="dd">'+esc(e.d.length>140?e.d.slice(0,140).replace(/\s+\S*$/,'')+'...':e.d)+'</span>':'')+'<span class="hint">Click for a quick look</span></span></span></span>'}
+      out+='<span class="h6-ent r4-tipwrap" role="button" tabindex="0" data-r6ent="'+esc(n)+'">'+esc(n)+'<span class="r4-tip r4-left h6-enttip">'+(e.img?'<img loading="lazy" decoding="async" src="'+esc(H.img(e.img))+'" alt="">':'')+'<span><b>'+esc(e.full||e.n)+'</b><span class="ty">'+esc(e.type)+'</span>'+(e.d?'<span class="dd">'+esc(e.d.length>140?e.d.slice(0,140).replace(/\s+\S*$/,'')+'...':e.d)+'</span>':'')+'<span class="hint">Click for a quick look</span></span></span></span>'}
     return out+esc(t.slice(last));
   }
   function qlOpen(n){
     var E=window.R6qEnts||{},e=E[n];if(!e)return;qlClose();
     var o=document.createElement('div');o.id='r6-qql';o.className='r6-qql-ov';
-    o.innerHTML='<div class="h6-ql r6-qql" role="dialog" aria-label="Quick look: '+esc(e.full||e.n)+'">'+(e.img?'<div class="im"><img src="'+esc(H.img(e.img))+'" alt=""><button type="button" class="x" aria-label="Close">&#215;</button></div>':'<div style="height: 48px; position: relative"><button type="button" class="x" aria-label="Close">&#215;</button></div>')
+    o.innerHTML='<div class="h6-ql r6-qql" role="dialog" aria-label="Quick look: '+esc(e.full||e.n)+'">'+(e.img?'<div class="im"><img loading="lazy" decoding="async" src="'+esc(H.img(e.img))+'" alt=""><button type="button" class="x" aria-label="Close">&#215;</button></div>':'<div style="height: 48px; position: relative"><button type="button" class="x" aria-label="Close">&#215;</button></div>')
       +'<div class="bd"><div class="r4-eyebrow" style="color: '+MUT+'">'+esc(e.type.toUpperCase())+'</div><b style="font-size: 22px">'+esc(e.full||e.n)+'</b>'+(e.d?'<div style="font-size: 14.5px; line-height: 1.5; color: #c3cadb">'+esc(e.d)+'</div>':'')
       +(e.u?'<div class="acts"><a href="'+esc(e.u)+'" target="_blank" rel="noopener">Open in the wiki</a></div>':'')+'</div></div>';
     document.body.appendChild(o);
@@ -79,7 +79,7 @@
   function questCard(x,E,D){
     var q=x.q,S=QST[x.st],loc=null,ol=q.origin_location;
     if(ol&&ol.id){var pool=ol.collection==='pois'?(D.entPois||[]):(D.entCities||[]);loc=pool.filter(function(c){return c.id===ol.id})[0]||null}
-    return '<div class="h6-q'+(x.st==='done'?' is-done':'')+'">'+(q.thumbnail?'<img src="'+esc(H.img(q.thumbnail))+'" alt="">':'<span class="h6-qph" aria-hidden="true">'+svg(C.I.scroll,34,2)+'</span>')
+    return '<div class="h6-q'+(x.st==='done'?' is-done':'')+'">'+(q.thumbnail?'<img loading="lazy" decoding="async" src="'+esc(H.img(q.thumbnail))+'" alt="">':'<span class="h6-qph" aria-hidden="true">'+svg(C.I.scroll,34,2)+'</span>')
       +'<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1">'
       +(loc?'<span class="h6-qloc">'+svg(C.I.pin,12,2.4)+qLink(loc.name,E)+'</span>':'')
       +'<div style="display: flex; gap: 10px; align-items: flex-start"><div style="flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center"><b style="font-size: 17px">'+esc(q.name)+'</b>'
@@ -150,10 +150,10 @@
     if(L){
       var para=String(L.summary||'').split(/\n\s*\n/)[0],img=H.img(L.image);
       var nNotes=(D.notes||[]).filter(function(n){return (String(n.title||'')+' '+String(n.content||'')).toLowerCase().indexOf(String(L.name).toLowerCase())>=0}).length;
-      h+='<div style="position: relative"><button onClick="{{toggleLoc}}" class="h6-loc" aria-label="You are in '+esc(L.name)+'. Tap for a quick look">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div class="sh"></div>'
+      h+='<div style="position: relative"><button onClick="{{toggleLoc}}" class="h6-loc" aria-label="You are in '+esc(L.name)+'. Tap for a quick look">'+(img?'<img loading="lazy" decoding="async" src="'+esc(img)+'" alt="">':'')+'<div class="sh"></div>'
        +'<div style="position: relative; height: 100%; display: flex; align-items: center; gap: 18px; padding: 0 26px 30px"><span class="h6-pin">'+pin+'</span><div><div class="r4-eyebrow" style="color: #dde1ec">YOU ARE IN</div><div class="r4-h h6-locname" style="font-size: 34px; line-height: 1.1; text-shadow: 0 3px 12px #000">'+esc(L.name)+'</div><div style="font-size: 14px; color: #dde1ec; text-shadow: 0 2px 8px #000">'+esc(cap(L.region))+'</div></div></div>'
        +'<span class="hint">'+C.book+'Tap for a quick look</span></button>'
-       +'<sc-if value="{{locOpen}}" hint-placeholder-val="{{ false }}"><div class="h6-ql" role="dialog" aria-label="Quick look: '+esc(L.name)+'" style="transform: translate({{qdx}}px, {{qdy}}px)"><div class="im" onPointerDown="{{qlDown}}">'+(img?'<img src="'+esc(img)+'" alt="" draggable="false">':'')+'<span class="grip">&#10303; Drag to move</span><button onClick="{{toggleLoc}}" class="x" aria-label="Close">&#215;</button></div>'
+       +'<sc-if value="{{locOpen}}" hint-placeholder-val="{{ false }}"><div class="h6-ql" role="dialog" aria-label="Quick look: '+esc(L.name)+'" style="transform: translate({{qdx}}px, {{qdy}}px)"><div class="im" onPointerDown="{{qlDown}}">'+(img?'<img loading="lazy" decoding="async" src="'+esc(img)+'" alt="" draggable="false">':'')+'<span class="grip">&#10303; Drag to move</span><button onClick="{{toggleLoc}}" class="x" aria-label="Close">&#215;</button></div>'
        +'<div class="bd"><div class="r4-eyebrow" style="color: #9aa5c2">QUICK LOOK · WHERE YOU ARE</div><div class="r4-h" style="font-size: 26px">'+esc(L.name)+'</div><div style="font-size: 14px; color: #c3cadb">'+esc(cap(L.region))+'</div>'
        +'<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #e8e8f0">'+esc(para)+'</p>'
        +'<div style="font-size: 13px; color: #9aa5c2">You have <a href="#notes" class="h6-link">'+nNotes+' journal note'+(nNotes===1?'':'s')+'</a> about this place.</div>'
@@ -167,7 +167,7 @@
     // rest card
     var res='',prog=(cls.spell_slot_progression||{})[String(lv)]||[],spent=sh.spell_slots||{},tot=0,left=0;
     prog.forEach(function(m,i){if(!m)return;var sp=Math.min(m,parseInt(spent[String(i+1)])||0);tot+=m;left+=m-sp});
-    if(tot)res+='<div class="h6-res"><img src="'+U('spellcasting')+'" alt=""><div style="flex: 1"><b>Spell slots</b> <span style="font-size: 13px; color: '+MUT+'">'+left+' of '+tot+'</span></div>'+H.pips(tot,left,'#60a5fa')+'</div>';
+    if(tot)res+='<div class="h6-res"><img loading="lazy" decoding="async" src="'+U('spellcasting')+'" alt=""><div style="flex: 1"><b>Spell slots</b> <span style="font-size: 13px; color: '+MUT+'">'+left+' of '+tot+'</span></div>'+H.pips(tot,left,'#60a5fa')+'</div>';
     var LU=Array.isArray(cls.limited_use_features)?cls.limited_use_features:[],lus=sh.limited_use_spent||{};
     LU.forEach(function(f){var mx=featMax(f,lv);if(!mx)return;var l=mx-Math.min(mx,parseInt(lus[f.name])||0);
       res+='<div class="h6-res"><span style="flex: none; width: 34px; display: flex; justify-content: center; color: #4ade80">'+svg(C.I.star,26,2)+'</span><div style="flex: 1"><b>'+esc(f.name)+'</b> <span style="font-size: 13px; color: '+MUT+'">'+l+' of '+mx+'</span></div>'+H.pips(mx,l,'#4ade80')+'</div>'});
@@ -177,9 +177,9 @@
     // party
     var pcs=(D.party||[]).map(function(p){var s=D.partySheets&&D.partySheets[p.id]||{},mx=Math.max(1,(parseInt(s.hp_max)||0)+(parseInt(s.hp_max_modifier)||0)),cu=Math.max(0,parseInt(s.hp_current)||0),sx=p.gender==='female'?'f':p.gender==='non-binary'?'nb':'m';
       var ph=(D.partyPhotos&&D.partyPhotos[p.id])||(R6ROOT+'assets/images/species/sp-'+p.species+'-'+sx+'.png');
-      return '<div class="h-pc"><img src="'+esc(ph)+'" alt=""><div style="flex: 1"><div style="display: flex; justify-content: space-between"><b>'+esc(p.name)+'</b><span style="font-size: 13px; color: '+MUT+'">'+cu+' / '+mx+'</span></div><div style="font-size: 12px; color: '+MUT+'">'+esc(cap(p.class_id))+'</div><div style="height: 8px; margin-top: 5px; border-radius: 999px; background: #371212; overflow: hidden"><div style="width: '+Math.round(cu/mx*100)+'%; height: 100%; background: #d62b2b"></div></div></div></div>'}).join('');
+      return '<div class="h-pc"><img loading="lazy" decoding="async" src="'+esc(ph)+'" alt=""><div style="flex: 1"><div style="display: flex; justify-content: space-between"><b>'+esc(p.name)+'</b><span style="font-size: 13px; color: '+MUT+'">'+cu+' / '+mx+'</span></div><div style="font-size: 12px; color: '+MUT+'">'+esc(cap(p.class_id))+'</div><div style="height: 8px; margin-top: 5px; border-radius: 999px; background: #371212; overflow: hidden"><div style="width: '+Math.round(cu/mx*100)+'%; height: 100%; background: #d62b2b"></div></div></div></div>'}).join('');
     var atts=(D.atts||[]).filter(function(a){return a.attachment_type!=='item'&&a.mode!=='situational'});
-    var trav=atts.length?'<div class="h6-trav"><span class="av">'+atts.map(function(a,i){return a.image_url?'<img src="'+esc(a.image_url)+'" alt="'+esc(a.nickname||a.name)+'"'+(i?' style="margin-left: -12px"':'')+'>':''}).join('')+'</span><span>Traveling with you: '+atts.map(function(a){return '<b style="color: #e8e8f0">'+esc(a.nickname||a.name)+'</b>'}).join(', ')+'</span></div>':'';
+    var trav=atts.length?'<div class="h6-trav"><span class="av">'+atts.map(function(a,i){return a.image_url?'<img loading="lazy" decoding="async" src="'+esc(a.image_url)+'" alt="'+esc(a.nickname||a.name)+'"'+(i?' style="margin-left: -12px"':'')+'>':''}).join('')+'</span><span>Traveling with you: '+atts.map(function(a){return '<b style="color: #e8e8f0">'+esc(a.nickname||a.name)+'</b>'}).join(', ')+'</span></div>':'';
     var party='<div class="h-card r4-frame" style="border: 3px solid #2c3757"><div class="r4-eyebrow" style="color: '+MUT+'; margin-bottom: 2px">THE PARTY</div><div class="h6-pcrow">'+(pcs||'<span style="font-size:13px;color:'+MUT+'">No other adventurers yet.</span>')+'</div>'+trav+'</div>';
     h+='<div class="h6-status">'+cond+rest+party+'</div>';
     // hero + companions
@@ -188,7 +188,7 @@
        +'<span class="r4-tip r4-left"><span style="display: flex; gap: 12px; align-items: center; margin-bottom: 10px"><span style="width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none;display:block">'+avatar(a.image_url,nm,56)+'</span><span><b style="font-size: 17px">'+esc(nm)+'</b>'+(a.nickname?'<br><span style="color: '+MUT+'">'+esc(a.name)+'</span>':'')+'</span><span style="margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #14532d; color: #86efac; font-size: 11px; font-weight: 700">'+(a.mode==='permanent'||!a.mode?'PERMANENT':esc(String(a.mode).toUpperCase()))+'</span></span>'
        +H.compRows(D,a).map(function(x){return row(x[0],esc(x[1]))}).join('')+'</span></div>'}).join('');
     var photo=esc(M.photo);
-    var hero='<div class="h6-hero"><div class="pic"><img src="'+photo+'" alt="'+esc(M.name)+'"></div></div>';
+    var hero='<div class="h6-hero"><div class="pic"><img loading="lazy" decoding="async" src="'+photo+'" alt="'+esc(M.name)+'"></div></div>';
     var compcard='<div class="h-card h6-compcard"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR COMPANIONS</span>'+(comps?'<div class="r6-rn-hint">'+PEN+'Tap a companion\'s name to give them a new name.</div><div class="h6-comps">'+comps+'</div>':'<div style="font-size:14px;color:'+MUT+'">No companions travelling with you yet.</div>')+'</div>';
     // quests
     var QL=questList(D),qOpen=QL.filter(function(q){return q.st!=='done'}),qDone=QL.filter(function(q){return q.st==='done'}),QE=qEnts(D);window.R6qEnts=QE;
@@ -198,7 +198,7 @@
       +(qDone.length?'<div class="h6-qdone"><button type="button" onClick="{{toggleQDone}}" class="h6-qdtog" aria-expanded="{{qDoneExp}}"><span class="h6-qchev {{qDoneCls}}">'+svg(C.I.chev,14,3)+'</span><span class="r4-eyebrow" style="color: '+MUT+'">COMPLETED ('+qDone.length+')</span></button><sc-if value="{{qDoneOpen}}" hint-placeholder-val="{{ false }}"><div class="h6-qdl">'+qDone.map(card).join('')+'</div></sc-if></div>':'');
     var quests='<div class="h-card" style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: baseline; gap: 10px"><span class="r4-eyebrow" style="color: #e8e8f0">YOUR QUESTS</span>'+(qOpen.length?'<span style="font-size: 12px; color: '+MUT+'">'+qOpen.length+' in progress</span>':'')+'</div>'+(qs||'<div style="font-size:14px;color:'+MUT+'">Your DM will share your quests here as you uncover them.</div>')+'</div>';
     var nItems=(D.inv||[]).reduce(function(a,r){return a+(r.quantity||1)},0);
-    var pack='<a href="#inv" class="h6-pack" aria-label="Open your inventory"><img src="'+U('backpack')+'" alt=""><div class="lab"><b>Inventory</b><div style="margin-top: 2px; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 2px 8px #000">'+nItems+' item'+(nItems===1?'':'s')+'</div></div></a>';
+    var pack='<a href="#inv" class="h6-pack" aria-label="Open your inventory"><img loading="lazy" decoding="async" src="'+U('backpack')+'" alt=""><div class="lab"><b>Inventory</b><div style="margin-top: 2px; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 2px 8px #000">'+nItems+' item'+(nItems===1?'':'s')+'</div></div></a>';
     h+='<div class="h6-main" style="display: flex; gap: 28px; align-items: flex-start; margin-top: 10px"><div class="h6-left" style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px">'+hero+'<div class="h6-pack2">'+pack+'</div></div>'
      +'<div class="h6-mid" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">'+compcard+quests+'</div><div class="h6-side" style="flex: none; width: 290px; display: flex; flex-direction: column; gap: 14px">'+pack+'</div></div>';
     // gigglegloom

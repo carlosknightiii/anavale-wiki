@@ -103,7 +103,7 @@
     var btn = locked() ? '' : '<button type="button" class="pl-change" data-pl="toggle" aria-expanded="' + (P.open ? 'true' : 'false') + '">' + (P.open ? 'Close' : (cur ? 'Change' : 'Set location')) + '</button>';
     // The current place's own art fills the bar behind a dark left-side
     // shade (Figma 166:2438). No image: the plain gold-tint bar.
-    var art = place && place.image ? '<img class="pl-art" src="' + esc(place.image) + '" alt="" aria-hidden="true">' : '';
+    var art = place && place.image ? '<img loading="lazy" decoding="async" class="pl-art" src="' + esc(place.image) + '" alt="" aria-hidden="true">' : '';
     return '<div class="pl-strip' + (art ? ' pl-strip--art' : '') + (locked() ? ' pl-strip--readonly' : '') + '">'
       + art
       + '<span class="pl-pin">' + PIN_ICON + '</span>'

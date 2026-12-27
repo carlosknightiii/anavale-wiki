@@ -192,11 +192,13 @@ async function uploadToStorage(storagePath, webpBuffer) {
   const blob = new Blob([webpBuffer], { type: 'image/webp' });
 
   const formData1 = new FormData();
-  formData1.append('', blob, filename);
+  formData1.append('cacheControl', '31536000');
+    formData1.append('', blob, filename);
   let res = await fetch(uploadUrl, { method: 'POST', headers: uploadHeaders, body: formData1 });
 
   if (!res.ok) {
     const formData2 = new FormData();
+    formData2.append('cacheControl', '31536000');
     formData2.append('', blob, filename);
     res = await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: formData2 });
   }
@@ -222,7 +224,8 @@ async function uploadToStorage(storagePath, webpBuffer) {
     throw new Error(`upload failed (HTTP ${res.status})${detail ? ': ' + detail.slice(0, 120) : ''}`);
   }
 
-  return `${SB_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${storagePath}`;
+  // Versioned so a replaced picture is not hidden behind the year-long cache.
+  return `${SB_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${storagePath}?v=${Date.now()}`;
 }
 
 async function patchImageColumn(table, entryId, publicUrl) {
