@@ -45,25 +45,25 @@
         text: L('character', 'grak', 'Grak') + ' collides with ' + L('character', 'nara', 'Nara') + ', and three gods become five.' },
       { year: '488 BA', yc: 'var(--cal-ba)', title: 'Thyun’s Thought', img: 'assets/images/characters/thyun.webp', alt: 'Thyun', ring: 'var(--cal-ba-ring)',
         text: 'Monks of the ' + L('religion', 'stillkeep', 'Stillkeep') + ' begin trying to transcribe one complete thought of ' + L('character', 'thyun', 'Thyun') + '. They are still working on it.' },
-      { year: '1 AA', yc: 'var(--gold)', title: 'The Signing', img: 'assets/images/calendar/solenveil-map.jpg', alt: 'Solenveil on the map', ring: 'var(--gold)', pos: '45% 55%',
+      { year: '1 AA', yc: 'var(--gold)', title: 'The Signing', img: 'assets/images/calendar/solenveil-map.webp', alt: 'Solenveil on the map', ring: 'var(--gold)', pos: '45% 55%',
         text: L('org', 'pogglewog-confederation', 'The Signing') + ' at Solenveil founds the ' + L('org', 'pogglewog-confederation', 'Pogglewog Confederation') + ' and the ' + L('org', 'caldenric-accord', 'Caldenric Accord') + '.' },
       { year: '9 AA', title: 'Dated Forms', stamp: '9 AA',
         text: L('org', 'the-formery', 'The Formery') + ' puts the Accord count on its date line. Everyone else follows, eventually.' },
       { year: 'c. 10 AA', title: 'Tekhari Founded', img: 'assets/images/regions/img-nombi-landscape.webp', alt: 'Nombi landscape', ring: 'var(--cal-region-nombi)',
         text: 'The ' + L('nation', 'tekhari', 'Tekhari') + ' nation is founded at ' + L('city', 'frostgate', 'Frostgate') + ', the youngest nation in ' + L('region', 'nombi', 'Nombi') + '.' },
-      { year: 'c. 12 AA', title: 'Studying the Scar', img: 'assets/images/calendar/partition-scar.jpg', alt: 'The Partition Scar on the map', ring: 'var(--cal-stripe-dingurei)',
+      { year: 'c. 12 AA', title: 'Studying the Scar', img: 'assets/images/calendar/partition-scar.webp', alt: 'The Partition Scar on the map', ring: 'var(--cal-stripe-dingurei)',
         text: 'The ' + L('nation', 'dingurei', 'Dingurei') + ' begin their study of the ' + L('poi', 'partition-scar', 'Partition Scar') + '.' },
-      { year: '112 AA', title: 'The Silent Mosskin', img: 'assets/images/calendar/icey-mountains.jpg', alt: 'The Icey Mountains on the map', ring: 'var(--cal-icey-ring)',
+      { year: '112 AA', title: 'The Silent Mosskin', img: 'assets/images/calendar/icey-mountains.webp', alt: 'The Icey Mountains on the map', ring: 'var(--cal-icey-ring)',
         text: L('poi', 'the-ancient-one', 'The Ancient One') + ', ' + L('region', 'nombi', 'Nombi') + '’s oldest ' + L('org', 'mosskin', 'Mosskin') + ', sends its last clear signal.' },
       { year: '232 AA', title: 'A New Republic', img: 'assets/images/regions/img-jugabi-landscape.webp', alt: 'Jugabi landscape', ring: 'var(--cal-region-jugabi)',
         text: 'The ' + L('nation', 'kalori-republic', 'Kalori Republic') + ' emerges from within the ' + L('nation', 'verdathi', 'Verdathi') + '.' },
       { year: '252 AA', title: 'The Uninvited Office', office: true,
         text: L('org', 'the-formery', 'The Formery') + ' opens its uninvited office in ' + L('poi', 'confederation-hall', 'Confederation Hall') + '. ' + L('org', 'deepchill-accord', 'The Deepchill Accord') + ' begins debating its national flag.' },
-      { year: '272 AA', title: 'Veilmoot Withdraws', img: 'assets/images/calendar/doopu-peaks.jpg', alt: 'The Doopu Peaks on the map', ring: 'var(--cal-stripe-janiveth)',
+      { year: '272 AA', title: 'Veilmoot Withdraws', img: 'assets/images/calendar/doopu-peaks.webp', alt: 'The Doopu Peaks on the map', ring: 'var(--cal-stripe-janiveth)',
         text: 'The ' + L('org', 'veilmoot', 'Veilmoot') + ' sends its last ambassador.' },
       { year: '301 AA', title: 'Tabled Alliance', img: 'assets/images/regions/img-nombi-landscape.webp', alt: 'Nombi landscape', ring: 'var(--cal-region-nombi)', pos: '80% 50%',
         text: L('org', 'deepchill-accord', 'The Deepchill Accord') + ' of ' + L('region', 'nombi', 'Nombi') + ' tables a trade alliance with ' + L('region', 'caparia', 'Caparia') + '. It is still on the table.' },
-      { year: '312 AA', yc: 'var(--gold)', title: 'Now', now: true, img: 'assets/images/calendar/gobblewump-map.jpg', alt: 'Gobblewump Crossing on the map', ring: 'var(--gold)',
+      { year: '312 AA', yc: 'var(--gold)', title: 'Now', now: true, img: 'assets/images/calendar/gobblewump-map.webp', alt: 'Gobblewump Crossing on the map', ring: 'var(--gold)',
         text: 'Three hundred and twelve years after ' + L('org', 'pogglewog-confederation', 'the Signing') + '. You are here.' }
     ];
   }
@@ -101,7 +101,7 @@
       + '<div class="cw-seal-row"><div class="cw-seal"><div class="cw-seal-in"><small>THE YEAR IS</small><div class="cw-seal-year">312</div><div class="cw-seal-aa">AA</div><em>After the Accord</em></div></div>'
       + '<p class="cw-big">Ask anyone in Anavale what year it is and they will say <strong>three-twelve</strong>. Three hundred and twelve years ago, six quarrelling nations sat down at one painted table in Solenveil and agreed to stop quarrelling, more or less. Everyone has been counting from that day since, even the people who would rather not.</p></div>'
       + '<div class="cw-block"><h3 class="cw-h3">The Signing at Solenveil</h3><div class="cw-two">'
-      + '<figure class="cw-fig"><img src="assets/images/calendar/solenveil-map.jpg" alt="Map of central Caparia showing Solenveil on the Mirrenflow River, with Prismhold to the south"><figcaption>Solenveil, on the Mirrenflow in the heart of ' + L('region', 'caparia', 'Caparia') + '.</figcaption></figure>'
+      + '<figure class="cw-fig"><img src="assets/images/calendar/solenveil-map.webp" alt="Map of central Caparia showing Solenveil on the Mirrenflow River, with Prismhold to the south"><figcaption>Solenveil, on the Mirrenflow in the heart of ' + L('region', 'caparia', 'Caparia') + '.</figcaption></figure>'
       + '<div class="cw-prose"><p>On <strong>Maybloom 20</strong>, after a generation of border squabbles, the six nations of ' + L('region', 'caparia', 'Caparia') + ' met in Solenveil and signed the agreements of the ' + L('org', 'pogglewog-confederation', 'Pogglewog Confederation') + '. They promised four things: no member makes war on another, trade roads belong to everyone, festivals are shared, and every quarrel goes to the ' + L('org', 'pogglewog-confederation', 'Confederation Council') + '.</p>'
       + '<p>The ' + L('nation', 'solenmere', 'Solenmere') + ' wrote their own new government, the ' + L('org', 'caldenric-accord', 'Caldenric Accord') + ', into the same document, and its council sat for the first time that very evening. That day became <strong>1 AA</strong>.</p></div></div>'
       + '<div class="cw-table-card"><div class="cw-table-head"><b>The Signing Table</b><span>One painted stripe and sigil for each signer, above each kingdom’s motto. It still stands in ' + L('poi', 'confederation-hall', 'Confederation Hall') + '.</span></div>' + stripesHtml() + '</div>'

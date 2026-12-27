@@ -97,7 +97,7 @@
     function T(s){return s.replace(/\bN\b/g,N).replace(/\bX\b/g,X).replace(/\bO\b/g,O)}
     var region=ch.home_region||'Anavale',spn=sp.name||cap(ch.species),clsn=cap(ch.class_id),rtr='';
     var sx=ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m';
-    var spimg=R6ROOT+'assets/images/species/sp-'+esc(ch.species)+'-'+sx+'.png',rg=String(region).toLowerCase().replace(/[^a-z]/g,'');
+    var spimg=R6ROOT+'assets/images/species/sp-'+esc(ch.species)+'-'+sx+'.webp',rg=String(region).toLowerCase().replace(/[^a-z]/g,'');
     var regimg=R6ROOT+'assets/images/regions/img-'+rg+'-landscape.webp',P=R6ROOT+'assets/images/past/';
     var chapters=[],gains=[];
     var att0=(D.atts||[]).filter(function(a){return a.image_url})[0];
@@ -122,7 +122,7 @@
     (bg.bonuses||[]).forEach(function(b){var m=String(b).match(/^\+(\d)\s+(\w+)/);if(m){var a=ABIL.filter(function(x){return x.toLowerCase().indexOf(m[2].toLowerCase())===0})[0];if(a)c4.push({k:'ab',ab:a,v:'+'+m[1],t:a,src:4})}else c4.push({k:'feat',t:b+' feat',src:4,feat:b})});
     (bg.skills||[]).forEach(function(s){c4.push({k:'skill',t:s,src:4})});
     if(bg.starting_gold!=null)c4.push({k:'item',t:bg.starting_gold+' gold pieces',src:4});
-    ch_(4,'THE TURNING POINT',R6ROOT+'assets/images/backgrounds/bg-'+esc(ch.background_id)+'.png','',bgT,bgTxt,'Your background: '+(bg.name||cap(ch.background_id))+'.',c4);
+    ch_(4,'THE TURNING POINT',R6ROOT+'assets/images/backgrounds/bg-'+esc(ch.background_id)+'.webp','',bgT,bgTxt,'Your background: '+(bg.name||cap(ch.background_id))+'.',c4);
     var L=LOVE[ch.fallen_in_love];if(L)ch_(5,'THE HEART',P+'love-'+ch.fallen_in_love+'.webp','',L[0],T(L[1]),L[2],effects(L[3],5));
     var O2=ORG[ch.organization_joined],cn=CLS[ch.class_id]||('became a '+clsn);
     if(O2){var oe=effects(O2[3],6);oe.push({k:'power',t:clsn+': '+(window.R6CLASS&&window.R6CLASS[ch.class_id]?trunc(String(window.R6CLASS[ch.class_id]).split(/(?<=[.!?])\s/)[0],48):'your class'),src:6});

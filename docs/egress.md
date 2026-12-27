@@ -37,6 +37,7 @@ These six days are 11.3 GB of the 12.9 GB. The chart days appear to be UTC (the 
 | New uploads are WebP on every browser, including Safari (js/vendor/webp/) | b7234f6 |
 | 358 existing pictures re-saved as WebP with thumbnails (37.6 MB to 20.4 MB; the 3 player photos about 5.5 MB to 0.2 MB). Database links switched. Originals kept, old links saved in the image_link_backup table | one-time job, then removed |
 | Both storage buckets accept only images, 5 MB maximum (tested with real uploads) | Supabase bucket settings |
+| 77 pictures that ship with the site (species and background portraits, calendar, town tiles, sheet icons) now load as WebP, 20.5 MB down to 2.4 MB | 2026-12-27 |
 | Test browsers use placeholder pictures | CLAUDE.md, PR 177 |
 | The 6 old picture links in maps/gobblewump-crossing.html now use the small WebP copies | 2026-12-27 |
 
@@ -47,7 +48,7 @@ These six days are 11.3 GB of the 12.9 GB. The chart days appear to be UTC (the 
 - **Moving pictures to another provider:** not worth it at this size.
 
 ## Known gaps
-- Some pictures that ship with the site itself (species and background portraits, calendar and town tile pictures) are still PNG or JPG. They come from GitHub Pages, so they do not count against Supabase.
+- The PNG and JPG originals of pictures that ship with the site are kept in assets/. The pages load the WebP copies. A new site picture should be added as WebP.
 - Original pictures are still in storage. Nothing in the database points at them.
 - scripts/bulk-image-upload.mjs makes no thumbnails.
 - A 1 pixel test file sits at character-photos/_limit-test/ok.png (the site key cannot delete it; remove it from the Supabase Storage page).
