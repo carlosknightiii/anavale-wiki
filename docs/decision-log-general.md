@@ -300,7 +300,7 @@ The previous round confirmed `sccCopyPostSessionSummary()` itself was fully corr
 Spoken Dialogue boxes show `tone_glance` (trait chips, optional DM warning, pitch/pace/volume sliders) in place of the "Tone:" sentence. All 259 tone notes across sessions 1 to 5 were filled; `tone_note` is unchanged and sits under "Full note". Voice settings start from the speaker's NPC card and shift for the line. Backup rows: `field_guide_sessions_backup`, reason "before adding tone_glance".
 
 ## 2026-12-27: Reduce Supabase egress
-Cached egress was 12.9 GB of a 5 GB quota. Live: player photos are shrunk before upload, new uploads are cached for a year, database pictures lazy-load, DM Tools shares in-flight table downloads, and lists show thumbnails. Convention: a picture stored under `t1/` has a thumbnail at the same path under `t1-thumb/` (`js/img-thumb.js`); other URLs are used as they are. Not done: re-uploading pictures already in Storage (the one-off job needs DM approval).
+Cached egress was 12.9 GB of a 5 GB quota. Live: player photos are shrunk before upload, new uploads are cached for a year, database pictures lazy-load, DM Tools shares in-flight table downloads, and lists show thumbnails. Convention: a picture stored under `t1/` has a thumbnail at the same path under `t1-thumb/` (`js/img-thumb.js`); other URLs are used as they are. Later the same day, DM approved: all 358 pictures in use got WebP copies under `t1/` with thumbnails (37.6 MB to 20.4 MB, 1 year cache), 387 links switched, old values in `image_link_backup`, originals kept. iPhone uploads encode WebP with `js/vendor/webp/`.
 
 ## 2026-12-23: Visualize panel moved into the NPC card
 

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Kalam:wght@400;700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="../js/img-thumb.js"></script>
+  <script src="../js/img-thumb.js?v=20261227b"></script>
   <script src="../js/hp-calc.js"></script>
   <link rel="stylesheet" href="../css/tokens.css">
 
@@ -9376,14 +9376,18 @@
     return new Promise(function(resolve) {
       var img = new Image();
       var src = URL.createObjectURL(file);
-      function done(blob) { URL.revokeObjectURL(src); resolve(blob && blob.size < file.size ? blob : file); }
+      function done(blob) {
+        URL.revokeObjectURL(src);
+        var use = blob && (blob.size < file.size || (blob.type === 'image/webp' && file.type !== 'image/webp'));
+        resolve(use ? blob : file);
+      }
       img.onerror = function() { done(null); };
-      // Safari cannot write WebP (it hands back a PNG), so use JPEG there.
+      // JPEG only if a WebP cannot be made at all.
       function encode(canvas) {
-        canvas.toBlob(function(blob) {
+        anvCanvasToWebP(canvas, 0.82).then(function(blob) {
           if (blob && blob.type === 'image/webp') return done(blob);
           canvas.toBlob(done, 'image/jpeg', 0.85);
-        }, 'image/webp', 0.82);
+        });
       }
       img.onload = function() {
         var scale = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
