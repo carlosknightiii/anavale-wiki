@@ -38,6 +38,7 @@ These six days are 11.3 GB of the 12.9 GB. The chart days appear to be UTC (the 
 | 358 existing pictures re-saved as WebP with thumbnails (37.6 MB to 20.4 MB; the 3 player photos about 5.5 MB to 0.2 MB). Database links switched. Originals kept, old links saved in the image_link_backup table | one-time job, then removed |
 | Both storage buckets accept only images, 5 MB maximum (tested with real uploads) | Supabase bucket settings |
 | Test browsers use placeholder pictures | CLAUDE.md, PR 177 |
+| The 6 old picture links in maps/gobblewump-crossing.html now use the small WebP copies | 2026-12-27 |
 
 ## Looked at and not done
 - **Asking for fewer columns:** a player wiki visit pulls about 410 KB of table data (compressed), so 5 GB is roughly 12,000 visits. Not worth the risk of blank spots.
@@ -46,7 +47,7 @@ These six days are 11.3 GB of the 12.9 GB. The chart days appear to be UTC (the 
 - **Moving pictures to another provider:** not worth it at this size.
 
 ## Known gaps
-- maps/gobblewump-crossing.html links 6 pictures by their old (original) addresses, which browsers do not keep for long.
+- Some pictures that ship with the site itself (species and background portraits, calendar and town tile pictures) are still PNG or JPG. They come from GitHub Pages, so they do not count against Supabase.
 - Original pictures are still in storage. Nothing in the database points at them.
 - scripts/bulk-image-upload.mjs makes no thumbnails.
 - A 1 pixel test file sits at character-photos/_limit-test/ok.png (the site key cannot delete it; remove it from the Supabase Storage page).
