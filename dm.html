@@ -4264,12 +4264,13 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="data/organizations.js"></script>
 <script src="data/items.js"></script>
 <script src="data/quests.js"></script>
+<script src="js/img-thumb.js"></script>
 <script src="js/hp-calc.js"></script>
 <script src="js/anavale-calendar.js"></script>
 <script src="js/nation-extra.js"></script>
 <script src="js/npc-icons.js?v=3"></script>
 <script src="js/dm-calendar.js?v=20261223d"></script>
-<script src="js/dm-party-location.js?v=20261210a"></script>
+<script src="js/dm-party-location.js?v=20261227a"></script>
 <script src="js/dm-xp.js?v=20261223a"></script>
 <script>
 // ── SUPABASE LIVE SYNC — DM Tools ────────────────────────────────
@@ -13820,6 +13821,14 @@ async function uploadImageToSupabase(prefix, folder) {
     // write the one that landed," via the object's own last_modified
     // timestamp compared against when this attempt started, not mere
     // existence.
+    var thumbBlob = await anvMakeThumb(blob);
+    if (thumbBlob) {
+      var tfd = new FormData();
+      tfd.append('cacheControl', '31536000');
+      tfd.append('', thumbBlob, entryId + '.webp');
+      var tres = await fetch(SB_URL + '/storage/v1/object/world-images/t1-thumb/' + filename, { method: 'POST', headers: uploadHeaders, body: tfd });
+      if (tres.ok) { filename = 't1/' + filename; uploadUrl = SB_URL + '/storage/v1/object/world-images/' + filename; }
+    }
     var uploadStartedAt = Date.now();
     var fd = new FormData();
     fd.append('cacheControl', '31536000');
@@ -13907,7 +13916,7 @@ async function removeEntryImage(prefix) {
     await fetch(SB_URL + '/storage/v1/object/world-images', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json', 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON },
-      body: JSON.stringify({ prefixes: [storagePath] })
+      body: JSON.stringify({ prefixes: [storagePath, storagePath.replace(/^t1\//, 't1-thumb/')] })
     });
   }
   if (fieldEl)     fieldEl.value = '';
@@ -15656,7 +15665,7 @@ function renderCMTable() {
 
     // Thumbnail
     var imgSrc = (e.image && e.image.trim()) ? e.image : CM_PLACEHOLDER_IMG;
-    var thumb  = '<img loading="lazy" decoding="async" src="' + escCM(imgSrc) + '" class="cm-row-thumb" alt="" onerror="this.src=CM_PLACEHOLDER_IMG">';
+    var thumb  = '<img loading="lazy" decoding="async" src="' + escCM(anvThumb(imgSrc)) + '" class="cm-row-thumb" alt="" onerror="this.src=CM_PLACEHOLDER_IMG">';
 
     // Name as edit link (regions: not editable)
     var nameCell = (item._type === 'region')
@@ -16719,7 +16728,7 @@ function qdCardHtml(q) {
     + '<span class="qd-thumb">'
       + qdImgHtml(qdThumb(q), 'qd-thumb-img' + (st === 'completed' ? ' is-done-img' : ''), q.name)
       + (lv ? '<span class="qd-thumb-stakes" title="' + qdStakesLabel(q.stakes) + '">' + qdBars(q.stakes) + '</span>' : '')
-      + (pc && pc.photo ? '<img loading="lazy" decoding="async" class="qd-thumb-pc" src="' + escQ(pc.photo) + '" alt="' + escQ(pc.name) + '">' : '')
+      + (pc && pc.photo ? '<img loading="lazy" decoding="async" class="qd-thumb-pc" src="' + escQ(anvThumb(pc.photo)) + '" alt="' + escQ(pc.name) + '">' : '')
     + '</span>'
     + '<span class="qd-card-body">'
       + '<span class="qd-card-top"><span class="qd-card-name">' + escQ(q.name) + '</span>' + (pc ? '<span class="qd-pc-chip">' + escQ(pc.name) + '</span>' : '') + '</span>'
@@ -16757,7 +16766,7 @@ function qdHeroHtml(q, st, pc) {
   var meta = [];
   if (q.scope) meta.push('<b>' + escQ(q.scope) + ' quest</b>');
   meta.push(qdBars(q.stakes) + '<span>' + qdStakesLabel(q.stakes) + '</span>');
-  if (pc) meta.push((pc.photo ? '<img loading="lazy" decoding="async" class="qd-hero-pc" src="' + escQ(pc.photo) + '" alt="">' : '') + '<span>' + escQ(pc.name) + '’s personal quest</span>');
+  if (pc) meta.push((pc.photo ? '<img loading="lazy" decoding="async" class="qd-hero-pc" src="' + escQ(anvThumb(pc.photo)) + '" alt="">' : '') + '<span>' + escQ(pc.name) + '’s personal quest</span>');
   var desc = q.short_description || q.hook || '';
   var menu = QD_ORDER.map(function(k) {
     var on = k === st;
@@ -17380,7 +17389,7 @@ function sccPlayerSpellThumb(spell) {
   var t = spell && spell.types && spell.types[0];
   var src = t ? SPELL_TYPE_ICON_SRC_DM[t] : null;
   return src
-    ? '<img loading="lazy" decoding="async" class="scc-pd-thumb" src="' + escQ(src) + '" alt="" onerror="this.style.display=\'none\'">'
+    ? '<img loading="lazy" decoding="async" class="scc-pd-thumb" src="' + escQ(anvThumb(src)) + '" alt="" onerror="this.style.display=\'none\'">'
     : '<div class="scc-pd-thumb-fallback">&#10022;</div>';
 }
 // Per-item thumbnail — same real-image-with-initial-letter-fallback convention
@@ -17389,7 +17398,7 @@ function sccPlayerSpellThumb(spell) {
 // this list sits in a narrower panel than the Shop section does.
 function sccPlayerItemThumb(item, name) {
   return (item && item.image)
-    ? '<img loading="lazy" decoding="async" class="scc-pd-thumb" src="' + escQ(item.image) + '" alt="" onerror="this.style.display=\'none\'">'
+    ? '<img loading="lazy" decoding="async" class="scc-pd-thumb" src="' + escQ(anvThumb(item.image)) + '" alt="" onerror="this.style.display=\'none\'">'
     : '<div class="scc-pd-thumb-fallback">' + sccEsc((name || '?').charAt(0).toUpperCase()) + '</div>';
 }
 
@@ -20149,7 +20158,7 @@ function sccFgEntityThumbHtml(type, id) {
   if (!e || !e.name) return '';
   var initial = sccEsc(e.name.charAt(0));
   if (e.image) {
-    return '<img loading="lazy" decoding="async" class="scc-fg-link-thumb" src="' + sccEsc(e.image) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\'">'
+    return '<img loading="lazy" decoding="async" class="scc-fg-link-thumb" src="' + sccEsc(anvThumb(e.image)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\'">'
       + '<span class="scc-fg-link-thumb-fallback" style="display:none">' + initial + '</span>';
   }
   return '<span class="scc-fg-link-thumb-fallback">' + initial + '</span>';
@@ -20638,7 +20647,7 @@ function sccFgRenderSpokenDialogue(b) {
   if (entity) {
     var initial = sccEsc((speakerDisplayName || '?').charAt(0));
     var thumbHtml = entity.image
-      ? '<img loading="lazy" decoding="async" class="scc-fg-spoken-thumb" src="' + sccEsc(entity.image) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+      ? '<img loading="lazy" decoding="async" class="scc-fg-spoken-thumb" src="' + sccEsc(anvThumb(entity.image)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
         + '<div class="scc-fg-spoken-thumb-fallback" style="display:none">' + initial + '</div>'
       : '<div class="scc-fg-spoken-thumb-fallback">' + initial + '</div>';
     speakerHeaderHtml = '<div class="scc-fg-spoken-header" onclick="sccOpenLookup(\'' + speakerType.replace(/'/g, "\\'") + '\',\'' + String(speaker.id).replace(/'/g, "\\'") + '\')" title="Open full entry">'
@@ -22344,7 +22353,7 @@ function sccFgLootRowThumbHtml(it) {
   var r = (it && it.item_id) ? sccFgResolveFeaturedEntity({ type: 'item', id: it.item_id }) : null;
   var initial = sccEsc((sccFgLootEntryLabel(it) || '?').charAt(0));
   var thumbHtml = (r && r.imgUrl)
-    ? '<img loading="lazy" decoding="async" class="scc-fg-loot-row-thumb" src="' + sccEsc(r.imgUrl) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    ? '<img loading="lazy" decoding="async" class="scc-fg-loot-row-thumb" src="' + sccEsc(anvThumb(r.imgUrl)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
       + '<span class="scc-fg-loot-row-fallback" style="display:none">' + initial + '</span>'
     : '<span class="scc-fg-loot-row-fallback">' + initial + '</span>';
   return { thumbHtml: thumbHtml, resolved: r };
@@ -24030,7 +24039,7 @@ function sccFgAttachPillThumbHtml(a) {
   }
   var initial = sccEsc((a.nickname || a.name || '?').charAt(0));
   if (entity && entity.image) {
-    return '<img loading="lazy" decoding="async" class="scc-fg-attach-pill-thumb" src="' + sccEsc(entity.image) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    return '<img loading="lazy" decoding="async" class="scc-fg-attach-pill-thumb" src="' + sccEsc(anvThumb(entity.image)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
       + '<span class="scc-fg-attach-pill-thumb-fallback" style="display:none">' + initial + '</span>';
   }
   return '<span class="scc-fg-attach-pill-thumb-fallback">' + initial + '</span>';
@@ -24045,7 +24054,7 @@ function sccFgAttachmentsSectionHtml() {
         var photoUrl = (typeof SCC_PLAYER_PHOTOS !== 'undefined') ? SCC_PLAYER_PHOTOS[pc.id] : null;
         var initial = sccEsc((pc.name || '?').charAt(0));
         var thumbHtml = photoUrl
-          ? '<img loading="lazy" decoding="async" class="scc-fg-attach-pc-thumb" src="' + sccEsc(photoUrl) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+          ? '<img loading="lazy" decoding="async" class="scc-fg-attach-pc-thumb" src="' + sccEsc(anvThumb(photoUrl)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
             + '<span class="scc-fg-attach-pc-thumb-fallback" style="display:none">' + initial + '</span>'
           : '<span class="scc-fg-attach-pc-thumb-fallback">' + initial + '</span>';
         var pillsHtml = mine.map(function(a) {
@@ -26699,7 +26708,7 @@ function sccBuildLocationCardBodyHtml(loc) {
           var lmImg  = linked && linked.image ? linked.image : null;
           return '<div style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.75rem 0;border-bottom:2px solid #2c3757;">'
             + (lmImg
-              ? '<img loading="lazy" decoding="async" src="' + sccEsc(lmImg) + '" style="width:40px;height:40px;border-radius:9999px;object-fit:cover;flex-shrink:0;" onerror="this.style.display=\'none\'">'
+              ? '<img loading="lazy" decoding="async" src="' + sccEsc(anvThumb(lmImg)) + '" style="width:40px;height:40px;border-radius:9999px;object-fit:cover;flex-shrink:0;" onerror="this.style.display=\'none\'">'
               : '<div style="width:40px;height:40px;border-radius:9999px;background:var(--dm-surface-high);border:1px solid var(--dm-border-mid);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:0.9rem;color:var(--dm-gold);flex-shrink:0;">' + sccEsc((lmName || '?').charAt(0)) + '</div>')
             + '<div style="flex:1;min-width:0;">'
               + '<div style="font-family:var(--font-display);font-size:0.95rem;font-weight:700;color:var(--dm-text);margin-bottom:0.2rem;">' + sccEsc(lmName) + (linked ? ' <span style="font-family:var(--font-sans);font-size:0.68rem;font-weight:400;color:var(--dm-gold);opacity:0.7;margin-left:0.35rem;">&#128279;</span>' : '') + '</div>'
@@ -27690,11 +27699,11 @@ function sccRenderStagingList() {
     if (c.isPC) {
       var photoUrl = SCC_PLAYER_PHOTOS[c.id];
       thumbHtml = photoUrl
-        ? '<img loading="lazy" decoding="async" class="scc-cb2-thumb-img" src="' + sccEsc(photoUrl) + '" alt="">'
+        ? '<img loading="lazy" decoding="async" class="scc-cb2-thumb-img" src="' + sccEsc(anvThumb(photoUrl)) + '" alt="">'
         : '<div class="scc-cb2-thumb-fallback">' + sccEsc((c.name||'?').charAt(0)) + '</div>';
     } else {
       thumbHtml = (cr && cr.image)
-        ? '<img loading="lazy" decoding="async" class="scc-cb2-thumb-img" src="' + sccEsc(cr.image) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
+        ? '<img loading="lazy" decoding="async" class="scc-cb2-thumb-img" src="' + sccEsc(anvThumb(cr.image)) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
           + '<div class="scc-cb2-thumb-fallback" style="display:none">' + sccEsc((c.name||'?').charAt(0)) + '</div>'
         : '<div class="scc-cb2-thumb-fallback">' + sccEsc((c.name||'?').charAt(0)) + '</div>';
     }
@@ -27890,7 +27899,7 @@ function sccLootTableRowHtml(entry, opts) {
   var catalog = typeof ITEMS !== 'undefined' ? ITEMS : [];
   var cat = catalog.find(function(x) { return x.id === entry.id; });
   var thumb = (cat && cat.image)
-    ? '<img loading="lazy" decoding="async" class="scc-cb2-loot-thumb-img" src="' + sccEsc(cat.image) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
+    ? '<img loading="lazy" decoding="async" class="scc-cb2-loot-thumb-img" src="' + sccEsc(anvThumb(cat.image)) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
       + '<div class="scc-cb2-loot-thumb-fallback" style="display:none">' + sccEsc((entry.name||'?').charAt(0)) + '</div>'
     : '<div class="scc-cb2-loot-thumb-fallback">' + sccEsc((entry.name||'?').charAt(0)) + '</div>';
   var price = sccGpParts(cat ? cat.cost_gp : null);
@@ -28690,7 +28699,7 @@ function sccRenderBattleMapTray() {
   }
   el.innerHTML = unplaced.map(function(item) {
     var thumb = item.thumb
-      ? '<img loading="lazy" decoding="async" class="scc-battlemap-tray-thumb" src="' + sccEsc(item.thumb) + '" alt="">'
+      ? '<img loading="lazy" decoding="async" class="scc-battlemap-tray-thumb" src="' + sccEsc(anvThumb(item.thumb)) + '" alt="">'
       : '<span class="scc-battlemap-tray-thumb scc-battlemap-token-fallback" style="display:flex;align-items:center;justify-content:center;font-size:0.75rem;">' + sccEsc((item.name || '?').charAt(0).toUpperCase()) + '</span>';
     return '<div class="scc-battlemap-tray-item' + (item.isPC ? ' is-pc' : ' is-enemy') + '" draggable="true"'
       + ' data-token-key="' + sccEsc(item.token_key) + '"'
@@ -29133,6 +29142,14 @@ async function sccMapImgUploadAndPlace() {
     var filename = 'battle-map-assets/' + id + '.webp';
     var uploadUrl = SCC_URL + '/storage/v1/object/world-images/' + filename;
     var uploadHeaders = { 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON, 'x-upsert': 'true' };
+    var thumbBlob = await anvMakeThumb(SCC_MAPIMG_FILE_BLOB);
+    if (thumbBlob) {
+      var tfd = new FormData();
+      tfd.append('cacheControl', '31536000');
+      tfd.append('', thumbBlob, id + '.webp');
+      var tres = await fetch(SCC_URL + '/storage/v1/object/world-images/t1-thumb/' + filename, { method: 'POST', headers: uploadHeaders, body: tfd });
+      if (tres.ok) { filename = 't1/' + filename; uploadUrl = SCC_URL + '/storage/v1/object/world-images/' + filename; }
+    }
     var fd = new FormData();
     fd.append('cacheControl', '31536000');
     fd.append('', SCC_MAPIMG_FILE_BLOB, id + '.webp');
@@ -29189,7 +29206,7 @@ function sccMapImgSearchExisting() {
   if (!list.length) { el.innerHTML = '<div class="scc-battlemap-empty-note">No saved images match.</div>'; return; }
   el.innerHTML = list.map(function(a) {
     return '<div class="scc-mapimg-result" onclick="sccMapImgSelectExisting(\'' + sccEsc(a.id) + '\')">'
-      + '<img loading="lazy" decoding="async" class="scc-mapimg-result-thumb" src="' + sccEsc(a.image_url) + '" alt="">'
+      + '<img loading="lazy" decoding="async" class="scc-mapimg-result-thumb" src="' + sccEsc(anvThumb(a.image_url)) + '" alt="">'
       + '<div><div class="scc-mapimg-result-name">' + sccEsc(a.name) + '</div><div class="scc-mapimg-result-cat">' + sccEsc(a.category) + '</div></div>'
     + '</div>';
   }).join('');
@@ -29542,7 +29559,7 @@ function sccRenderInitiativeList() {
     // fetched in sccLoadPlayers()) -- no placeholder/initial for anyone who
     // hasn't uploaded one, matching this file's own no-invented-content rule.
     var photoUrl = c.isPC ? SCC_PLAYER_PHOTOS[c.id] : null;
-    var photoImg = photoUrl ? '<img loading="lazy" decoding="async" class="scc-init-photo" src="' + photoUrl + '" alt="">' : '';
+    var photoImg = photoUrl ? '<img loading="lazy" decoding="async" class="scc-init-photo" src="' + anvThumb(photoUrl) + '" alt="">' : '';
     var hpFillPct = Math.max(0, Math.min(100, Math.round(hpPct * 100)));
     // Blue/rounded-bottom stacked badge, matching the AC badge on the player
     // character sheet's own header (sheet/index.html .cs-mi-ac-badge) --
@@ -30166,7 +30183,7 @@ function sccVendorShopSectionHtml(collection, entityId) {
     var outOfStock = s.quantity != null && s.quantity <= 0;
     var canBuy = listCp != null && !outOfStock && players.length;
     var thumb = (item && item.image)
-      ? '<img loading="lazy" decoding="async" class="scc-shop-thumb" src="' + sccEsc(item.image) + '" onerror="this.style.display=\'none\'" alt="">'
+      ? '<img loading="lazy" decoding="async" class="scc-shop-thumb" src="' + sccEsc(anvThumb(item.image)) + '" onerror="this.style.display=\'none\'" alt="">'
       : '<div class="scc-shop-thumb-fallback">' + sccEsc((name || '?').charAt(0)) + '</div>';
     var priceCpTotal = listCp != null ? listCp : 0;
     var catalogCpLiteral = catalogPrice != null ? Math.round(catalogPrice * 100) : 'null';
@@ -30341,7 +30358,7 @@ function sccShopComboOptions(kind, collection, entityId) {
 }
 // Picture, name over a short detail, price lined up on the right.
 function sccShopOptionHtml(o) {
-  return (o.image ? '<img class="scc-shop-opt-thumb" src="' + sccEsc(o.image) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
+  return (o.image ? '<img class="scc-shop-opt-thumb" src="' + sccEsc(anvThumb(o.image)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
       : '<span class="scc-shop-opt-thumb">' + sccEsc(String(o.label).charAt(0)) + '</span>')
     + '<span class="scc-shop-opt-main"><span class="scc-shop-opt-name">' + sccEsc(o.label) + '</span>'
       + (o.sub ? '<span class="scc-shop-opt-sub">' + o.sub + '</span>' : '') + '</span>'

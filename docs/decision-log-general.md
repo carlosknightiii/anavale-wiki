@@ -299,6 +299,9 @@ The previous round confirmed `sccCopyPostSessionSummary()` itself was fully corr
 
 Spoken Dialogue boxes show `tone_glance` (trait chips, optional DM warning, pitch/pace/volume sliders) in place of the "Tone:" sentence. All 259 tone notes across sessions 1 to 5 were filled; `tone_note` is unchanged and sits under "Full note". Voice settings start from the speaker's NPC card and shift for the line. Backup rows: `field_guide_sessions_backup`, reason "before adding tone_glance".
 
+## 2026-12-27: Reduce Supabase egress
+Cached egress was 12.9 GB of a 5 GB quota. Live: player photos are shrunk before upload, new uploads are cached for a year, database pictures lazy-load, DM Tools shares in-flight table downloads, and lists show thumbnails. Convention: a picture stored under `t1/` has a thumbnail at the same path under `t1-thumb/` (`js/img-thumb.js`); other URLs are used as they are. Not done: re-uploading pictures already in Storage (the one-off job needs DM approval).
+
 ## 2026-12-23: Visualize panel moved into the NPC card
 
 The Spoken Dialogue box no longer has a Visualize toggle. The NPC card carries it: Habits and Spot them by chips (`glance.does`, `glance.marks`), and a "Demeanor and features" row with the full `vis_*` text. Appearance, clothes and weapons show ("Looks and gear") only when the NPC has no portrait. `vis_*` data is unchanged and still feeds portrait prompts.

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Kalam:wght@400;700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="../js/img-thumb.js"></script>
   <script src="../js/hp-calc.js"></script>
   <link rel="stylesheet" href="../css/tokens.css">
 
@@ -9410,6 +9411,12 @@
     var path = 'characters/' + CHAR_ID + '-' + Date.now();
     shrinkPhoto(file).then(function(photo) {
     file = photo;
+    return anvMakeThumb(file);
+    }).then(function(thumb) {
+    if (!thumb) return null;
+    return sb.storage.from('character-photos').upload('t1-thumb/' + path, thumb, { upsert: true, cacheControl: '31536000', contentType: thumb.type })
+      .then(function(r) { if (!r.error) path = 't1/' + path; });
+    }).then(function() {
     return sb.storage.from('character-photos').upload(path, file, { upsert: true, cacheControl: '31536000', contentType: file.type });
     }).then(function(res) {
         if (res.error) { showToast('Upload failed — ' + res.error.message, true); return; }

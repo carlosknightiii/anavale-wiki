@@ -83,7 +83,7 @@
 
   function thumb(place) {
     return place.image
-      ? '<img class="pl-thumb" src="' + esc(place.image) + '" alt="" loading="lazy">'
+      ? '<img class="pl-thumb" src="' + esc(anvThumb(place.image)) + '" alt="" loading="lazy">'
       : '<span class="pl-thumb pl-thumb--letter">' + esc((place.name || '?').charAt(0)) + '</span>';
   }
 
