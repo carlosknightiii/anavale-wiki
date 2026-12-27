@@ -6,6 +6,8 @@
 
 ---
 
+**2026-12-27 (project thread, Supabase egress) - Egress investigation written up in docs/egress.md;** prevention rules added to CLAUDE.md section 9.
+
 **2026-12-27 (project thread, Supabase egress) - Test browsers use placeholder pictures.** The free plan went to 12.9 of 5 GB cached egress. Daily spikes on the Supabase usage page followed the days of heavy build and browser testing (6.84 GB on Dec 23). Per-file records were not retained, so this is the most likely cause, not a proven one. Rule added to CLAUDE.md section 9.
 
 **2026-12-23 (project thread "Session Flow", PRs through 154) - Session Flow page (`session-flow.html`, `js/session-flow.js`, `css/session-flow.css`), DM-only.**

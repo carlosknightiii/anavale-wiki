@@ -248,6 +248,8 @@ Always use a bash heredoc when writing file contents that include backtick code 
 - No duplicate rules — edit the existing rule, never add a second copy
 - Only add a new variable when the value appears in more than one rule
 
+**Egress rules (standing, 2026-12-27). Background and numbers: `docs/egress.md`.** The free plan allows 5 GB of cached egress a month and pictures use it.
+
 **Test browsers never download real pictures (standing rule, 2026-12-27):**
 Any automated or headless browser (Playwright and the like) must answer Supabase Storage picture requests with a placeholder before opening a page, on localhost and on the live site alike. A fresh test browser has nothing cached, so every run downloads every picture again, which most likely drove the December 2026 cached egress overrun.
 
@@ -255,6 +257,16 @@ Any automated or headless browser (Playwright and the like) must answer Supabase
     await context.route('**/storage/v1/object/public/**', r => r.fulfill({ contentType: 'image/png', body: PIXEL }));
 
 Where a layout or screenshot needs something visible, serve a local placeholder file of the right shape. Load a real picture only when the picture itself is what is being checked, and then only that one. Do not use `curl` or a script to re-download the whole picture set.
+
+Also:
+- **No bulk downloads.** Never script a download of the whole picture set, or a large part of it, without telling the DM the size and getting a yes.
+- **Every new upload path** resizes and converts to WebP (`compressToWebP`, `anvCanvasToWebP`), sets `cacheControl` to `31536000`, and for pictures shown in lists stores the file under `t1/` with a `t1-thumb/` copy (`anvMakeThumb`, `js/img-thumb.js`).
+- **A replaced picture gets a new address** (a new name or `?v=` stamp), because browsers keep the old one for a year.
+- **Showing pictures:** `loading="lazy"`; small and list views use `anvThumb()`; never preload a whole set.
+- **Never link an original** (a storage path outside `t1/`) from new code or data.
+- **Data:** do not fetch the same table twice on one page, and do not add a new whole-table fetch when a filtered one will do.
+- **Storage limits** (images only, 5 MB) stay unless the DM says otherwise.
+- **After a heavy build or testing day**, check "Cached Egress per day" on the Supabase Usage page. Over about 500 MB in a day: tell the DM and look at Observability, Storage the same day, because those records last only 1 day.
 
 **Tooltips (`character.js`, `character.html`):**
 - Always `data-tip`, never `title` — `title` triggers native browser tooltip
