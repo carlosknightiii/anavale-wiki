@@ -248,6 +248,14 @@ Always use a bash heredoc when writing file contents that include backtick code 
 - No duplicate rules — edit the existing rule, never add a second copy
 - Only add a new variable when the value appears in more than one rule
 
+**Test browsers never download real pictures (standing rule, 2026-12-27):**
+Any automated or headless browser (Playwright and the like) must answer Supabase Storage picture requests with a placeholder before opening a page, on localhost and on the live site alike. A fresh test browser has nothing cached, so every run downloads every picture again, which most likely drove the December 2026 cached egress overrun.
+
+    const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await context.route('**/storage/v1/object/public/**', r => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+
+Where a layout or screenshot needs something visible, serve a local placeholder file of the right shape. Load a real picture only when the picture itself is what is being checked, and then only that one. Do not use `curl` or a script to re-download the whole picture set.
+
 **Tooltips (`character.js`, `character.html`):**
 - Always `data-tip`, never `title` — `title` triggers native browser tooltip
 - `initTooltips()` is an empty stub — use `wireTooltip(el)` directly
