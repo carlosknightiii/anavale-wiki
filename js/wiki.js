@@ -2119,8 +2119,8 @@ var PL_GROUPS = [
 var PL_ICON_SEARCH = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>';
 var PL_ICON_PIN = '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>';
 var PL_TILE_DEFAULT = {
-  eat: 'assets/images/town-tiles/eat.jpg', sleep: 'assets/images/town-tiles/sleep.jpg',
-  travel: 'assets/images/town-tiles/travel.jpg', auth: 'assets/images/town-tiles/auth.jpg'
+  eat: 'assets/images/town-tiles/eat.webp', sleep: 'assets/images/town-tiles/sleep.webp',
+  travel: 'assets/images/town-tiles/travel.webp', auth: 'assets/images/town-tiles/auth.webp'
 };
 var PL_PEOPLE_GROUPS = [
   ['leadership', 'Leadership'], ['law', 'Law'], ['officials', 'Officials'], ['organizations', 'Organizations'],
@@ -2198,7 +2198,7 @@ function plPopulationHtml(row) {
     var c = 'plc-c' + ((i % 6) + 1);
     var portraits, trad, name;
     if (spVis) {
-      portraits = '<img class="plc-race-img" src="assets/images/species/sp-' + esc(sp.id) + '-nb.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+      portraits = '<img class="plc-race-img" src="assets/images/species/sp-' + esc(sp.id) + '-nb.webp" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
       trad = sp.phb_equivalent || '';
       name = mzLink('species/' + sp.id, sp.name);
     } else {
@@ -2206,7 +2206,7 @@ function plPopulationHtml(row) {
         return s.id !== 'other' && getVisibility(s) !== 'hidden' && String(b.notes || '').indexOf(s.name) >= 0;
       }).slice(0, 4);
       portraits = named.length
-        ? '<div class="plc-race-mosaic">' + named.map(function(s) { return '<img src="assets/images/species/sp-' + esc(s.id) + '-nb.png" alt="" loading="lazy">'; }).join('') + '</div>'
+        ? '<div class="plc-race-mosaic">' + named.map(function(s) { return '<img src="assets/images/species/sp-' + esc(s.id) + '-nb.webp" alt="" loading="lazy">'; }).join('') + '</div>'
         : '<div class="plc-race-img plc-race-img--blank"></div>';
       trad = 'Mixed';
       name = esc(titleCase(b.species_id || 'Other'));

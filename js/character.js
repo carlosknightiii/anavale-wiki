@@ -1541,7 +1541,7 @@ function renderBackgroundCards() {
     }).join(' · ');
     return '<div class="char-bg-card" data-bg="' + bg.id + '">'
       + '<div class="char-bg-header" onclick="selectBackground(\'' + bg.id + '\')">'
-      +   '<img class="char-bg-thumb" src="assets/images/backgrounds/bg-' + bg.id + '.png" alt="" aria-hidden="true">'
+      +   '<img class="char-bg-thumb" src="assets/images/backgrounds/bg-' + bg.id + '.webp" alt="" aria-hidden="true">'
       +   '<div class="char-bg-header-info">'
       +     '<div class="char-bg-name">' + bg.name + '</div>'
       +     '<div class="char-bg-phb">' + bg.phb + '</div>'
@@ -1689,7 +1689,7 @@ window.renderSpeciesCardsImpl = function() {
   grid.innerHTML = ANAVALE_SPECIES.map(function(sp) {
     return '<div class="char-bg-card" data-species="' + sp.id + '">'
       + '<div class="char-bg-header" onclick="selectSpecies(\'' + sp.id + '\')">'
-      +   '<img class="char-bg-thumb" src="assets/images/species/sp-' + sp.id + '-' + suffix + '.png" alt="' + sp.name + '">'
+      +   '<img class="char-bg-thumb" src="assets/images/species/sp-' + sp.id + '-' + suffix + '.webp" alt="' + sp.name + '">'
       +   '<div class="char-bg-header-info">'
       +     '<div class="char-bg-name">' + sp.name + '</div>'
       +     '<div class="char-bg-phb">' + sp.phb + '</div>'
@@ -3050,7 +3050,7 @@ function renderSummaryCard() {
     // Bottom fade
     + '<div style="position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(to bottom,transparent,rgba(10,12,22,0.99));z-index:3;pointer-events:none;"></div>'
     // Species portrait
-    + (d.species_id ? '<img src="assets/images/species/sp-' + d.species_id + '-' + suffix + '.png" alt="" onerror="this.style.display=\'none\'" style="position:absolute;right:0;bottom:0;width:200px;height:235px;object-fit:cover;object-position:top center;border-radius:10px 10px 0 0;filter:drop-shadow(-12px 0 30px rgba(' + typeGlow + ',0.5));-webkit-mask-image:linear-gradient(to top,transparent 0%,black 15%);mask-image:linear-gradient(to top,transparent 0%,black 15%);z-index:3;">' : '')
+    + (d.species_id ? '<img src="assets/images/species/sp-' + d.species_id + '-' + suffix + '.webp" alt="" onerror="this.style.display=\'none\'" style="position:absolute;right:0;bottom:0;width:200px;height:235px;object-fit:cover;object-position:top center;border-radius:10px 10px 0 0;filter:drop-shadow(-12px 0 30px rgba(' + typeGlow + ',0.5));-webkit-mask-image:linear-gradient(to top,transparent 0%,black 15%);mask-image:linear-gradient(to top,transparent 0%,black 15%);z-index:3;">' : '')
     // Region watermark
     + '<div style="position:absolute;bottom:0.9rem;right:0.9rem;z-index:4;font-size:0.55rem;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;color:rgba(255,255,255,0.3);display:flex;align-items:center;gap:0.3rem;"><span style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.35);display:inline-block;"></span>' + regionLabel + '</div>'
     // Text content
