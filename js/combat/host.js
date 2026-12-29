@@ -25,7 +25,7 @@
     var pcIds = cfg.combatants.filter(function (c) { return c.isPC; }).map(function (c) { return c.id; });
     var inList = '&character_id=in.(' + pcIds.map(encodeURIComponent).join(',') + ')';
     return Promise.all([
-      fetch('js/combat/screen.tpl.html?v=5').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
+      fetch('js/combat/screen.tpl.html?v=6').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
       pcIds.length ? sccFetch('character_sheet', inList) : Promise.resolve([]),
       sccFetch('spells', ''),
       (window.CHARACTERS && window.CHARACTERS.length) ? Promise.resolve(window.CHARACTERS) : sccFetch('world_characters', '')
@@ -152,7 +152,7 @@
       if (!logic || !window.LootApi) return;
       var st = logic.state;
       var foes = Object.keys(fighters).filter(function (k) { return fighters[k].team === 'e'; });
-      var over = foes.length && foes.every(function (k) { return st.hp[k] === 0; }) && !st.ask;
+      var over = foes.length && foes.every(function (k) { return st.hp[k] === 0 || (st.fled || {})[k]; }) && !st.ask;
       if (!over) {
         if (cur.lootId && !st.final) { var gone = cur.lootId; cur.lootId = cur.row = null; window.LootApi.cancel(gone).catch(function () {}); logic.setState({ loot: {}, ready: {} }); }
         return;
