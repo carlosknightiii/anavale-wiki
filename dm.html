@@ -30258,6 +30258,28 @@ function sccOpenLootAward(idx) {
   document.body.appendChild(panel);
 }
 
+// A looted live animal (items.mount_creature_id) never becomes a pack item:
+// each one gets its own companion entry, the same result as buying it in a shop.
+function sccLootGrantMounts(item, player) {
+  var data = (typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === item.id; });
+  var creature = (typeof CREATURES !== 'undefined' ? CREATURES : []).find(function(c) { return c.id === data.mount_creature_id; });
+  var img = data.image || (creature && creature.image) || null;
+  var left = item.quantity || 1;
+  function one() {
+    return sccEnsureCompanionEntry({ type: 'creature', entityId: data.mount_creature_id, name: item.name, charId: player.id, imageUrl: img }).then(function(entryId) {
+      return sccPost('character_attachments', { character_id: player.id, attachment_type: 'character', entity_id: entryId, name: item.name, mode: 'permanent', session_number: sccFgActiveSessionNum(), active: true, image_url: img });
+    }).then(function(r) {
+      if (r.ok && --left > 0) return one();
+      if (r.ok) sccFgRefreshAttachmentsCache();
+      return r;
+    });
+  }
+  return one();
+}
+function sccLootIsMount(item) {
+  return sccShopIsMount((typeof ITEMS !== 'undefined' ? ITEMS : []).find(function(x) { return x.id === item.id; }));
+}
+
 function sccAwardItem(combatantIdx, itemIdx, originNote) {
   var c = SCC_INITIATIVE[combatantIdx];
   if (!c || !c.loot || !c.loot.items[itemIdx]) return;
@@ -30266,7 +30288,7 @@ function sccAwardItem(combatantIdx, itemIdx, originNote) {
   var playerIdx   = playerSelEl ? parseInt(playerSelEl.value) : 0;
   var player      = SCC_PLAYERS[playerIdx];
   if (!player) return;
-  if (originNote === undefined) {
+  if (originNote === undefined && !sccLootIsMount(item)) {
     sccLootOriginAsk(item.name + ' \u2192 ' + player.name, sccLootSourceNote(c.name)).then(function(note) {
       if (note !== null) sccAwardItem(combatantIdx, itemIdx, note);
     });
@@ -30276,7 +30298,7 @@ function sccAwardItem(combatantIdx, itemIdx, originNote) {
   // to 1 regardless of how many were actually assigned; the whole stack now
   // goes to whichever one player is picked, matching how a DM actually hands
   // out "here, take all 3 torches" rather than one at a time).
-  sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote }).then(function(r) {
+  (sccLootIsMount(item) ? sccLootGrantMounts(item, player) : sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote })).then(function(r) {
     if (r.ok) {
       item.awarded = true;
       item.awardedTo = player.name;
@@ -31227,7 +31249,7 @@ function sccSummaryAwardItem(iIdx, originNote) {
   var playerIdx = selEl ? parseInt(selEl.value) : 0;
   var player = SCC_PLAYERS[playerIdx];
   if (!player) return;
-  if (originNote === undefined) {
+  if (originNote === undefined && !sccLootIsMount(item)) {
     sccLootOriginAsk(item.name + ' \u2192 ' + player.name, sccLootSourceNote(entry.source)).then(function(note) {
       if (note !== null) sccSummaryAwardItem(iIdx, note);
     });
@@ -31235,7 +31257,7 @@ function sccSummaryAwardItem(iIdx, originNote) {
   }
   // Grants the item's own real quantity -- was hardcoded to 1 regardless of
   // how many were actually assigned, same fix as sccAwardItem()'s own POST.
-  sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote }).then(function(r) {
+  (sccLootIsMount(item) ? sccLootGrantMounts(item, player) : sccPostInventory({ character_id: player.id, token: player.token || '', item_id: item.id, quantity: item.quantity || 1, is_favorite: false, sort_order: 999, dm_granted: true, notes: originNote })).then(function(r) {
     if (r.ok) {
       item.awarded = true;
       item.awardedTo = player.name;

@@ -28,6 +28,7 @@
       if(parseInt(armor.magic_bonus)>0){ac+=parseInt(armor.magic_bonus);parts.push('Magic +'+armor.magic_bonus)}
     } else {ac+=dm;parts.push('No armor 10')}
     if(shield){var sb2=(shield.ac_bonus!=null&&shield.ac_bonus!=='')?parseInt(shield.ac_bonus):2;ac+=sb2+(parseInt(shield.magic_bonus)>0?parseInt(shield.magic_bonus):0);parts.push(shield.name+' +'+sb2)}
+    Object.keys(eq).forEach(function(slot){var it=slot!=='armor'&&slot!=='shield'&&eq[slot]?items[eq[slot]]:null,b=it&&it.category!=='shield'?parseInt(it.ac_bonus):0;if(b>0){ac+=b;parts.push(it.name+' +'+b)}});
     return {n:ac,parts:parts,dex:dexUsed};
   }
   function buildModel(D){
