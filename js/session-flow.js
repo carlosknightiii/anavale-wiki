@@ -72,8 +72,10 @@
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) { if (!r.ok) throw new Error(method + ' ' + path + ' ' + r.status); return r; });
   }
+  /* DM decision: no photos on this page (saves Supabase egress). Local icons use gfx(), not this. */
+  var SHOW_PHOTOS = false;
   function absImg(u) {
-    if (!u) return '';
+    if (!u || !SHOW_PHOTOS) return '';
     if (/^https?:|^data:/.test(u)) return u;
     return u.replace(/^\//, '');
   }
@@ -429,7 +431,7 @@
     var q = D.quests[qid]; if (!q) return '';
     var prog = D.progress[qid] || [], done = prog.filter(function (p) { return p.status === 'completed'; }).length;
     var total = Array.isArray(q.beats) ? q.beats.length : prog.length;
-    return '<button type="button" class="sf-qchip" data-quest="' + esc(qid) + '" title="Open quest details: ' + esc(q.name) + '">' + (q.thumbnail ? '<img src="' + esc(absImg(q.thumbnail)) + '" alt="">' : '') +
+    return '<button type="button" class="sf-qchip" data-quest="' + esc(qid) + '" title="Open quest details: ' + esc(q.name) + '">' + (absImg(q.thumbnail) ? '<img src="' + esc(absImg(q.thumbnail)) + '" alt="">' : '') +
       '<span>' + esc(q.name) + (total ? ' <em>' + done + '/' + total + '</em>' : '') + '</span></button>';
   }
   function checkChip(c) {
@@ -877,7 +879,7 @@
       var q0 = D.quests[qs[0]];
       cls.push('has-qhead');
       h = h.replace('class="sf-fc ', 'class="sf-fc has-qhead ');
-      h += '<button type="button" class="sf-fc-badge" data-quest="' + esc(qs[0]) + '" title="Open quest details">' + (q0.thumbnail ? '<img src="' + esc(absImg(q0.thumbnail)) + '" alt="">' : '<span class="ph"></span>') + '</button>' +
+      h += '<button type="button" class="sf-fc-badge" data-quest="' + esc(qs[0]) + '" title="Open quest details">' + (absImg(q0.thumbnail) ? '<img src="' + esc(absImg(q0.thumbnail)) + '" alt="">' : '<span class="ph"></span>') + '</button>' +
         '<div class="sf-fc-qhead"><div class="sf-fc-qkind">Quest</div><div class="sf-fc-qname">' + esc(qs.map(function (q) { return D.quests[q].name; }).join(' and ')) + '</div></div>';
     } else if (k.quest) h += '<div class="sf-fc-ribbon">Quest scene</div>';
     if (l) {
