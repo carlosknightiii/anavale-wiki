@@ -10608,6 +10608,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   border: 1px solid var(--scc-border-mid); border-radius: var(--dm-radius-sm);
   background: var(--dm-surface-high); color: var(--dm-text); font: 700 0.95rem var(--font-sans);
 }
+.scc-fg-qp-tab-face { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; vertical-align: middle; margin-right: 0.45rem; }
 .scc-fg-qp-tab:hover { border-color: var(--scc-border-gold); }
 .scc-fg-qp-tab-count { font-weight: 400; color: var(--dm-text-muted); }
 .scc-fg-qp-tab--on { background: var(--dm-gold-dim); border-color: var(--scc-border-gold); color: var(--dm-gold); }
@@ -21698,7 +21699,7 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
     }
     tabsHtml = '<div class="scc-fg-qp-tabs" role="tablist">' + groups.map(function(g, i) {
       return '<button type="button" role="tab" aria-selected="' + (i === tabIdx) + '" class="scc-fg-qp-tab' + (i === tabIdx ? ' scc-fg-qp-tab--on' : '') + '" data-qp-tab="' + i + '"'
-        + ' onclick="sccFgQpPickTab(\'' + escQ(domId) + '\', ' + i + ')">' + sccEsc(g.group) + ' <span class="scc-fg-qp-tab-count">' + g.questions.length + '</span></button>';
+        + ' onclick="sccFgQpPickTab(\'' + escQ(domId) + '\', ' + i + ')">' + sccFgQpFaceHtml(g.questions) + sccEsc(g.group) + ' <span class="scc-fg-qp-tab-count">' + g.questions.length + '</span></button>';
     }).join('') + '</div>';
   }
   return '<div class="scc-fg-question-panel' + (tabs ? ' scc-fg-question-panel--tabs' : '') + '" id="' + domId + '" data-block-idx="' + idx + '">'
@@ -21813,6 +21814,15 @@ function sccFgQpFilter(domId, raw) {
   if (clr) clr.style.visibility = words.length ? 'visible' : 'hidden';
 }
 var SCC_FG_QP_TAB = {}; // domId -> picked group index
+// The face on a tab is whoever the DM voices in that group.
+function sccFgQpFaceHtml(questions) {
+  var speaker = null;
+  questions.some(function(q) {
+    return (q.blocks || []).some(function(bl) { if (bl.speaker) speaker = bl.speaker; return !!speaker; });
+  });
+  var r = speaker && sccFgResolveFeaturedEntity(speaker);
+  return r && r.imgUrl ? '<img loading="lazy" decoding="async" class="scc-fg-qp-tab-face" src="' + escQ(anvThumb(r.imgUrl)) + '" alt="">' : '';
+}
 function sccFgQpMarkTab(domId) {
   var panel = document.getElementById(domId);
   if (!panel) return;
