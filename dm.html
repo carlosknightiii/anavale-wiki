@@ -9314,6 +9314,24 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 /* A --full featured row is a full-width block that would push a floated
    status below it; anchor to the box's top-right corner instead. */
 .scc-fg-featured-row--full ~ .scc-fg-status--box { position: absolute; float: none; top: 0.45rem; right: 0.85rem; margin: 0; }
+/* "Only if" lock (2026-12-29, DM): a box with block.gate {q,yes,no} stays
+   hidden behind a plain Yes/No question until the DM answers it. */
+.scc-fg-gate { margin: 0.75rem 0; font-family: var(--font-sans); }
+.scc-fg-gate-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.1rem; background: var(--surface-4); border: 2px dashed var(--gold); border-radius: 12px; padding: 0.9rem 1.1rem; }
+.scc-fg-gate-main { flex: 1 1 16rem; min-width: 0; }
+.scc-fg-gate-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; color: var(--dm-text-muted); }
+.scc-fg-gate-q { font-size: 1.45rem; font-weight: 700; line-height: 1.25; color: var(--dm-text); }
+.scc-fg-gate-btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.scc-fg-gate-btn { background: var(--dm-gold); color: var(--dm-gold-text-on); border: 0; border-radius: 8px; font: 700 1rem var(--font-sans); padding: 0.7rem 1.15rem; cursor: pointer; }
+.scc-fg-gate-btn:hover { background: var(--dm-gold-bright); }
+.scc-fg-gate-btn--sm { font-size: 0.82rem; padding: 0.35rem 0.8rem; margin-left: auto; }
+.scc-fg-gate-bar, .scc-fg-gate-skipped { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; }
+.scc-fg-gate-bar { background: var(--gold-subtle); border: 1px solid var(--gold-border-mid); border-radius: 10px 10px 0 0; font-weight: 700; color: var(--dm-text); }
+.scc-fg-gate-open > .scc-fg-box { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.scc-fg-gate-skipped { border: 1px solid var(--dm-border-mid); border-radius: 10px; font-size: 0.88rem; color: var(--dm-text-muted); }
+.scc-fg-gate[data-state="locked"] > :not(.scc-fg-gate-ask),
+.scc-fg-gate[data-state="yes"] > :not(.scc-fg-gate-open),
+.scc-fg-gate[data-state="no"] > :not(.scc-fg-gate-skipped) { display: none; }
 .scc-fg-status:hover { border-color: var(--dm-text-muted); }
 .scc-fg-status--completed, .scc-fg-status--passed { color: var(--green); background: var(--green-dim); border-color: var(--green-border); }
 .scc-fg-status--failed { color: var(--red); background: var(--red-dim); border-color: var(--red-border); }
@@ -13484,7 +13502,7 @@ function qaDomFind(root, needle) {
 }
 // Land on the whole box/heading around the phrase, not a bare span.
 function qaWiden(best) {
-  return best.closest('.scc-fg-box, .scc-fg-check, .scc-fg-scenario-cards, .scc-fg-qp, .scc-fg-sc-tile, .scc-fg-doc-h1, .scc-fg-doc-h2, h1, h2, h3, tr, li, p') || best;
+  return best.closest('.scc-fg-gate:not([data-state="yes"])') || best.closest('.scc-fg-box, .scc-fg-check, .scc-fg-scenario-cards, .scc-fg-qp, .scc-fg-sc-tile, .scc-fg-doc-h1, .scc-fg-doc-h2, h1, h2, h3, tr, li, p') || best;
 }
 function qaFlash(el) {
   el.classList.remove('dm-qa-flash');
@@ -22197,6 +22215,52 @@ function sccFgSequencedHeadingText(b, idx) {
   return (b.title || '') + ' (' + seqLabel + ' ' + num + (b.suffix ? '\u2013' + b.suffix : '') + ')';
 }
 
+// ── "Only if" lock. Answer is one session_note_entries row per box,
+// "Gate \u2014 <hash>" with content "yes|no\n<question>"; no row = locked.
+function sccFgGateKey(b) {
+  return 'Gate \u2014 ' + sccFgHash((b.category || '') + '|' + (b.label || '') + '|' + (b.html || '').slice(0, 120));
+}
+function sccFgGateWrap(b, html) {
+  var key = sccFgGateKey(b), g = b.gate, state = 'locked';
+  var row = (SCC_FG_COMBAT_OUTCOME_LOG_CACHE[sccFgActiveSessionNum()] || []).find(function(n) { return n.title === key; });
+  if (row) state = String(row.content || '').split('\n')[0] === 'no' ? 'no' : 'yes';
+  var btn = function(val, text, extra) {
+    return '<button type="button" class="scc-fg-gate-btn' + (extra || '') + '" onclick="sccFgSetGate(this,\'' + val + '\')">' + text + '</button>';
+  };
+  return '<div class="scc-fg-gate" data-state="' + state + '" data-key="' + sccEsc(key) + '" data-q="' + sccEsc(g.q) + '">'
+    + '<div class="scc-fg-gate-ask"><div class="scc-fg-gate-main"><div class="scc-fg-gate-kicker">ONLY IF</div><div class="scc-fg-gate-q">' + sccEsc(g.q) + '</div></div>'
+      + '<div class="scc-fg-gate-btns">' + btn('yes', 'Yes, show it') + btn('no', 'No, skip it') + '</div></div>'
+    + '<div class="scc-fg-gate-open"><div class="scc-fg-gate-bar">&#10003; ' + sccEsc(g.yes || g.q) + btn('locked', 'Lock again', ' scc-fg-gate-btn--sm') + '</div>' + html + '</div>'
+    + '<div class="scc-fg-gate-skipped">Skipped: ' + sccEsc(g.no || g.q) + btn('locked', 'Undo', ' scc-fg-gate-btn--sm') + '</div>'
+  + '</div>';
+}
+// Shows the answer at once, then saves it. A locked past session only
+// changes what is on screen.
+function sccFgSetGate(btn, state) {
+  var host = btn.closest('.scc-fg-gate');
+  var prev = host.dataset.state, key = host.dataset.key;
+  host.dataset.state = state;
+  if (SCC_VIEWING_HISTORY) return;
+  var num = SCC_SESSION ? SCC_SESSION.session_number : null;
+  if (!num) { showDMToast('Save session setup to keep this answer', 'error'); return; }
+  var hdr = { 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON };
+  fetch(SCC_URL + '/rest/v1/session_note_entries?session_number=eq.' + num + '&title=eq.' + encodeURIComponent(key), { method: 'DELETE', headers: hdr })
+    .then(function(r) {
+      if (!r.ok) throw new Error('delete');
+      if (state === 'locked') return null;
+      return fetch(SCC_URL + '/rest/v1/session_note_entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ session_number: num, category: 'quest', title: key, content: state + '\n' + host.dataset.q })
+      }).then(function(r2) { if (!r2.ok) throw new Error('insert'); });
+    })
+    .then(function() {
+      return sccFetch('session_note_entries', '&session_number=eq.' + num + '&category=eq.quest&order=created_at.desc');
+    })
+    .then(function(rows) { if (Array.isArray(rows)) SCC_FG_COMBAT_OUTCOME_LOG_CACHE[num] = rows; })
+    .catch(function() { host.dataset.state = prev; showDMToast('Could not save that answer', 'error'); });
+}
+
 // b.id is an optional, DM-authored stable identifier -- not used by any
 // render branch below directly, just stamped onto whichever single root
 // element that branch returns, so [[block:id|Label]] inline links (see
@@ -22210,7 +22274,8 @@ function sccFgSequencedHeadingText(b, idx) {
 // and it's reused for both (see sccFgScenarioCardBodyHtml()).
 function sccFgRenderBlock(b, idx, ctx) {
   var html = sccFgRenderBlockRaw(b, idx, ctx);
-  if (b && b.id && html) html = html.replace(/^(<[a-zA-Z][a-zA-Z0-9]*)/, '$1 data-fg-block-id="' + sccEsc(b.id) + '"');
+  var gated = !!(html && b && b.type === 'box' && b.gate && b.gate.q);
+  if (b && b.id && html && !gated) html = html.replace(/^(<[a-zA-Z][a-zA-Z0-9]*)/, '$1 data-fg-block-id="' + sccEsc(b.id) + '"');
   // Jump-rail markers (2026-09-18) -- generic, schema-driven, same
   // one-change-point-covers-every-branch reasoning as the data-fg-block-id
   // injection just above. Every box's OWN root tag gets data-fg-rail-cat
@@ -22250,6 +22315,10 @@ function sccFgRenderBlock(b, idx, ctx) {
   // same one check.
   if (html && b && Array.isArray(b.loot_table) && b.loot_table.length && !SCC_FG_SUPPRESS_LOOT && !b.combat_loot) {
     html += sccFgRenderLootTableWidget(b, idx, ctx);
+  }
+  if (gated) {
+    html = sccFgGateWrap(b, html);
+    if (b.id) html = html.replace(/^<div/, '<div data-fg-block-id="' + sccEsc(b.id) + '"');
   }
   return html;
 }
