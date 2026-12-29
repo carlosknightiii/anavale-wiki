@@ -6,7 +6,13 @@
 
 ---
 
+## 2026-12-29: Long Common Questions lists have name tabs
+
+DM picked "Pick who" from three mockups. A box with more than 8 questions in 2 or more groups shows one tab per group (name and count), only that group's questions, and the answer beside them. Search looks across all groups. Short boxes are unchanged.
+
 ## 2026-12-29: Common Questions are a full-width scan list
+
+**Reverted the same day:** the DM found the grid worse for long sets. The side list with the answer beside it is back; the shorter Session 5 labels stayed. Do not pitch an all-at-once grid again.
 
 DM asked for them to be quicker to find during live play. Every question now shows at once in a compact grid under its group heading, with the answer below (no narrow side column, no inner scrolling). Picking one scrolls the answer into view. One gold selected state, no per-option colors. Vague Session 5 row labels were reworded; answers unchanged.
 
