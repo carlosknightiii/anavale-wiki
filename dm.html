@@ -10264,7 +10264,19 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   text-decoration: none; cursor: pointer;
 }
 .scc-start-combat-btn:hover { background: var(--red-btn-hover); color: var(--white); }
-.scc-fg-roll-init-btn { margin-top: 0.6rem; }
+/* The Start Combat box (DM 2026-12-29): its own container, never inside
+   another box. See sccFgCombatCardHtml(). */
+.scc-fg-combat { clear: both; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin: 0.85rem 0; padding: 0.9rem 1.1rem; background: var(--red-dim); border: 2px solid var(--red-btn); border-radius: 12px; font-family: var(--font-body); }
+.scc-fg-combat-icon { flex: none; font-size: 2.2rem; line-height: 1; color: var(--red); }
+.scc-fg-combat-main { flex: 1 1 14rem; min-width: 0; }
+.scc-fg-combat-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; color: var(--red); }
+.scc-fg-combat-name { font-size: 1.3rem; font-weight: 700; line-height: 1.25; color: var(--dm-text); }
+.scc-fg-combat-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.45rem; }
+.scc-fg-combat-chip { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--dm-card-inset); border-radius: 999px; padding: 0.2rem 0.7rem 0.2rem 0.2rem; font-size: 0.85rem; font-weight: 700; color: var(--dm-text); }
+.scc-fg-combat-chip img, .scc-fg-combat-chip i { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; background: var(--dm-surface-high); }
+.scc-fg-combat-ally { border: 1px solid var(--green-border); }
+.scc-fg-combat > .scc-start-combat-btn { margin-left: auto; }
+@media (max-width: 700px) { .scc-fg-combat > .scc-start-combat-btn { width: 100%; } }
 /* ── Quick-attach button (block.quick_attach) — same "small secondary
    action row under the box text" placement as Roll Initiative above. The
    "already attached" state is a plain label, not a disabled button, so it
@@ -20641,6 +20653,47 @@ function sccFgTextClass(category) {
   return category ? 'scc-fg-text--' + String(category).replace(/_/g, '-') : '';
 }
 
+// Start Combat box. Fight name and fighters come from the saved encounter,
+// fetched once and reused for 30 seconds; the box fills in when it arrives.
+var SCC_FG_ENC = { rows: null, at: 0, pending: null };
+function sccFgCombatCardHtml(id) {
+  if (!SCC_FG_ENC.pending && Date.now() - SCC_FG_ENC.at > 30000) {
+    SCC_FG_ENC.pending = sccFetch('combat_encounters', '&order=updated_at.desc').then(function(rows) {
+      SCC_FG_ENC.pending = null;
+      if (!Array.isArray(rows)) return;
+      SCC_FG_ENC.rows = rows;
+      SCC_FG_ENC.at = Date.now();
+      Array.prototype.forEach.call(document.querySelectorAll('.scc-fg-combat'), function(el) {
+        el.outerHTML = sccFgCombatCardHtml(el.getAttribute('data-enc'));
+      });
+    }).catch(function() { SCC_FG_ENC.pending = null; });
+  }
+  var enc = (SCC_FG_ENC.rows || []).find(function(e) { return e.id === id; });
+  var find = function(type, test) {
+    var def = SCC_FG_LINK_TYPES[type];
+    return def ? def.arr().find(test) : null;
+  };
+  var who = ((enc && enc.combatants) || []).filter(function(c) { return !c.isPC; }).map(function(c) {
+    var ally = /^ALLY:/i.test(c.name || '');
+    var name = String(c.name || '').replace(/^ALLY:\s*/i, '').replace(/\s*\(.*\)\s*$/, '');
+    var byId = function(x) { return x.id === c.id; };
+    var ent = ally
+      ? find('character', function(x) { return name.split(' ').indexOf(String(x.name || '').split(' ')[0]) >= 0; })
+      : (find('creature', byId) || find('character', byId));
+    var img = ent && ent.image ? '<img loading="lazy" decoding="async" src="' + sccEsc(anvThumb(ent.image)) + '" alt="">' : '<i></i>';
+    return { ally: ally, html: '<span class="scc-fg-combat-chip' + (ally ? ' scc-fg-combat-ally' : '') + '">' + img
+      + (ally ? 'With you: ' : '') + sccEsc(name) + (c.qty > 1 ? ' &times;' + c.qty : '') + '</span>' };
+  });
+  who.sort(function(a, b) { return a.ally - b.ally; });
+  return '<div class="scc-fg-combat" data-enc="' + sccEsc(id) + '">'
+    + '<span class="scc-fg-combat-icon" aria-hidden="true">&#9876;</span>'
+    + '<div class="scc-fg-combat-main"><div class="scc-fg-combat-kicker">COMBAT</div>'
+      + '<div class="scc-fg-combat-name">' + sccEsc(enc ? enc.name : 'Saved fight') + '</div>'
+      + '<div class="scc-fg-combat-who">' + who.map(function(w) { return w.html; }).join('') + '</div></div>'
+    + '<a class="scc-start-combat-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(id)) + '" target="_blank" rel="opener">Start Combat</a>'
+  + '</div>';
+}
+
 // Marks the lines the DM voices inside a dialogue box so CSS can bubble them.
 // A paragraph that is only a quote gets one bubble; where quotes are mixed
 // with narration, each italic quote gets its own.
@@ -21373,9 +21426,7 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   // drifted to "Start Combat" here vs "Roll Initiative" there despite
   // identical destination/behavior), just reached from a scenario card's
   // own combat_encounter_id instead of a block's.
-  var combatBtnHtml = card.combat_encounter_id
-    ? '<a class="scc-start-combat-btn scc-fg-roll-init-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(card.combat_encounter_id)) + '" target="_blank" rel="opener">&#9876; Start Combat</a>'
-    : '';
+  var combatBtnHtml = card.combat_encounter_id ? sccFgCombatCardHtml(card.combat_encounter_id) : '';
   var contentHtml = sccFgRenderDoc(card.blocks || [], { scenarioCardsDomId: domId, cardIdx: cardIdx });
   if (!contentHtml && !decisionHtml && !combatBtnHtml) contentHtml = '<div class="scc-fg-sc-empty">No content yet.</div>';
   var backBtn = '<div class="scc-fg-sc-back-btn" onclick="sccFgBackToScenarioCards(\'' + sccEsc(domId) + '\')">&#8593; Back to Scenario Cards</div>';
@@ -22903,9 +22954,9 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       // "Roll Initiative" here, "Start Combat" on the scenario_cards-level
       // sibling below; same class, same destination/behavior, no reason
       // for the two to read differently.
-      var combatBtnHtml = b.combat_encounter_id
-        ? '<a class="scc-start-combat-btn scc-fg-roll-init-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(b.combat_encounter_id)) + '" target="_blank" rel="opener">&#9876; Start Combat</a>'
-        : '';
+      var combatCardHtml = b.combat_encounter_id ? sccFgCombatCardHtml(b.combat_encounter_id) : '';
+      // A box that only carried the button is just the combat box.
+      if (combatCardHtml && !b.html && !b.table && !b.quick_attach) return combatCardHtml;
       // Featured thumbnail(s), if any, float top-left (see .scc-fg-featured-row's
       // own float:left); the badge + label (if either exists) flow right
       // after in normal block order, wrapping up beside the image per
@@ -22956,11 +23007,11 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
           + '</div>'
           + '<div class="scc-fg-box-collapse-body">'
             + featuredHtml + sccFgBoxCompletionToggleHtml(b)
-            + sccFgLinkify(b.html || '') + combatBtnHtml
+            + sccFgLinkify(b.html || '')
             + (b.table ? sccFgRenderTableBlock(b.table) : '')
             + sccFgRenderQuickAttach(b.quick_attach)
           + '</div>'
-        + '</div>';
+        + '</div>' + combatCardHtml;
       }
       // sccFgTextClass(b.category) -- see its own comment. Applied here
       // unconditionally alongside colorClass, so every box's body-text
@@ -22970,10 +23021,9 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
         + artHtml
         + headerHtml
         + sccFgLinkify(b.html || '')
-        + combatBtnHtml
         + (b.table ? sccFgRenderTableBlock(b.table) : '')
         + sccFgRenderQuickAttach(b.quick_attach)
-      + '</div>';
+      + '</div>' + combatCardHtml;
     default: return '';
   }
 }
