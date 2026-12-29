@@ -124,3 +124,19 @@ begin
   update battle_loot set status = 'final', finalized_at = now(), where_found = p_where where id = p_loot returning * into r;
   return r;
 end $$;
+
+-- "Leave the rest behind": the DM drops what nobody took, then the fight finishes as usual.
+create or replace function public.loot_leave(p_loot uuid, p_where text)
+returns public.battle_loot language plpgsql security definer set search_path = public as $$
+declare r battle_loot;
+begin
+  select * into r from battle_loot where id = p_loot for update;
+  if r.id is null or r.status <> 'open' then return r; end if;
+  update battle_loot set items = coalesce((
+    select jsonb_agg(jsonb_set(x, '{qty}', to_jsonb(t.n)) order by ord)
+    from jsonb_array_elements(r.items) with ordinality as e(x, ord),
+    lateral (select coalesce(sum(value::int), 0)::int as n from jsonb_each_text(coalesce(r.claims->(x->>'id'), '{}'))) t
+    where t.n > 0), '[]')
+  where id = p_loot;
+  return loot_finalize(p_loot, p_where);
+end $$;

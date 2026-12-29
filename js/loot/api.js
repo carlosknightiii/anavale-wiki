@@ -30,6 +30,7 @@
     ready: function (id, character, done) { return rpc('loot_ready', { p_loot: id, p_char: character, p_done: done }); },
     cancel: function (id) { return rpc('loot_cancel', { p_loot: id }); },
     finalize: function (id, where) { return rpc('loot_finalize', { p_loot: id, p_where: where }); },
+    leave: function (id, where) { return rpc('loot_leave', { p_loot: id, p_where: where }); },
     get: function (id) { return select('battle_loot?select=*&id=eq.' + encodeURIComponent(id)).then(function (r) { return r[0] || null; }); },
     openFor: function (character) { return select('battle_loot?select=*&status=eq.open&players=cs.' + encodeURIComponent('{"' + character + '"}') + '&order=created_at.desc&limit=1').then(function (r) { return r[0] || null; }); }
   };

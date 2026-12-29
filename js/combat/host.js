@@ -25,7 +25,7 @@
     var pcIds = cfg.combatants.filter(function (c) { return c.isPC; }).map(function (c) { return c.id; });
     var inList = '&character_id=in.(' + pcIds.map(encodeURIComponent).join(',') + ')';
     return Promise.all([
-      fetch('js/combat/screen.tpl.html?v=6').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
+      fetch('js/combat/screen.tpl.html?v=7').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
       pcIds.length ? sccFetch('character_sheet', inList) : Promise.resolve([]),
       sccFetch('spells', ''),
       (window.CHARACTERS && window.CHARACTERS.length) ? Promise.resolve(window.CHARACTERS) : sccFetch('world_characters', '')
@@ -203,8 +203,8 @@
         close();
         if (cfg.onRestart) cfg.onRestart();
       },
-      onFinalize: function (assign, where) {
-        if (cur.lootId) queue.then(function () { finalizeShared(cfg, cur, prepared, where, mounts); });
+      onFinalize: function (assign, where, leave) {
+        if (cur.lootId) queue.then(function () { finalizeShared(cfg, cur, prepared, where, mounts, leave); });
         else finalize(cfg, cur, prepared, assign, where);
       }
     });
@@ -376,12 +376,12 @@
 
   /* The database gives every claim out in one step, so a player's last tap either counts or does not;
      only live animals are added from here, as their companions. */
-  function finalizeShared(cfg, cur, prepared, where, mounts) {
+  function finalizeShared(cfg, cur, prepared, where, mounts, leave) {
     var retry = function (text) {
       showDMToast(text, 'error');
       if (cur.host) cur.host.logic.setState({ final: false });
     };
-    window.LootApi.finalize(cur.lootId, where).then(function (row) {
+    window.LootApi[leave ? 'leave' : 'finalize'](cur.lootId, where).then(function (row) {
       if (!row || row.status !== 'final') { retry('The loot changed. Check it and press the gold button again.'); return; }
       var rec = read(cfg.id) || {}, done = rec.granted || {}, jobs = [];
       mounts.forEach(function (id) {
