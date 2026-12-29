@@ -25,7 +25,7 @@
     var pcIds = cfg.combatants.filter(function (c) { return c.isPC; }).map(function (c) { return c.id; });
     var inList = '&character_id=in.(' + pcIds.map(encodeURIComponent).join(',') + ')';
     return Promise.all([
-      fetch('js/combat/screen.tpl.html?v=4').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
+      fetch('js/combat/screen.tpl.html?v=5').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
       pcIds.length ? sccFetch('character_sheet', inList) : Promise.resolve([]),
       sccFetch('spells', ''),
       (window.CHARACTERS && window.CHARACTERS.length) ? Promise.resolve(window.CHARACTERS) : sccFetch('world_characters', '')
