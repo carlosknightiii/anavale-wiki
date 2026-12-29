@@ -66,6 +66,22 @@ function dmxpGive(total, ids, reason, extra) {
   }).then(function(ok) { DMXP.busy = false; dmxpRender(); return ok; });
 }
 
+// A finished fight: the enemies' XP, always split equally between the players who fought.
+function dmxpAwardFight(foes, ids) {
+  var counts = {}, total = 0;
+  foes.forEach(function(c) {
+    var cr = (window.CREATURES || []).find(function(x) { return x.id === c.id; });
+    total += cr && cr.xp_value != null ? cr.xp_value : (SCC_CR_XP[parseFloat(c.cr)] || 0);
+    counts[c.name] = (counts[c.name] || 0) + 1;
+  });
+  var names = Object.keys(counts).map(function(n) { return counts[n] > 1 ? counts[n] + ' ' + n : n; }).join(', ');
+  var keep = DMXP_SHARE;
+  DMXP_SHARE = 'split';
+  var given = dmxpGive(total, ids, 'Fight: ' + names, { source: 'combat' });
+  DMXP_SHARE = keep;
+  return given;
+}
+
 // ── Players tab: Party XP card ───────────────────────────────────
 function dmxpRefresh() {
   return dmxpLoad().then(dmxpRender).catch(function() {
