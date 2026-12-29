@@ -27460,6 +27460,13 @@ function sccRenderCombatSessionCreatures() {
   var el = document.getElementById('scc-combat-session-creatures');
   if (!el) return;
   var assigned = SCC_SELECTED.creature || [];
+  // A loaded fight with the whole party in it has nothing left to do here,
+  // so hide the section instead of showing a "nothing assigned" message.
+  var section = el.closest('.scc-cb2-section');
+  var partyIn = SCC_PLAYERS.length > 0 && SCC_PLAYERS.every(function(p) {
+    return SCC_COMBATANTS.some(function(c) { return c.id === p.id; });
+  });
+  if (section) section.style.display = (!assigned.length && partyIn) ? 'none' : '';
   if (!assigned.length) {
     el.innerHTML = '<div class="scc-empty-state" style="padding:0.4rem 0;">No creatures assigned in Setup yet — search below, or add them in Setup first.</div>';
     return;
