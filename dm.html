@@ -10516,30 +10516,47 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 }
 .scc-fg-qp-header-icon { font-size: 1rem; opacity: 0.85; }
 .scc-fg-qp-header-sub { font-weight: 400; color: var(--dm-text-muted); font-size: 0.82rem; }
-/* Scan layout (DM, 2026-12-29: "more quick and intuitive to find during
-   the live session"): every question is visible at once, in a compact grid
-   beside its group name, full width, and the answer sits below. No side
-   column and no inner scrolling. */
-.scc-fg-qp-layout { display: flex; flex-direction: column; }
-.scc-fg-qp-left { background: var(--dm-surface); border-bottom: 1px solid var(--scc-border); padding: 0.6rem 0.75rem 0.3rem; }
-/* Name in a narrow left column keeps long lists short enough to see the
-   answer on the same screen. */
-.scc-fg-qp-groupwrap { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 0.6rem; padding: 0.35rem 0; }
-.scc-fg-qp-groupwrap + .scc-fg-qp-groupwrap { border-top: 1px solid var(--scc-border-mid); }
-.scc-fg-qp-group { display: grid; grid-column: 2; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 3px; align-content: start; }
-.scc-fg-qp-group-label {
-  grid-column: 1; display: flex; flex-wrap: wrap; align-content: start; gap: 0.25rem;
-  font-family: var(--font-sans); font-size: 0.74rem; font-weight: 700; line-height: 1.25;
-  text-transform: uppercase; letter-spacing: 0.05em; color: var(--dm-text); padding-top: 0.5rem;
+/* align-items:flex-start on the row -- same reason .scc-cb2-row/
+   .scc-live-strip's own row parents need it: without it, flex stretches
+   the left column to match the right column's full height, and
+   position:sticky can't "stick" inside a box that's already been
+   stretched to fill the scroll length it's meant to track. */
+.scc-fg-qp-layout { display: flex; align-items: flex-start; gap: 0; }
+/* Sticky, matching .scc-cb2-saved-col's exact formula (same app shell,
+   same --dm-env-banner-h offset, same reason it works: the ancestor chain
+   up to the real scrolling context has overflow:visible, per the fix
+   above at #scc-panel-live.active). Only the max-height lives on this
+   outer element -- no overflow here (a bare max-height caps how tall this
+   can grow without clipping anything itself); the actual internal scroll,
+   if the question list is ever taller than the cap, lives on
+   .scc-fg-qp-groups below instead, same split .scc-cb2-saved-col uses and
+   for the same reason (overflow-y:auto on an element with no declared
+   overflow-x forces the x-axis to compute as auto too, which would clip
+   anything meant to sit flush against this column's edge). */
+.scc-fg-qp-left {
+  flex: 0 0 240px; display: flex; flex-direction: column;
+  position: sticky; top: calc(var(--dm-env-banner-h) + 1rem); align-self: flex-start;
+  max-height: calc(100vh - 2rem - var(--dm-env-banner-h));
+  background: var(--dm-surface); border-right: 1px solid var(--scc-border);
+  border-radius: 0 0 0 8px;
+  padding: 0.75rem;
 }
+.scc-fg-qp-groups { display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; }
+.scc-fg-qp-group { display: flex; flex-direction: column; gap: 0.4rem; }
+.scc-fg-qp-group-label {
+  display: flex; align-items: center; gap: 0.35rem;
+  font-family: var(--font-sans); font-size: 0.66rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em; color: var(--dm-text-muted);
+  margin: 0.5rem 0 0.1rem;
+}
+.scc-fg-qp-group:first-child .scc-fg-qp-group-label,
+.scc-fg-qp-groups > .scc-fg-qp-group-label:first-child { margin-top: 0; }
 .scc-fg-qp-group-icon { font-size: 0.85rem; }
-.scc-fg-qp-group:only-child { grid-column: 1 / -1; }
 .scc-fg-qp-btn {
   display: flex; align-items: center; gap: 0.5rem; text-align: left; cursor: pointer;
-  width: 100%; min-height: 32px; padding: 0.2rem 0.45rem;
-  border-radius: var(--dm-radius-sm);
+  width: 100%; padding: 0.5rem 0.6rem; border-radius: var(--dm-radius-sm);
   background: var(--dm-surface-high); border: 1px solid var(--scc-border-mid);
-  font-family: var(--font-sans); font-size: 0.85rem; line-height: 1.2; color: var(--dm-text);
+  font-family: var(--font-sans); font-size: 0.78rem; color: var(--dm-text);
   transition: border-color 0.1s, background 0.1s, color 0.1s;
 }
 .scc-fg-qp-btn:hover { border-color: var(--scc-border-gold); }
@@ -10558,7 +10575,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 }
 .scc-fg-qp-btn:hover .scc-fg-qp-check { border-color: var(--green-border); }
 .scc-fg-qp-check--on { background: var(--green-dim); border-color: var(--green-border); color: var(--green); }
-.scc-fg-qp-right { min-width: 0; padding: 0.85rem 1.1rem 1rem; scroll-margin: 4rem; }
+.scc-fg-qp-right { flex: 1; min-width: 0; padding: 0.85rem 1.1rem 1rem; }
 .scc-fg-qp-right-title {
   font-family: var(--font-display); color: var(--dm-text); font-size: 1.05rem;
   margin: 0 0 0.65rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--scc-border);
@@ -10577,6 +10594,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-qp-search-clear { position: absolute; right: 6px; width: 22px; height: 22px; border-radius: 50%; border: none; background: transparent; color: var(--dm-text-muted); cursor: pointer; font-size: 1rem; line-height: 1; }
 .scc-fg-qp-search-clear:hover { color: var(--dm-gold); }
 .scc-fg-qp-nomatch { font-size: 0.8rem; font-style: italic; color: var(--dm-text-muted); padding: 0.4rem 0.2rem; }
+.scc-fg-qp-groupwrap { display: flex; flex-direction: column; }
 /* S3 audit note 11: clue-gated (locked) questions. */
 .scc-fg-qp-btn--locked { opacity: 0.55; border-style: dashed; }
 .scc-fg-qp-btn--locked.scc-fg-qp-btn--active { opacity: 0.9; }
@@ -13055,12 +13073,16 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-pd-portrait, .scc-pd-portrait-fallback { width: 64px; height: 64px; }
   /* round 1, unchanged */
   .scc-fg-scenario-cards-row { grid-template-columns: 1fr; }
+  /* Sticky Question Panel: un-stick and stack, same pattern
+     .scc-cb2-row/.scc-cb2-saved-col already use at their own 900px
+     breakpoint -- no room for a fixed sticky sidebar at phone width, and a
+     column that no longer scrolls independently needs no max-height cap
+     either. */
+  .scc-fg-qp-layout { flex-direction: column; }
+  .scc-fg-qp-left { position: static; width: 100%; max-height: none; border-right: none; border-bottom: 1px solid var(--scc-border); }
   /* Scene Cast panel: 2-per-row wrap has no room at phone width -- one
      entry per row, same reasoning as .scc-fg-scenario-cards-row above. */
   .scc-fg-sc-entry { width: 100%; min-width: 0; }
-  .scc-fg-qp-groupwrap { display: block; }
-  .scc-fg-qp-group-label { padding: 0 0 0.3rem; }
-  .scc-fg-qp-group { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   #form-session { padding-bottom: 5.5rem; }
   /* 7) Session Tools sheet -- replaces round 1's `order` reshuffle of the
      strip. 2026-09-17: the strip itself became a collapsed-by-default
@@ -21788,8 +21810,6 @@ function sccFgSwitchQuestionPanelQuestion(domId, questionId, el) {
       btn.classList.toggle('scc-fg-qp-btn--active', btn === el);
     });
   }
-  // The answer is below the list, so bring it into view if it is off screen.
-  if (rightEl && el) rightEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function sccFgToggleQuestionPanelCompletion(domId, questionId) {
