@@ -8,7 +8,8 @@
   var open = null;
 
   function condNames(keys) { return keys.map(function (k) { return CONDNAME[k] || k.charAt(0).toUpperCase() + k.slice(1); }); }
-  function condKeys(list) { return (Array.isArray(list) ? list : []).map(function (n) { return String(n).toLowerCase().replace(/[^a-z]/g, '').replace('fadingstage1', 'fading').replace('colordrained', 'drained'); }); }
+  function condKey(n) { var k = String(n).toLowerCase().replace(/[^a-z]/g, ''); return /^fadingstage/.test(k) ? 'fading' : k === 'colordrained' ? 'drained' : k; }
+  function condKeys(list) { return (Array.isArray(list) ? list : []).map(condKey); }
   function read(id) { try { return JSON.parse(localStorage.getItem(KEY + id)); } catch (e) { return null; } }
   function write(id, v) { try { localStorage.setItem(KEY + id, JSON.stringify(v)); } catch (e) { /* private window: the fight just is not kept */ } }
   function drop(id) { try { localStorage.removeItem(KEY + id); } catch (e) { /* nothing to remove */ } }
@@ -24,7 +25,7 @@
     var pcIds = cfg.combatants.filter(function (c) { return c.isPC; }).map(function (c) { return c.id; });
     var inList = '&character_id=in.(' + pcIds.map(encodeURIComponent).join(',') + ')';
     return Promise.all([
-      fetch('js/combat/screen.tpl.html?v=3').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
+      fetch('js/combat/screen.tpl.html?v=4').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
       pcIds.length ? sccFetch('character_sheet', inList) : Promise.resolve([]),
       sccFetch('spells', ''),
       (window.CHARACTERS && window.CHARACTERS.length) ? Promise.resolve(window.CHARACTERS) : sccFetch('world_characters', '')
@@ -68,7 +69,7 @@
       });
       prepared.saved = saved && saved.state;
       if (saved && saved.state) showDMToast('Picked up the fight where you left it. The red arrow starts it over.', 'success');
-      mount(cfg, prepared, res[0], sheetMap);
+      mount(cfg, prepared, res[0], sheetMap, spells);
     }).catch(function (e) {
       console.error('combat screen', e);
       showDMToast('The combat screen could not load. Check the connection and press Start Combat again.', 'error');
@@ -77,7 +78,31 @@
     });
   }
 
-  function mount(cfg, prepared, tplHtml, sheetMap) {
+  /* What a drained or amplified place does to the party, one line per Gigglegloom type they have ready. */
+  function gloom(fighters, pcs, sheetMap, spells) {
+    var concept = sccGgConcept(), map = byId(spells), who = {};
+    pcs.forEach(function (k) {
+      var ref = fighters[k].ref, sheet = sheetMap[ref] || {};
+      var pc = SCC_PLAYERS.filter(function (p) { return p.id === ref; })[0];
+      [].concat(sheet.always_prepared_spells || [], sheet.prepared_spells || [], (sheet.learned_spells || []).filter(function (id) { return map[id] && map[id].level === 0; })).forEach(function (id) {
+        var type = map[id] && sccGgResolveType(map[id], pc).id;
+        if (!type) return;
+        var list = who[type] || (who[type] = []);
+        if (list.indexOf(fighters[k].short) < 0) list.push(fighters[k].short);
+      });
+    });
+    var out = {};
+    Object.keys(SCC_GG_SITUATION_PREFIX).forEach(function (mode) {
+      var b = ((concept && concept.situational_behaviors) || []).filter(function (x) { return (x.situation || '').indexOf(SCC_GG_SITUATION_PREFIX[mode]) === 0; })[0];
+      out[mode] = Object.keys(who).map(function (type) {
+        var e = ((b && b.effects) || []).filter(function (x) { return x.type_id === type; })[0];
+        return e ? { n: sccGgTypeName(concept, type), who: who[type].join(', '), text: e.effect } : null;
+      }).filter(Boolean);
+    });
+    return out;
+  }
+
+  function mount(cfg, prepared, tplHtml, sheetMap, spells) {
     var wrap = document.createElement('div');
     wrap.id = 'anv-combat';
     wrap.innerHTML = '<div id="anv-combat-stage"></div>';
@@ -102,7 +127,7 @@
 
     var fighters = prepared.fighters;
     var pcs = Object.keys(fighters).filter(function (k) { return fighters[k].pc; });
-    var cur = { id: cfg.id, fit: fit, wrap: wrap, timers: [], remote: {}, host: null };
+    var cur = { id: cfg.id, fit: fit, wrap: wrap, timers: [], remote: {}, pending: {}, chain: {}, host: null };
     open = cur;
     pcs.forEach(function (k) { cur.remote[k] = sheetState(sheetMap[fighters[k].ref]); });
 
@@ -134,6 +159,19 @@
       }
       if (cur.lootId || opening || unavailable || (!prepared.loot.length && !prepared.coin.eachCp) || !pcs.length) return;
       opening = true;
+      var kept = (read(cfg.id) || {}).lootId;
+      if (kept) {
+        // Reloaded after the list was made: if it was already finalized, finish the job; never start a second list.
+        window.LootApi.get(kept).then(function (row) {
+          opening = false;
+          if (open !== cur) return;
+          if (row && row.status === 'open') { cur.lootId = row.id; take(row); return; }
+          var rec = read(cfg.id) || {};
+          delete rec.lootId; write(cfg.id, rec);
+          if (row && row.status === 'final') { cur.lootId = row.id; logic.setState({ loot: row.claims, final: true }); finalizeShared(cfg, cur, prepared, row.where_found, mounts); }
+        }).catch(function () { opening = false; });
+        return;
+      }
       var items = prepared.loot.map(function (l) {
         return { id: l.id, name: l.name, qty: l.qty, img: l.img || '', note: l.note || '', more: l.more || '', text: l.text || '', mount: mounts.indexOf(l.id) >= 0 };
       });
@@ -141,6 +179,8 @@
         opening = false;
         if (open !== cur || !row) return;
         cur.lootId = row.id;
+        var rec = read(cfg.id) || {};
+        rec.lootId = row.id; write(cfg.id, rec);
         take(row);
       }).catch(function (e) { opening = false; unavailable = e && e.status === 404; console.error('loot', e); });
     }
@@ -152,6 +192,7 @@
     }, 2000));
 
     var data = Object.assign({}, prepared, {
+      gg: gloom(fighters, pcs, sheetMap, spells),
       shared: function () { return !!cur.lootId; },
       claim: function (character, item, delta) { change(function () { return window.LootApi.claim(cur.lootId, character, item, delta); }); },
       share: function (item) { change(function () { return window.LootApi.share(cur.lootId, item); }); },
@@ -179,28 +220,69 @@
     cur.host = new window.DC.Host(stage, { tpl: tpl, script: 'var Component=window.CombatScreen.component(DCLogic,window.__combatData);' }, {}, {
       beforeMount: function (logic) {
         // Player sheets are the truth for player hit points and conditions, also after a reload.
-        var st = logic.state, hp = Object.assign({}, st.hp), temp = Object.assign({}, st.temp), conds = Object.assign({}, st.conds);
-        pcs.forEach(function (k) { var r = cur.remote[k]; if (!r) return; hp[k] = r.hp; temp[k] = r.temp; conds[k] = r.conds; });
-        logic.state = Object.assign({}, st, { hp: hp, temp: temp, conds: conds });
+        var st = logic.state, hp = Object.assign({}, st.hp), temp = Object.assign({}, st.temp), conds = Object.assign({}, st.conds), ds = Object.assign({}, st.ds);
+        pcs.forEach(function (k) { var r = cur.remote[k]; if (!r) return; hp[k] = r.hp; temp[k] = r.temp; conds[k] = r.conds; ds[k] = r.ds; });
+        logic.state = Object.assign({}, st, { hp: hp, temp: temp, conds: conds, ds: ds });
       },
       onState: function (prev, next) {
-        if (cur.fromSheet) { keep(next); return; }
-        pcs.forEach(function (k) {
-          var patch = {};
-          if (prev.hp[k] !== next.hp[k]) patch.hp_current = next.hp[k];
-          if ((prev.temp[k] || 0) !== (next.temp[k] || 0)) patch.hp_temp = next.temp[k] || 0;
-          if (JSON.stringify(prev.conds[k] || []) !== JSON.stringify(next.conds[k] || [])) patch.conditions = condNames(next.conds[k] || []);
-          if (!Object.keys(patch).length) return;
-          var ref = fighters[k].ref;
-          cur.remote[k] = { hp: next.hp[k], temp: next.temp[k] || 0, conds: next.conds[k] || [] };
-          if (SCC_SHEETS[ref]) Object.assign(SCC_SHEETS[ref], patch);
-          sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(ref), patch).then(function (r) {
-            if (!r.ok) showDMToast(fighters[k].short + "'s sheet did not save. Change it again.", 'error');
-          }).catch(function () { showDMToast(fighters[k].short + "'s sheet did not save. Change it again.", 'error'); });
-        });
+        if (!cur.fromSheet) pcs.forEach(function (k) { writeSheet(k, prev, next); });
         keep(next);
       }
     });
+
+    // Only what the DM changed is applied, on top of the sheet as it is at that moment, so a change the
+    // player made a second ago is never overwritten.
+    function writeSheet(k, prev, next) {
+      var dHp = next.hp[k] - prev.hp[k], dTemp = (next.temp[k] || 0) - (prev.temp[k] || 0);
+      var was = prev.conds[k] || [], now = next.conds[k] || [];
+      var added = now.filter(function (c) { return was.indexOf(c) < 0; }), removed = was.filter(function (c) { return now.indexOf(c) < 0; });
+      var dsWas = (prev.ds || {})[k], ds = (next.ds || {})[k];
+      var saves = ds && JSON.stringify(ds) !== JSON.stringify(dsWas);
+      if (!dHp && !dTemp && !added.length && !removed.length && !saves) return;
+      var ref = fighters[k].ref, max = fighters[k].max;
+      var fail = function () { showDMToast(fighters[k].short + "'s sheet did not save. Change it again.", 'error'); };
+      cur.pending[k] = (cur.pending[k] || 0) + 1;
+      cur.chain[k] = (cur.chain[k] || Promise.resolve()).then(function () {
+        return sccFetch('character_sheet', '&character_id=eq.' + encodeURIComponent(ref)).then(function (rows) {
+          var live = rows && rows[0];
+          if (!live) throw new Error('sheet');
+          var patch = {}, hp = live.hp_current, temp = live.hp_temp || 0;
+          if (dHp < 0 || (!dHp && dTemp < 0)) {
+            var dmg = -dHp - Math.min(dTemp, 0), used = Math.min(temp, dmg);
+            temp -= used; hp = Math.max(0, hp - (dmg - used));
+          } else {
+            if (dHp) hp = Math.max(0, Math.min(max, hp + dHp));
+            if (dTemp > 0) temp = Math.max(temp, next.temp[k]); else if (dTemp < 0) temp = Math.max(0, temp + dTemp);
+          }
+          if (hp !== live.hp_current) patch.hp_current = hp;
+          if (temp !== (live.hp_temp || 0)) patch.hp_temp = temp;
+          if (added.length || removed.length) {
+            var list = (live.conditions || []).filter(function (n) { return removed.indexOf(condKey(n)) < 0; });
+            var have = condKeys(list);
+            patch.conditions = list.concat(condNames(added.filter(function (c) { return have.indexOf(c) < 0; })));
+          }
+          if (saves) { patch.death_save_successes = ds.s; patch.death_save_failures = ds.f; }
+          if (live.hp_current === 0 && hp > 0) { patch.death_save_successes = 0; patch.death_save_failures = 0; }
+          if (!Object.keys(patch).length) return;
+          if (SCC_SHEETS[ref]) Object.assign(SCC_SHEETS[ref], patch);
+          return sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(ref), patch).then(function (r) {
+            if (!r.ok) throw new Error('save');
+            show(k, sheetState(Object.assign({}, live, patch)));
+          });
+        });
+      }).catch(fail).then(function () { cur.pending[k]--; });
+    }
+    function show(k, r) {
+      cur.remote[k] = r;
+      if (open !== cur || cur.pending[k] > 1) return;
+      var st = cur.host.logic.state;
+      if (st.hp[k] === r.hp && (st.temp[k] || 0) === r.temp && JSON.stringify(st.conds[k]) === JSON.stringify(r.conds) && JSON.stringify((st.ds || {})[k]) === JSON.stringify(r.ds)) return;
+      var hp = {}, temp = {}, conds = {}, ds = {};
+      hp[k] = r.hp; temp[k] = r.temp; conds[k] = r.conds; ds[k] = r.ds;
+      cur.fromSheet = true;
+      cur.host.logic.setState({ hp: Object.assign({}, st.hp, hp), temp: Object.assign({}, st.temp, temp), conds: Object.assign({}, st.conds, conds), ds: Object.assign({}, st.ds, ds) });
+      cur.fromSheet = false;
+    }
 
     // Players change their own HP and conditions on their sheets; pick those up.
     if (pcs.length) cur.timers.push(setInterval(function () {
@@ -208,25 +290,19 @@
       var ids = pcs.map(function (k) { return encodeURIComponent(fighters[k].ref); }).join(',');
       sccFetch('character_sheet', '&character_id=in.(' + ids + ')').then(function (rows) {
         if (open !== cur || !Array.isArray(rows)) return;
-        var logic = cur.host.logic, st = logic.state, hp = {}, temp = {}, conds = {}, changed = false;
-        rows.forEach(function (s) {
-          var k = pcs.filter(function (p) { return fighters[p].ref === s.character_id; })[0];
-          if (!k) return;
-          var r = sheetState(s), was = cur.remote[k];
-          if (was && was.hp === r.hp && was.temp === r.temp && JSON.stringify(was.conds) === JSON.stringify(r.conds)) return;
-          cur.remote[k] = r; hp[k] = r.hp; temp[k] = r.temp; conds[k] = r.conds; changed = true;
+        rows.forEach(function (sheet) {
+          var k = pcs.filter(function (p) { return fighters[p].ref === sheet.character_id; })[0];
+          if (!k || cur.pending[k]) return;
+          var r = sheetState(sheet);
+          if (JSON.stringify(cur.remote[k]) !== JSON.stringify(r)) show(k, r);
         });
-        if (!changed) return;
-        cur.fromSheet = true;
-        logic.setState({ hp: Object.assign({}, st.hp, hp), temp: Object.assign({}, st.temp, temp), conds: Object.assign({}, st.conds, conds) });
-        cur.fromSheet = false;
       }).catch(function () { /* next tick tries again */ });
     }, 5000));
     keep(cur.host.logic.state);
   }
 
   function sheetState(s) {
-    return s ? { hp: s.hp_current, temp: s.hp_temp || 0, conds: condKeys(s.conditions) } : null;
+    return s ? { hp: s.hp_current, temp: s.hp_temp || 0, conds: condKeys(s.conditions), ds: { s: s.death_save_successes || 0, f: s.death_save_failures || 0 } } : null;
   }
 
   /* Gives out the loot and coin once. What has been granted is recorded as it happens, so a
@@ -237,12 +313,29 @@
     var note = sccLootSourceNote(where, cfg.session);
     var fighters = prepared.fighters;
     var jobs = [];
-    function mark(key) { done[key] = 1; var now = read(cfg.id) || rec; now.granted = done; write(cfg.id, now); }
-    function job(key, run) {
+    var pending = rec.pending || (rec.pending = {});
+    function save() { var now = read(cfg.id) || rec; now.granted = done; now.pending = pending; write(cfg.id, now); }
+    function mark(key) { done[key] = 1; delete pending[key]; save(); }
+    // `amount` reads what the character holds now. It is written down before the grant, so if the page is
+    // reloaded while the grant is on its way, the retry can see that it landed and not give it again.
+    function job(key, add, amount, run) {
       jobs.push(function () {
         if (done[key]) return Promise.resolve(true);
-        return run().then(function (r) { if (r && r.ok) { mark(key); return true; } return false; }).catch(function () { return false; });
+        return amount().then(function (have) {
+          if (pending[key] != null && have >= pending[key] + add) { mark(key); return true; }
+          if (pending[key] == null) { pending[key] = have; save(); }
+          return run().then(function (r) { if (r && r.ok) { mark(key); return true; } return false; });
+        }).catch(function () { return false; });
       });
+    }
+    function holds(player, l, mount) {
+      return function () {
+        var who = '&character_id=eq.' + encodeURIComponent(player.id);
+        return sccFetch(mount ? 'character_attachments' : 'inventory', who + (mount ? '&name=eq.' + encodeURIComponent(l.name) : '&item_id=eq.' + encodeURIComponent(l.id))).then(function (rows) {
+          if (!Array.isArray(rows)) throw new Error('read');
+          return rows.reduce(function (n, x) { return n + (mount ? 1 : x.quantity || 0); }, 0);
+        });
+      };
     }
     prepared.loot.forEach(function (l) {
       Object.keys(assign[l.id] || {}).forEach(function (k) {
@@ -250,14 +343,21 @@
         var player = fighters[k] && SCC_PLAYERS.filter(function (p) { return p.id === fighters[k].ref; })[0];
         if (!qty || !player) return;
         var item = { id: l.id, name: l.name, quantity: qty };
-        job('item:' + l.id + ':' + player.id, function () {
-          return sccLootIsMount(item) ? sccLootGrantMounts(item, player)
+        var mount = sccLootIsMount(item);
+        job('item:' + l.id + ':' + player.id, qty, holds(player, l, mount), function () {
+          return mount ? sccLootGrantMounts(item, player)
             : sccPostInventory({ character_id: player.id, token: player.token || '', item_id: l.id, quantity: qty, is_favorite: false, sort_order: 999, dm_granted: true, notes: note });
         });
       });
     });
     if (prepared.coin.eachCp > 0) Object.keys(fighters).filter(function (k) { return fighters[k].pc; }).forEach(function (k) {
-      job('coin:' + fighters[k].ref, function () { return sccAdjustGold(fighters[k].ref, prepared.coin.eachCp); });
+      var ref = fighters[k].ref;
+      job('coin:' + ref, prepared.coin.eachCp, function () {
+        return sccFetch('character_sheet', '&character_id=eq.' + encodeURIComponent(ref)).then(function (rows) {
+          if (!rows || !rows[0]) throw new Error('read');
+          return rows[0].gold_cp || 0;
+        });
+      }, function () { return sccAdjustGold(ref, prepared.coin.eachCp); });
     });
     // One at a time: inventory stacking reads before it writes.
     var failed = 0;
@@ -307,6 +407,10 @@
       retry(/unassigned/.test(e.message) ? 'Someone put an item back. Assign it, then press the gold button again.' : 'The loot did not save. Press the gold button again; nothing is given twice.');
     });
   }
+
+  window.addEventListener('beforeunload', function (e) {
+    if (open && open.host && open.host.logic.state.final) { e.preventDefault(); e.returnValue = ''; }
+  });
 
   function close() {
     if (!open) return;

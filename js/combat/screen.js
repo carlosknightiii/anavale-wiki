@@ -174,7 +174,7 @@ data.loot.forEach(function (l) { TIPS[l.id] = [l.note, l.more || '']; if (l.text
 var BEATS = data.beats.beats, ROUNDAT = data.beats.roundAt, BEATART = data.beats.art, CHECK = data.beats.check, BEATATK = {};
 var HUNTER = data.hunter || 'the ranger';
 class Component extends DCLogic {
- constructor(p){super(p);this.state=Object.assign({fate:{},ask:null,loot:{},split:true,ready:{},where:data.where,turn:0,round:1,el:0,t:120,paused:false,view:null,hp:Object.assign({},data.start.hp),temp:Object.assign({},data.start.temp),conds:Object.assign({},data.start.conds),used:{},spent:{},conc:{},check:null,shield:{},f:'all',sel:{},hpFor:null,mode:'dmg',amt:5,cond:false,last:null,open:'',stats:{},marks:{},react:{},done:{},alert:null,stamp:null,allFx:false,psave:null,sres:{}},data.saved||{},{view:null,hpFor:null,cond:false,doc:null,tip:null,stamp:null,final:false});}
+ constructor(p){super(p);this.state=Object.assign({fate:{},ask:null,loot:{},split:true,ready:{},where:data.where,turn:0,round:1,el:0,t:120,paused:false,view:null,hp:Object.assign({},data.start.hp),temp:Object.assign({},data.start.temp),conds:Object.assign({},data.start.conds),used:{},spent:{},conc:{},check:null,shield:{},f:'all',sel:{},hpFor:null,mode:'dmg',amt:5,cond:false,last:null,open:'',stats:{},ds:{},gg:'none',marks:{},react:{},done:{},alert:null,stamp:null,allFx:false,psave:null,sres:{}},data.saved||{},{view:null,hpFor:null,cond:false,doc:null,tip:null,stamp:null,final:false});}
  componentDidMount(){this.iv=setInterval(()=>{const s=this.state;if(!ORDER.every(o=>F[o[0]].team!=='e'||s.hp[o[0]]===0))this.setState({el:s.el+1,t:s.paused?s.t:s.t-1});},1000);}
  componentWillUnmount(){clearInterval(this.iv);}
  applyHp(id,mode,amt){const S=this.state,hp=Object.assign({},S.hp),temp=Object.assign({},S.temp),conds=Object.assign({},S.conds),last={id:id,hp:hp[id],temp:temp[id]||0,conds:S.conds[id]||[]};
@@ -216,7 +216,7 @@ class Component extends DCLogic {
     out.pass=()=>done('pass',o.half?{hpFor:k,mode:'dmg',amt:3,cond:false}:{});
     out.failBg=res==='fail'?'#f87171':'#2c3757';out.failFg=res==='fail'?'#0a0a0f':'#e8e8f0';out.passBg=res==='pass'?'#4ade80':'#2c3757';out.passFg=res==='pass'?'#0a0a0f':'#e8e8f0';}
    return out;};
-  const C=k=>CONDS.find(c=>c.k===k);
+  const C=k=>CONDS.find(c=>c.k===k)||{k:k,n:k.replace(/^./,x=>x.toUpperCase()),c:'#c3cadb',r:'195,202,219',t:'',img:U.dmeye};
   const foes=ORDER.map(o=>o[0]).filter(k=>F[k].team==='e'),over=foes.every(k=>S.hp[k]===0);
   let ni=S.turn,wrap=false;do{ni=(ni+1)%ORDER.length;if(ni===0)wrap=true;}while(ni!==S.turn&&F[ORDER[ni][0]].team==='e'&&S.hp[ORDER[ni][0]]===0);
   const order=ORDER.map((o,i)=>{const k=o[0],f=F[k],on=i===S.turn,seen=k===id,down=S.hp[k]===0;return {init:String(o[1]),short:f.short,label:'Show '+f.name,img:f.img,side:on?A:f.side,w:on?112:92,ps:on?52:44,bg:on?'#2d3250':'#1a2236',bd:on?'3px solid #f0b429':(seen?'3px solid #e8e8f0':'2px solid '+f.side),glow:on?'0 0 16px rgba(240,180,41,.6)':'none',op:on?1:(down?0.75:0.42),fate:down&&S.fate[k]?(S.fate[k]==='ko'?'img/combat/ko.webp':'img/combat/dead.webp'):'',hasFate:down&&!!S.fate[k],filter:fxFilter(S.conds[k]||[],down),pct:Math.round(100*S.hp[k]/f.max),icons:(S.conds[k]||[]).slice(0,3).map(C),view:()=>this.setState({view:i===S.turn?null:k,hpFor:null,cond:false})};});
@@ -252,6 +252,14 @@ class Component extends DCLogic {
    foesDown:foes.filter(k=>S.hp[k]===0).length+' of '+foes.length,totalDealt:String(foes.reduce((n,k)=>n+(((S.stats||{})[k]||{}).taken||0),0)),totalHealed:String(Object.values(S.stats||{}).reduce((n,x)=>n+x.healed,0)),
    hasCoin:COIN.total>0,coinLine:COIN.total+' split evenly:',coinEach:COIN.each,hasLoot:LOOT.length>0,closeFight:()=>data.onClose(),restartFight:()=>data.onRestart(),restartAsk:!!S.restartAsk,askRestart:()=>this.setState({restartAsk:!S.restartAsk}),
    sharedLoot:data.shared(),
+   party:PCS.map(k=>{const cs=S.conds[k]||[],h=S.hp[k],d=(S.ds||{})[k]||{s:0,f:0},st=S.stamp&&S.stamp!=='hm'?S.stamp:null;
+     const pips=(key,colr,word)=>[1,2,3].map(n=>({label:F[k].short+' death save '+word+' '+n,bg:d[key]>=n?colr:'transparent',bd:colr,tap:()=>this.setState({ds:Object.assign({},S.ds,{[k]:Object.assign({},d,{[key]:d[key]===n?n-1:n})})})}));
+     return {n:F[k].short,img:F[k].img,hp:String(h),max:String(F[k].max),temp:S.temp[k]?'+'+S.temp[k]+' temp':'',pct:Math.round(100*h/F[k].max),bd:st?'#f0b429':'#60a5fa',label:st?'Apply to '+F[k].name:'Damage or heal '+F[k].name,
+       tap:()=>{if(st)this.setState({conds:Object.assign({},S.conds,{[k]:cs.includes(st)?cs.filter(y=>y!==st):cs.concat(st)})});else this.setState({hpFor:k,mode:'dmg',amt:5,cond:false});},
+       fx:cs.map(c=>Object.assign({},C(c),{label:'Remove '+C(c).n+' from '+F[k].short,off:()=>this.setState({conds:Object.assign({},S.conds,{[k]:cs.filter(y=>y!==c)})})})),
+       down:h===0,wins:pips('s','#4ade80','passed'),fails:pips('f','#f87171','failed')};}),
+   ggBtns:['none','drained','amplified'].map(m=>{const on=(S.gg||'none')===m;return {n:m.replace(/^./,x=>x.toUpperCase()),bg:on?'#f0b429':'#0a0a0f',c:on?'#0a0a0f':'#c3cadb',on:on,tap:()=>this.setState({gg:m})};}),
+   ggOn:!!S.gg&&S.gg!=='none',ggLines:((data.gg||{})[S.gg]||[]),ggEmpty:!!S.gg&&S.gg!=='none'&&!((data.gg||{})[S.gg]||[]).length,
    lootFree:LOOT.filter(([k,,q])=>Object.values(S.loot[k]||{}).reduce((a,b)=>a+b,0)<q).length,
    pvName:S.pv?F[S.pv].short:'',pvSplit:!!S.split,pvNoCoin:!S.split,poolCount:LOOT.length,scrollMore:e=>e.currentTarget.previousElementSibling.scrollBy({top:420,behavior:'smooth'}),pvSide:!S.solo,pvCoin:S.split?'143 gp, 3 sp, 3 cp':'No coin yet. Split it first.',
    pvItems:LOOT.filter(l=>((S.loot[l[0]]||{})[S.pv]||0)>0).map(l=>({n:l[1],img:l[3]||'',q:S.loot[l[0]][S.pv]>1?'x'+S.loot[l[0]][S.pv]:''})),pvNone:!LOOT.some(l=>((S.loot[l[0]]||{})[S.pv]||0)>0),

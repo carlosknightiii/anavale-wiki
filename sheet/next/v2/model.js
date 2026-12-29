@@ -62,7 +62,7 @@
     return {name:ch.name,photo:D.photoUrl||(R6ROOT+'assets/images/species/sp-'+(ch.species||'')+'-'+(ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m')+'.webp'),
       classLine:'Level '+(ch.level||1)+' '+cap(ch.class_id)+' · '+(sp.name||cap(ch.species)),
       pb:pb,abilities:abilities,hpMax:hpMax,hp:Math.max(0,parseInt(sh.hp_current)||0),temp:parseInt(sh.hp_temp)||0,insp:!!sh.has_inspiration,
-      conds:(Array.isArray(sh.conditions)?sh.conditions:[]).map(function(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace('fadingstage1','fading').replace('colordrained','drained')}),
+      conds:(Array.isArray(sh.conditions)?sh.conditions:[]).map(function(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^fadingstage.*/,'fading').replace('colordrained','drained')}),
       coins:{gp:gp,sp:sv,cp:cp,total:(gold/100).toFixed(2).replace(/\.?0+$/,'')},
       ac:{n:ac.n,tip:acTip},speed:{n:speed,tip:'<b>Speed '+speed+' ft</b><br>'+esc(sp.name||cap(ch.species))+' walking speed.<br><span style="color: #9aa5c2">About '+Math.round(speed/5)+' squares on a grid each turn. Dash doubles it.</span>'},
       init:{n:sgn(initN),tip:'<b>Initiative '+sgn(initN)+'</b><br>DEX <b style="color: #f9ff4d">'+sgn(dm)+'</b>'+(alert?'<br>+ Alert feat <b>+5</b>':'')+'<br><span style="color: #9aa5c2">Add this to a d20 when combat starts. Higher goes first.</span>'},
