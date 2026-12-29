@@ -339,13 +339,52 @@
   }
   root.sccCalCardInfo = cardInfo;
 
+  // Day ribbon (DM 2026-12-28, mockup B): now, how long, after, on a 24 hour
+  // strip centered on the stretch of time that passes, so it reads the same
+  // for any start time and any length.
+  var PERIOD_CENTERS = [1, 8.5, 14.5, 19]; // hours, same order as Cal.periods
+  function pct(n) { return Math.round(n * 1000) / 1000 + '%'; }
+  function ribbonEnd(label, p, extra, cls) {
+    return '<div class="sct-end' + cls + '"><span class="sct-when">' + label + ', ' + esc(Cal.periods[p.periodIdx].name) + extra + '</span>'
+      + '<span class="sct-clock">' + esc(Cal.clockStr(p.minOfDay)) + '</span></div>';
+  }
+  function ribbonHtml(d) {
+    var a = Cal.parts(Clock.minutes()), z = Cal.parts(Clock.minutes() + d);
+    var days = z.day - a.day;
+    var later = days === 1 ? ', next day' : days > 1 ? ', ' + days + ' days on' : '';
+    var span = Math.min(d, 1440), from = (1440 - span) / 2 / 1440 * 100, width = span / 1440 * 100;
+    var winStart = (((a.minOfDay + d / 2 - 720) % 1440) + 1440) % 1440;
+    var ticks = '';
+    for (var h = Math.ceil(winStart / 60); h * 60 <= winStart + 1440; h++) {
+      ticks += '<i class="sct-tick' + (h % 6 ? '' : ' sct-tick--big') + '" style="left:' + pct((h * 60 - winStart) / 1440 * 100) + '"></i>';
+    }
+    var labels = '';
+    PERIOD_CENTERS.forEach(function(c, i) {
+      var at = ((c * 60 - winStart + 1440) % 1440) / 1440 * 100;
+      at = Math.min(92, Math.max(8, at));
+      labels += '<span style="left:' + pct(at) + '">' + esc(Cal.periods[i].name) + '</span>';
+    });
+    return '<div class="sct-ends">' + ribbonEnd('Now', a, '', '') + '<span class="sct-span">+' + esc(Cal.durStr(d)) + '</span>'
+      + ribbonEnd('After', z, later, ' sct-end--to') + '</div>'
+      + '<div class="sct-ribbon" aria-hidden="true"><div class="sct-strip"><div class="sct-sky" style="left:' + pct(-winStart / 1440 * 100) + '"></div>' + ticks + '</div>'
+      + '<div class="sct-sel" style="left:' + pct(from) + ';width:' + pct(width) + '"></div>'
+      + '<span class="sct-pin" style="left:' + pct(from) + '"></span><span class="sct-pin sct-pin--to" style="left:' + pct(from + width) + '"></span></div>'
+      + '<div class="sct-labels" aria-hidden="true">' + labels + '</div>';
+  }
+  // Now and After follow the clock while a card is open.
+  Clock.subscribe(function() {
+    var els = document.querySelectorAll('[data-sct-minutes]');
+    for (var i = 0; i < els.length; i++) els[i].innerHTML = ribbonHtml(Number(els[i].getAttribute('data-sct-minutes')));
+  });
+
   // Block rendered at the top of an open card's body.
   root.sccCalCardTimeHtml = function(card, domId, idx) {
     var d = card && Number(card.duration_minutes);
     if (!(d > 0)) return '';
     var k = '\'' + esc(domId) + '\',' + idx;
-    var inner = root.sccCalDurChip(card, true);
-    var advanced = false, prevNote = '';
+    var title = '<div class="sct-title">' + esc(card.duration_label ? String(card.duration_label) : 'Time passes') + '</div>';
+    var inner = title;
+    var advanced = false;
     if (card.decision) {
       var info = cardInfo(domId, idx);
       advanced = !!(info.row && root.sccCalMarkerMinutes(info.row.content));
@@ -354,11 +393,12 @@
       advanced = !!(st && st.stage === 'done');
     }
     if (!advanced) {
-      if (!locked()) {
-        var ap = Cal.parts(Clock.minutes() + d);
-        inner += '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" onclick="sccCalCardGo(' + k + ')">Advance the clock ' + esc(Cal.durStr(d)) + '</button>'
-          + '<span class="sct-text sct-text--inline">They would finish around ' + esc(Cal.clockStr(ap.minOfDay)) + ', ' + esc(Cal.periods[ap.periodIdx].name)
-          + (card.decision ? '. This also logs the decision.' : '.') + '</span></div>';
+      if (locked()) {
+        inner = root.sccCalDurChip(card, true);
+      } else {
+        inner += '<div class="sct-when-block" data-sct-minutes="' + d + '">' + ribbonHtml(d) + '</div>'
+          + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" onclick="sccCalCardGo(' + k + ')">Advance ' + esc(Cal.durStr(d)) + '</button>'
+          + (card.decision ? '<span class="sct-note">Also logs the decision</span>' : '') + '</div>';
       }
     } else {
       inner += '<div class="sct-done"><span class="sct-done-text">' + CHECK_ICON + 'Clock advanced ' + esc(Cal.durStr(d)) + ', now ' + esc(Cal.clockStr(Cal.parts(Clock.minutes()).minOfDay)) + '</span>'
