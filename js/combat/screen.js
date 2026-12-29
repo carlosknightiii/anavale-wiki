@@ -182,7 +182,7 @@ class Component extends DCLogic {
   else if(mode==='heal'){hp[id]=Math.min(F[id].max,hp[id]+amt);} else temp[id]=Math.max(temp[id]||0,amt);
   const by=ORDER[S.turn][0],stats=Object.assign({},S.stats),add=(k,f,v)=>{const o=Object.assign({dealt:0,taken:0,healed:0,hit:0,foes:0},stats[k]);if(f==='hit')o.hit=Math.max(o.hit,v);else o[f]+=v;stats[k]=o;};
   last.stats=S.stats;
-  if(mode==='dmg'&&amt>0){const real=last.hp-hp[id]+Math.min(last.temp,amt);add(id,'taken',real);if(by!==id){add(by,'dealt',real);add(by,'hit',real);if(hp[id]===0&&last.hp>0&&F[id].team==='e')add(by,'foes',1);}}
+  if(mode==='dmg'&&amt>0){const real=last.hp-hp[id]+Math.min(last.temp,amt);add(id,'taken',real);if(F[by].team!==F[id].team){add(by,'dealt',real);add(by,'hit',real);if(hp[id]===0&&last.hp>0&&F[id].team==='e')add(by,'foes',1);}}
   if(mode==='heal'){add(by,'healed',hp[id]-last.hp);}
   let up={hp:hp,temp:temp,conds:conds,last:last,hpFor:null,stats:stats};const c=S.conc[id];
   if(c&&mode==='dmg'&&amt>0){if(hp[id]===0)up=this.endConc(id,up);else up.check={id:id,dc:Math.min(30,Math.max(10,Math.floor(amt/2)))};}
