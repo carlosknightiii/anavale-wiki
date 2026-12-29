@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-29: Common Questions are a full-width scan list
+
+DM asked for them to be quicker to find during live play. Every question now shows at once in a compact grid under its group heading, with the answer below (no narrow side column, no inner scrolling). Picking one scrolls the answer into view. One gold selected state, no per-option colors. Vague Session 5 row labels were reworded; answers unchanged.
+
 ## 2026-12-23: Pinned header roll-up made visible
 
 The DM said the PR #148 version did not look animated: the old bar faded out almost at once. It now stays solid while its bottom edge rolls up, then fades (450ms); expanding reveals the full bar downward. The copy follows the real bar while the DM header slides.
