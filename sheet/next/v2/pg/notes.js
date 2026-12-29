@@ -44,6 +44,7 @@
     return out.replace(/\n$/,'');
   };
   window.R6page.notes=function(raw,M,D){
+    recover(D);
     var m=meta(D),cl=cols(D),ids={},del={};(m.del||[]).forEach(function(i){del[i]=1});
     var ck={};cl.forEach(function(c){ck[c.id]=1});
     var rows=(D.notes||[]).filter(function(r){return !del[r.id]});
@@ -141,26 +142,91 @@
     window.addEventListener('scroll',function(){if(box)close()},true);
   })();
   // ---- saving ----
+  // Every change is written down on this device first and stays there until the database confirms it.
+  // A failed save says so on screen and retries; anything still waiting is sent again the next time Notes opens.
+  var KEY='anv-notes-unsaved-',Q={},bar=null;
+  function drafts(cid){try{return JSON.parse(localStorage.getItem(KEY+cid))||{}}catch(e){return {}}}
+  function putDraft(cid,uid,rec){var d=drafts(cid);if(rec)d[uid]=rec;else delete d[uid];try{if(Object.keys(d).length)localStorage.setItem(KEY+cid,JSON.stringify(d));else localStorage.removeItem(KEY+cid)}catch(e){}}
+  function newId(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return Math.floor(Math.random()*16).toString(16)})}
+  // what the database holds for a note, to tell whether another device has changed it since
+  function stamp(r){return String(r.title||'')+'\u0000'+String(r.content||'')}
+  function banner(){
+    var bad=Object.keys(Q).some(function(u){return Q[u].failed});
+    if(!bad){if(bar){bar.remove();bar=null}return}
+    if(bar)return;
+    bar=document.createElement('div');bar.setAttribute('role','alert');
+    bar.textContent='Your note is not saved yet. Keep this page open, it will keep trying.';
+    bar.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9600;width:max-content;max-width:90vw;padding:10px 16px;border-radius:12px;background:#d62b2b;color:#fff;font:700 14px Roboto,sans-serif;text-align:center';
+    document.body.appendChild(bar);
+  }
+  function queue(D,uid,row,isNew){
+    var cid=D.ch.id,q=Q[uid]||(Q[uid]={cid:cid,v:0,row:{},D:D});
+    q.row=Object.assign({},q.row,row);q.isNew=q.isNew||!!isNew;q.v++;
+    putDraft(cid,uid,{row:q.row,isNew:q.isNew,base:(D._base||{})[uid]});
+    if(!q.busy){clearTimeout(q.timer);q.timer=setTimeout(function(){send(uid)},isNew?0:500)}
+  }
+  function send(uid){
+    var q=Q[uid];if(!q||q.busy)return;clearTimeout(q.timer);q.busy=true;
+    var v=q.v,sb=window.R6M.client(),sent=Object.assign({},q.row);
+    function update(){var r=Object.assign({},q.row);delete r.id;return sb.from('character_notes').update(r).eq('id',uid).select('id')}
+    var job=q.isNew?sb.from('character_notes').insert(Object.assign({id:uid},q.row)).select('id').then(function(x){return x.error&&x.error.code==='23505'?update():x}):update();
+    Promise.resolve(job).then(null,function(e){return {error:e}}).then(function(x){
+      q.busy=false;
+      if(x.error){console.error(x.error);q.failed=true;q.timer=setTimeout(function(){send(uid)},4000)}
+      else{
+        q.failed=false;q.isNew=false;
+        q.D._base=q.D._base||{};q.D._base[uid]=stamp(Object.assign({},q.base||{},sent));q.base=sent;
+        if(Q[uid]===q){
+          if(q.v===v){delete Q[uid];putDraft(q.cid,uid,null)}
+          else{putDraft(q.cid,uid,{row:q.row,isNew:false,base:q.D._base[uid]});q.timer=setTimeout(function(){send(uid)},300)}
+        }
+      }
+      banner();
+    });
+  }
+  function flush(){Object.keys(Q).forEach(send)}
+  window.addEventListener('online',flush);
+  window.addEventListener('pagehide',flush);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)flush()});
+  window.addEventListener('beforeunload',function(e){if(Object.keys(Q).length){flush();e.preventDefault();e.returnValue=''}});
+  // Puts back anything typed on this device that never reached the database, and sends it again.
+  function recover(D){
+    D._base=D._base||{};
+    (D.notes||[]).forEach(function(r){if(!(r.id in D._base))D._base[r.id]=stamp(r)});
+    var d=drafts(D.ch.id);
+    Object.keys(d).forEach(function(uid){
+      if(Q[uid])return;
+      var rec=d[uid],row=rec.row||{},have=(D.notes||[]).filter(function(r){return r.id===uid})[0];
+      if(have&&have.title===row.title&&have.content===row.content&&!!have.is_favorite===!!row.is_favorite&&have.tab===row.tab){putDraft(D.ch.id,uid,null);return}
+      var full=Object.assign({character_id:D.ch.id,token:D.ch.token,sort_order:0},row),id=uid,isNew=!have;
+      // Changed somewhere else since: keep both, the waiting text goes in its own note.
+      if(have&&rec.base!=null&&stamp(have)!==rec.base){
+        putDraft(D.ch.id,uid,null);id=newId();isNew=true;have=null;full.title=(full.title||'Untitled note')+' (recovered)';
+      }
+      var shown=Object.assign({},full,{id:id,updated_at:new Date().toISOString()});
+      if(have)Object.assign(have,shown);else D.notes=(D.notes||[]).concat([shown]);
+      queue(D,id,isNew?full:row,isNew);
+    });
+  }
   window.R6persist.notes=function(D,prev,next){
     if(prev.notes===next.notes&&prev.cols===next.cols)return;
-    var L=D._nl=D._nl||{pend:{},t:{},mt:null,latest:null,toS:{}};L.latest=next;
-    var sb=window.R6M.client(),pm={},nm={};prev.notes.forEach(function(n){pm[n.id]=n});next.notes.forEach(function(n){nm[n.id]=n});
+    var L=D._nl=D._nl||{mt:null,latest:null};L.latest=next;
+    var pm={},nm={};prev.notes.forEach(function(n){pm[n.id]=n});next.notes.forEach(function(n){nm[n.id]=n});
     var metaDirty=prev.cols!==next.cols;
     function flushMeta(){clearTimeout(L.mt);L.mt=setTimeout(function(){
       var st=L.latest,mo={cols:st.cols,n:{},del:(meta(D).del||[])};
       st.notes.forEach(function(n){var u=D._nids[n.id];if(u)mo.n[u]={col:n.col,color:n.color,pic:n.pic}});
       var cc=Object.assign({},D.sh.class_choices||{});cc.notes_meta=mo;window.R6M.patchSheet(D,{class_choices:cc})},500)}
     function row(n){return {title:n.title,content:textToHtml(n.body),is_favorite:!!n.pin,tab:n.col}}
-    function save(id){clearTimeout(L.t[id]);L.t[id]=setTimeout(function(){var n=L.latest.notes.filter(function(x){return x.id===id})[0];if(!n)return;
-      Promise.resolve(L.pend[id]).then(function(){var u=D._nids[id];if(!u)return;var r=row(n);
-        var dr=(D.notes||[]).filter(function(x){return x.id===u})[0];if(dr)Object.assign(dr,r,{updated_at:new Date().toISOString()});
-        sb.from('character_notes').update(r).eq('id',u).then(function(x){if(x&&x.error)console.error(x.error)})})},500)}
     next.notes.forEach(function(n){var p=pm[n.id];
-      if(!p){var r=Object.assign({character_id:D.ch.id,token:D.ch.token,sort_order:0},row(n));
-        L.pend[n.id]=sb.from('character_notes').insert(r).select('*').single().then(function(x){if(x.error){console.error(x.error);return}D._nids[n.id]=x.data.id;D.notes=(D.notes||[]).concat([x.data]);flushMeta()});}
-      else if(p!==n){if(p.title!==n.title||p.body!==n.body||p.pin!==n.pin||p.col!==n.col)save(n.id);if(p.col!==n.col||p.color!==n.color||p.pic!==n.pic)metaDirty=true}});
+      if(!p){var id=newId(),r=Object.assign({character_id:D.ch.id,token:D.ch.token,sort_order:0},row(n));
+        D._nids[n.id]=id;D.notes=(D.notes||[]).concat([Object.assign({id:id,updated_at:new Date().toISOString()},r)]);queue(D,id,r,true);flushMeta()}
+      else if(p!==n){if(p.title!==n.title||p.body!==n.body||p.pin!==n.pin||p.col!==n.col){var u=D._nids[n.id];if(u){var c=row(n);
+          var dr=(D.notes||[]).filter(function(x){return x.id===u})[0];if(dr)Object.assign(dr,c,{updated_at:new Date().toISOString()});
+          queue(D,u,c,false)}}
+        if(p.col!==n.col||p.color!==n.color||p.pic!==n.pic)metaDirty=true}});
     var gone=[];prev.notes.forEach(function(p){if(!nm[p.id]){var u=D._nids[p.id];if(u)gone.push(u)}});
-    if(gone.length){var mo=Object.assign({},meta(D));mo.del=(mo.del||[]).concat(gone);var cc=Object.assign({},D.sh.class_choices||{});cc.notes_meta=Object.assign({},cc.notes_meta||{},{del:mo.del,cols:next.cols});D.sh.class_choices=cc;D.notes=(D.notes||[]).filter(function(x){return gone.indexOf(x.id)<0});metaDirty=true}
+    if(gone.length){gone.forEach(function(u){if(Q[u]){clearTimeout(Q[u].timer);delete Q[u]}putDraft(D.ch.id,u,null)});banner();var mo=Object.assign({},meta(D));mo.del=(mo.del||[]).concat(gone);var cc=Object.assign({},D.sh.class_choices||{});cc.notes_meta=Object.assign({},cc.notes_meta||{},{del:mo.del,cols:next.cols});D.sh.class_choices=cc;D.notes=(D.notes||[]).filter(function(x){return gone.indexOf(x.id)<0});metaDirty=true}
     if(metaDirty)flushMeta();
   };
 })();
