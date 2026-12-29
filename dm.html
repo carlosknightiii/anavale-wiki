@@ -4273,6 +4273,16 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="js/dm-calendar.js?v=20261228a"></script>
 <script src="js/dm-party-location.js?v=20261227a"></script>
 <script src="js/dm-xp.js?v=20261223a"></script>
+<script src="sheet/next/v2/dc.js?v=20261229"></script>
+<script src="js/combat-data.js?v=20261229"></script>
+<script src="js/combat/screen.js?v=20261229"></script>
+<script src="js/combat/host.js?v=20261229"></script>
+<style>
+#anv-combat{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;background:var(--dm-bg,#0a0a0f);overflow:hidden;font-family:var(--font-sans)}
+#anv-combat-stage{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0}
+#anv-combat button{font-family:inherit;cursor:pointer}
+body.anv-combat-open{overflow:hidden}
+</style>
 <script>
 // ── SUPABASE LIVE SYNC — DM Tools ────────────────────────────────
 // Fetches live world data from Supabase after static files load.
@@ -29748,49 +29758,66 @@ function sccRenderFightEvents() {
 
 function sccStartCombat() {
   var fightEnc = SCC_SAVED_ENCOUNTERS.find(function(e) { return e.id === SCC_EDITING_ENCOUNTER_ID; });
-  SCC_FIGHT_EVENTS = (fightEnc && Array.isArray(fightEnc.events)) ? fightEnc.events : [];
-  SCC_FIGHT_EVENTS_DRAWN_ROUND = null;
   SCC_COMBATANTS.forEach(function(c, idx) {
     var input = document.getElementById('scc-init-input-' + idx);
     var val   = input ? parseInt(input.value) : NaN;
     c.initiative = isNaN(val) ? Math.floor(Math.random() * 20) + 1 + c.dexMod : val;
   });
-  // Expand each staged row into its real QTY of individually-trackable live
-  // combatants -- staging keeps N identical creatures as one row (see
-  // sccAddToCombatStaging()'s own comment), but once a fight starts each
-  // needs its own HP/conditions, since they can take different damage.
-  // Genuinely new objects (Object.assign, not shared references) so editing
-  // one copy's HP can never leak into its siblings. All N share the row's
-  // one Initiative roll (that's the whole point of grouping them) and its
-  // one shared loot pool -- attached to only the first of the N so
-  // sccEndCombat()'s own loot-collection sweep (every non-PC SCC_INITIATIVE
-  // entry) can't double-count it.
-  var expanded = [];
-  SCC_COMBATANTS.forEach(function(c) {
-    var n = c.isPC ? 1 : Math.max(1, c.qty || 1);
-    for (var i = 0; i < n; i++) {
-      var copy = Object.assign({}, c);
-      copy.conditions = [];
-      copy.loot = (i === 0) ? c.loot : { items: [], gp: 0, sp: 0, cp: 0 };
-      expanded.push(copy);
-    }
+  // The live fight is its own full-screen view (js/combat/). It keeps itself
+  // saved, so this only hands it the staged rows and the encounter's prompts.
+  sccOpenCombatScreen({
+    id: fightEnc ? fightEnc.id : 'adhoc',
+    name: fightEnc ? fightEnc.name : 'Fight',
+    events: (fightEnc && Array.isArray(fightEnc.events)) ? fightEnc.events : [],
+    combatants: JSON.parse(JSON.stringify(SCC_COMBATANTS))
   });
-  SCC_INITIATIVE = expanded.sort(function(a, b) {
-    if (b.initiative !== a.initiative) return b.initiative - a.initiative;
-    return b.dexMod - a.dexMod;
+}
+
+function sccOpenCombatScreen(cfg) {
+  var staged = cfg.combatants;
+  SCC_IN_COMBAT = true;
+  cfg.session = sccFgActiveSessionNum();
+  cfg.onClose = cfg.onFail = function() { SCC_IN_COMBAT = false; };
+  cfg.onRestart = function() { SCC_IN_COMBAT = false; sccStartCombat(); };
+  cfg.onDone = function() { sccAfterCombat(cfg.id, staged); };
+  return CombatHost.start(cfg);
+}
+
+// After the loot is handed out: offer the XP, then go back to the Field Guide
+// at the fight's own card (the tab it was started from, when there is one).
+function sccAfterCombat(encId, staged) {
+  SCC_IN_COMBAT = false; SCC_COMBATANTS = [];
+  sccSetEditingEncounter(null);
+  sccRenderStagingList(); sccUpdateDifficulty();
+  var foes = [];
+  staged.forEach(function(c) {
+    if (c.isPC || /^ALLY:/i.test(c.name || '')) return;
+    for (var i = 0; i < Math.max(1, c.qty || 1); i++) foes.push(c);
   });
-  SCC_ROUND = 1; SCC_TURN_IDX = 0; SCC_IN_COMBAT = true;
-  // The whole builder (Saved Encounters + Build Encounter, including the
-  // Details/Session Roster/Combatants/Total Loot sections) used to stay
-  // fully visible and clickable during an active fight -- using it silently
-  // did nothing, since SCC_INITIATIVE is a one-time expansion of
-  // SCC_COMBATANTS taken right here and never resynced afterward. Hidden as
-  // one unit rather than leave any of it a dead-end control.
-  var row = document.getElementById('scc-cb2-row');
-  if (row) row.style.display = 'none';
-  document.getElementById('scc-initiative-tracker').style.display = '';
-  sccStartTurnTimer();
-  sccRenderInitiativeList();
+  var xp = dmxpStageCombat(foes);
+  var panel = document.createElement('div');
+  panel.id = 'scc-end-combat-summary';
+  panel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--dm-surface-high);border:1px solid var(--scc-border-gold);border-radius:var(--dm-radius);padding:1.5rem;z-index:9999;min-width:360px;max-width:540px;max-height:80vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.8);';
+  panel.innerHTML = xp + '<div style="margin-top:1rem;text-align:right;"><button class="scc-btn-primary" onclick="sccBackToFightCard(\'' + sccEsc(encId) + '\')">Back to the Field Guide</button></div>';
+  document.body.appendChild(panel);
+}
+
+function sccBackToFightCard(encId) {
+  sccCloseCombatSummary();
+  var find = function(doc) { return doc.querySelector('.scc-fg-combat[data-enc="' + encId + '"]'); };
+  try {
+    var from = window.opener;
+    var card = from && !from.closed && find(from.document);
+    if (card) { card.scrollIntoView({ block: 'center' }); from.focus(); window.close(); return; }
+  } catch (e) { /* the opener is another site or gone */ }
+  switchTab('session');
+  sccSwitchPanel('live');
+  var tries = 20;
+  (function wait() {
+    var card = find(document);
+    if (card && card.offsetParent) card.scrollIntoView({ block: 'center' });
+    else if (--tries) setTimeout(wait, 300);
+  })();
 }
 
 function sccToggleInitStatBlock(idx) {

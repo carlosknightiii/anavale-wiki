@@ -6,6 +6,14 @@
 
 ---
 
+**2026-12-29 (branch `claude/project-thread-y57s6d`, request `a5c75a5c`) - New combat screen replaces the Start Combat tracker - `dm.html`, `js/combat-data.js`, `js/combat/`, `img/combat/`.**
+The DM approved all mockups and said "replace current build". Why: the old screen was overwhelming and the DM did not know what to look at or do.
+**How it is built.** A full-screen overlay inside `dm.html`, not a new page, so loot, coin, mount, XP and sheet writes reuse the existing helpers. The template (`js/combat/screen.tpl.html`) and component (`js/combat/screen.js`) were generated once from the approved mockup and run by `sheet/next/v2/dc.js`; they are now kept by hand. `js/combat/host.js` loads data, keeps the fight in `localStorage` (`anv-combat-<encounter id>`, so a reload or close resumes it), writes player HP and conditions to `character_sheet` only when the DM changes them, and re-reads those sheets every 5 seconds.
+**Rules worth knowing.** Player spells come live from prepared and always-prepared spells plus learned cantrips. An NPC casts spells when its creature row has a trait or action named "Spellcasting" (save DC, to hit, slots per level and spell names written in the text); no schema change was needed. Story prompts come from `combat_encounters.events`. Damage and healing are credited to whoever's turn it is, which drives the end-of-fight awards (party side only). Loot grants are recorded as they succeed, so pressing the button again never gives anything twice.
+**Not yet built.** The loot pop-up on player sheets. The old tracker code (`sccRenderInitiativeList`, `sccEndCombat` and friends) is now unused and can be removed after Friday's game.
+
+---
+
 **2026-09-18 (ANV-21, branch `anavale-wiki-gigglegloom-combat`, commits `b289c78` + `97b1720`, merged to `main` at `544643f` via `--no-ff`; `requests` rows `b4e06b21` + `179effa8`) — Gigglegloom Presence bar and per-PC Spells panel in the Combat tracker — `dm.html`, plus data in `world_concepts`.**
 *Logged retroactively (2026-10-28) from the requests rows and commits; the original session wrote no entry.*
 **No new mechanism.** The ask was a DM-only note for how ambient Gigglegloom affects a player's spell by its Gigglegloom type. `world_concepts.gigglegloom.situational_behaviors` (structured `{situation, ruling, effects:[{type_id, effect}]}`) already existed and already held "Near an Active Drain" and "Passive Manifestation Triggers", so it was extended with one entry, "During Combat (ambient Gigglegloom marked Amplified)", instead of building a separate store. The UI reads those entries live from `world_concepts`.
