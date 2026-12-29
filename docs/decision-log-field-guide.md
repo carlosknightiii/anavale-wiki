@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-29: Common Questions tabs say who is being asked
+
+The DM could not tell whether a tab named "Ansel" held Ansel's lines or questions about Ansel. Session 5 group names now say the direction ("Ask Ansel", "Ask the Captain", "Press Ansel", "Ansel to Kael", "Ansel reacts"), and each tab shows the face of the person the DM voices. The captain's "Leave him" line moved from Ansel's group to the captain's.
+
 ## 2026-12-29: Long Common Questions lists have name tabs
 
 DM picked "Pick who" from three mockups. A box with more than 8 questions in 2 or more groups shows one tab per group (name and count), only that group's questions, and the answer beside them. Search looks across all groups. Short boxes are unchanged.
