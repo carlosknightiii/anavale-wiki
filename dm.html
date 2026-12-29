@@ -3560,7 +3560,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
                          the Combatants section reading "⚔ Start Combat — Sort by
                          Initiative". Same id/onclick/title/show-hide logic untouched,
                          only its position and label changed. -->
-                    <button class="scc-btn-primary scc-cb2-start-combat-btn" id="scc-start-combat-btn" onclick="sccStartCombat()" style="display:none" title="Uses any initiative you've already typed as-is; rolls a d20+DEX for anyone left blank, then sorts the full list.">Start Combat</button>
+                    <button class="scc-start-combat-btn scc-cb2-start-combat-btn" id="scc-start-combat-btn" onclick="sccStartCombat()" style="display:none" title="Uses any initiative you've already typed as-is; rolls a d20+DEX for anyone left blank, then sorts the full list.">Start Combat</button>
                   </div>
 
                   <div class="scc-cb2-details">
@@ -3682,6 +3682,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
                   <button type="button" class="scc-gg-btn" data-gg="amplified" onclick="sccSetGigglePresence('amplified')">Amplified</button>
                 </div>
               </div>
+              <div id="scc-fight-events" class="scc-fight-events" style="display:none"></div>
               <div id="scc-initiative-list" class="scc-initiative-list"></div>
             </div>
           </div>
@@ -7416,6 +7417,9 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-cb2-build-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; }
 .scc-cb2-build-title { font-family: var(--font-display); font-size: 1.125rem; color: var(--text); }
 .scc-cb2-start-combat-btn { flex-shrink: 0; }
+.scc-cb2-build-header { flex-wrap: wrap; }
+/* Without this the Combat view pushed wider than a laptop screen and cut off Start Combat. */
+.dm-forms-panel:has(#scc-panel-combat.active) { min-width: 0; }
 /* Browse All now lives inside the Location .scc-cb2-field itself (see that
    markup's own comment) -- .scc-cb2-field is flex-column with no
    align-items set (default stretch), so the button needs its own
@@ -8134,6 +8138,13 @@ button.qd-person:hover { border-color: var(--blue-100); }
 }
 .scc-turn-timer-val { color: var(--dm-gold); font-weight: 700; font-variant-numeric: tabular-nums; }
 .scc-initiative-list { display: flex; flex-direction: column; gap: 0.5rem; }
+/* Fight prompts (combat_encounters.events): this round's open, the rest folded */
+.scc-fight-events { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.scc-fight-event { border: 1px solid var(--scc-border); border-radius: 8px; }
+.scc-fight-event--now { border: 2px solid var(--gold); }
+.scc-fight-event > summary { cursor: pointer; padding: 0.55rem 0.75rem; font-family: var(--font-headers); font-size: 0.95rem; color: var(--dm-text); }
+.scc-fight-event--now > summary { color: var(--gold); font-size: 1.1rem; }
+.scc-fight-event .scc-fg-doc-inner { padding: 0 0.75rem 0.25rem; }
 .scc-init-row {
   display: flex;
   align-items: center;
@@ -10243,12 +10254,17 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
    Guide box-level combat-kickoff boxes and scenario_cards-level combat
    cards) are simple block-flow placements with room to grow — verified
    live, no overflow in either. */
-.scc-fg-roll-init-btn {
-  display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem;
+/* Start Combat is red and large everywhere (DM 2026-12-29), the one
+   exception to "red means remove". */
+.scc-start-combat-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 56px; padding: 0.85rem 2rem;
+  background: var(--red-btn); color: var(--white); border: none; border-radius: var(--radius-md);
+  font-family: var(--font-body); font-size: 1.2rem; font-weight: 700;
   text-decoration: none; cursor: pointer;
-  padding: 0.6rem 1.25rem;
-  font-size: 0.95rem;
 }
+.scc-start-combat-btn:hover { background: var(--red-btn-hover); color: var(--white); }
+.scc-fg-roll-init-btn { margin-top: 0.6rem; }
 /* ── Quick-attach button (block.quick_attach) — same "small secondary
    action row under the box text" placement as Roll Initiative above. The
    "already attached" state is a plain label, not a disabled button, so it
@@ -21358,7 +21374,7 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   // identical destination/behavior), just reached from a scenario card's
   // own combat_encounter_id instead of a block's.
   var combatBtnHtml = card.combat_encounter_id
-    ? '<a class="scc-gold-btn-sm scc-fg-roll-init-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(card.combat_encounter_id)) + '" target="_blank" rel="opener">&#9876; Start Combat</a>'
+    ? '<a class="scc-start-combat-btn scc-fg-roll-init-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(card.combat_encounter_id)) + '" target="_blank" rel="opener">&#9876; Start Combat</a>'
     : '';
   var contentHtml = sccFgRenderDoc(card.blocks || [], { scenarioCardsDomId: domId, cardIdx: cardIdx });
   if (!contentHtml && !decisionHtml && !combatBtnHtml) contentHtml = '<div class="scc-fg-sc-empty">No content yet.</div>';
@@ -22888,7 +22904,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       // sibling below; same class, same destination/behavior, no reason
       // for the two to read differently.
       var combatBtnHtml = b.combat_encounter_id
-        ? '<a class="scc-gold-btn-sm scc-fg-roll-init-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(b.combat_encounter_id)) + '" target="_blank" rel="opener">&#9876; Start Combat</a>'
+        ? '<a class="scc-start-combat-btn scc-fg-roll-init-btn" href="' + sccEsc(sccBuildCombatEncounterUrl(b.combat_encounter_id)) + '" target="_blank" rel="opener">&#9876; Start Combat</a>'
         : '';
       // Featured thumbnail(s), if any, float top-left (see .scc-fg-featured-row's
       // own float:left); the badge + label (if either exists) flow right
@@ -29636,7 +29652,47 @@ function sccUpdateDifficulty() {
   badge.className   = 'scc-diff-value ' + r.cls;
 }
 
+// Mid-fight prompts saved on the encounter: [{id, round, title, blocks}].
+// round null = can happen any time. blocks are ordinary Field Guide blocks.
+var SCC_FIGHT_EVENTS = [];
+var SCC_FIGHT_EVENTS_DRAWN_ROUND = null;
+
+function sccRenderFightEvents() {
+  var el = document.getElementById('scc-fight-events');
+  if (!el) return;
+  if (!SCC_FIGHT_EVENTS.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  // Redraw only when the round changes, so an HP or condition edit never
+  // folds a prompt the DM has open.
+  if (SCC_FIGHT_EVENTS_DRAWN_ROUND === SCC_ROUND) return;
+  SCC_FIGHT_EVENTS_DRAWN_ROUND = SCC_ROUND;
+  var now = [], anyTime = [], later = [], past = [];
+  SCC_FIGHT_EVENTS.forEach(function(ev) {
+    if (!ev.round) anyTime.push(ev);
+    else if (ev.round === SCC_ROUND) now.push(ev);
+    else if (ev.round > SCC_ROUND) later.push(ev);
+    else past.push(ev);
+  });
+  later.sort(function(a, b) { return a.round - b.round; });
+  function card(ev, isNow) {
+    var when = ev.round ? (isNow ? 'Now, round ' : 'Round ') + ev.round : 'Any time';
+    var body = (ev.blocks || []).map(function(b, i) { return sccFgRenderBlock(b, 'fight-' + ev.id + '-' + i, {}); }).join('');
+    return '<details class="scc-fight-event' + (isNow ? ' scc-fight-event--now' : '') + '"' + (isNow ? ' open' : '') + '>'
+      + '<summary>' + when + ': ' + sccEsc(ev.title) + '</summary>'
+      + '<div class="scc-fg-doc-inner">' + body + '</div></details>';
+  }
+  el.innerHTML = now.map(function(ev) { return card(ev, true); }).join('')
+    + anyTime.concat(later, past).map(function(ev) { return card(ev, false); }).join('');
+  el.style.display = '';
+  if (now.length && SCC_ROUND > 1) {
+    showDMToast('Round ' + SCC_ROUND + ': ' + now.map(function(ev) { return ev.title; }).join(', '), 'success');
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+
 function sccStartCombat() {
+  var fightEnc = SCC_SAVED_ENCOUNTERS.find(function(e) { return e.id === SCC_EDITING_ENCOUNTER_ID; });
+  SCC_FIGHT_EVENTS = (fightEnc && Array.isArray(fightEnc.events)) ? fightEnc.events : [];
+  SCC_FIGHT_EVENTS_DRAWN_ROUND = null;
   SCC_COMBATANTS.forEach(function(c, idx) {
     var input = document.getElementById('scc-init-input-' + idx);
     var val   = input ? parseInt(input.value) : NaN;
@@ -29702,6 +29758,7 @@ function sccRenderInitiativeList() {
   if (lootPanel) lootPanel.remove();
   var counter = document.getElementById('scc-round-counter');
   if (counter) counter.textContent = SCC_ROUND;
+  sccRenderFightEvents();
   var el = document.getElementById('scc-initiative-list');
   if (!el) return;
   // AC and a Stats toggle used to exist only on the pre-combat staging row —
@@ -31146,6 +31203,8 @@ function sccEndCombat() {
   // ── Reset combat state ──
   SCC_END_COMBAT_ITEMS = allItems;
   SCC_IN_COMBAT = false; SCC_COMBATANTS = []; SCC_INITIATIVE = [];
+  SCC_FIGHT_EVENTS = []; SCC_FIGHT_EVENTS_DRAWN_ROUND = null;
+  sccRenderFightEvents();
   sccStopTurnTimer();
   SCC_SPELLS_OPEN = {};
   sccSetGigglePresence('none');
