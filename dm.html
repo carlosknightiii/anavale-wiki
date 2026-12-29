@@ -9147,6 +9147,12 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-text--read-aloud p:not([style]) { color: #c6f0d8 !important; }
 .scc-fg-text--spoken-dialogue p { font-size: 18px !important; }
 .scc-fg-text--spoken-dialogue p:not([style]) { color: var(--fg-dialogue-player) !important; }
+/* Spoken lines sit in dark speech bubbles (DM, 2026-12-29), one per line,
+   apart from the read-aloud and stage text. See sccFgBubbleLines(). */
+.scc-fg-text--spoken-dialogue .scc-fg-say { display: flow-root; position: relative; width: fit-content; max-width: calc(100% - 0.6rem); box-sizing: border-box; margin: 0 0 0.55rem 0.6rem; padding: 0.55rem 1rem; background: var(--dm-card-inset); border-radius: 16px; }
+.scc-fg-text--spoken-dialogue .scc-fg-say::before { content: ""; position: absolute; left: -0.5rem; top: 0.9rem; border-style: solid; border-width: 0.4rem 0.55rem 0.4rem 0; border-color: transparent var(--dm-card-inset) transparent transparent; }
+.scc-fg-doc-inner .scc-fg-text--spoken-dialogue p.scc-fg-say:not([style]),
+.scc-fg-doc-inner .scc-fg-text--spoken-dialogue em.scc-fg-say { color: var(--dm-text) !important; }
 .scc-fg-text--comedy p { font-size: 18px !important; }
 .scc-fg-text--comedy p:not([style]) { color: #fef9c3 !important; }
 .scc-fg-text--dm-only p:not([style]) { color: #ffd6fc !important; }
@@ -20619,6 +20625,24 @@ function sccFgTextClass(category) {
   return category ? 'scc-fg-text--' + String(category).replace(/_/g, '-') : '';
 }
 
+// Marks the lines the DM voices inside a dialogue box so CSS can bubble them.
+// A paragraph that is only a quote gets one bubble; where quotes are mixed
+// with narration, each italic quote gets its own.
+function sccFgBubbleLines(html) {
+  var t = document.createElement('template');
+  t.innerHTML = html;
+  var opens = /^\s*["\u201C]/, closes = /["\u201D][.!?\u2026]?\s*$/;
+  Array.prototype.forEach.call(t.content.querySelectorAll('p'), function(p) {
+    if (p.classList.contains('scc-fg-stage-direction') || p.classList.contains('scc-fg-aside') || p.closest('.scc-fg-check')) return;
+    var quotes = Array.prototype.filter.call(p.querySelectorAll('em'), function(e) { return opens.test(e.textContent); });
+    var outside = p.textContent;
+    quotes.forEach(function(e) { outside = outside.replace(e.textContent, ''); });
+    if (quotes.length && outside.trim()) quotes.forEach(function(e) { e.classList.add('scc-fg-say'); });
+    else if (quotes.length || (opens.test(p.textContent) && closes.test(p.textContent))) p.classList.add('scc-fg-say');
+  });
+  return t.innerHTML;
+}
+
 // Round 8 architecture fix, 2026-08-28: ONE path now, not two. Previously
 // this function branched entirely on whether b.speaker resolved to a real
 // entity -- the branch that didn't resolve skipped the label header
@@ -20704,7 +20728,7 @@ function sccFgRenderSpokenDialogue(b) {
     + labelHeaderHtml
     + speakerHeaderHtml
     + toneHtml
-    + sccFgLinkify(b.html || '')
+    + sccFgBubbleLines(sccFgLinkify(b.html || ''))
   + '</div>';
 }
 
