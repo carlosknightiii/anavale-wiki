@@ -6,6 +6,10 @@
 
 ---
 
+**2026-12-29 (later) - Flee, automatic XP, Leave the rest behind.** The DM asked for all three. Enemies have a Flee button (turns are skipped, the fight ends when every enemy is down or gone, Bring back undoes it). After a fight there is no XP pop-up: the fight's XP (every enemy, fled ones too) is split equally between the players who fought, allies left out, and the DM lands on the fight's Field Guide card; remove an award in Players > Party XP. The loot panel has "Leave the rest behind", which confirms, hands out what was taken plus the coin, and drops the rest (`loot_leave` in `db/2026-12-29-battle-loot.sql`, run on the live database). Checked with three players claiming: each got exactly their picks.
+
+---
+
 **2026-12-29 (branch `claude/project-thread-y57s6d`, request `a5c75a5c`) - New combat screen replaces the Start Combat tracker - `dm.html`, `js/combat-data.js`, `js/combat/`, `img/combat/`.**
 The DM approved all mockups and said "replace current build". Why: the old screen was overwhelming and the DM did not know what to look at or do.
 **How it is built.** A full-screen overlay inside `dm.html`, not a new page, so loot, coin, mount, XP and sheet writes reuse the existing helpers. The template (`js/combat/screen.tpl.html`) and component (`js/combat/screen.js`) were generated once from the approved mockup and run by `sheet/next/v2/dc.js`; they are now kept by hand. `js/combat/host.js` loads data, keeps the fight in `localStorage` (`anv-combat-<encounter id>`, so a reload or close resumes it), writes player HP and conditions to `character_sheet` only when the DM changes them, and re-reads those sheets every 5 seconds.
