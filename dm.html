@@ -10581,6 +10581,22 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   margin: 0 0 0.65rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--scc-border);
 }
 .scc-fg-qp-right .scc-fg-box:last-child, .scc-fg-qp-right p:last-child { margin-bottom: 0; }
+.scc-fg-qp-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.65rem 0.75rem; background: var(--dm-surface); border-bottom: 1px solid var(--scc-border); }
+.scc-fg-qp-tab {
+  flex: 1 1 130px; min-height: 42px; padding: 0.4rem 0.6rem; cursor: pointer;
+  border: 1px solid var(--scc-border-mid); border-radius: var(--dm-radius-sm);
+  background: var(--dm-surface-high); color: var(--dm-text); font: 700 0.95rem var(--font-sans);
+}
+.scc-fg-qp-tab:hover { border-color: var(--scc-border-gold); }
+.scc-fg-qp-tab-count { font-weight: 400; color: var(--dm-text-muted); }
+.scc-fg-qp-tab--on { background: var(--dm-gold-dim); border-color: var(--scc-border-gold); color: var(--dm-gold); }
+/* With tabs the group name is on the tab, the list is short, and the answer
+   stays beside it while the page scrolls. */
+.scc-fg-question-panel--tabs:not(.scc-fg-qp-searching) .scc-fg-qp-group-label { display: none; }
+.scc-fg-question-panel--tabs .scc-fg-qp-left { flex-basis: 310px; }
+.scc-fg-question-panel--tabs .scc-fg-qp-group { gap: 4px; }
+.scc-fg-question-panel--tabs .scc-fg-qp-btn { padding: 0.4rem 0.6rem; font-size: 0.88rem; }
+.scc-fg-question-panel--tabs .scc-fg-qp-right { position: sticky; top: calc(var(--dm-env-banner-h) + 1rem); align-self: flex-start; }
 .scc-fg-qp-empty { font-style: italic; color: var(--dm-text-muted); font-size: 0.8rem; }
 /* S3 audit note 7: question search box in the panel header. */
 .scc-fg-qp-search { margin-left: auto; position: relative; display: inline-flex; align-items: center; flex: 0 1 300px; min-width: 150px; }
@@ -13080,6 +13096,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
      either. */
   .scc-fg-qp-layout { flex-direction: column; }
   .scc-fg-qp-left { position: static; width: 100%; max-height: none; border-right: none; border-bottom: 1px solid var(--scc-border); }
+  .scc-fg-question-panel--tabs .scc-fg-qp-left { flex-basis: auto; }
+  .scc-fg-question-panel--tabs .scc-fg-qp-right { position: static; width: 100%; }
   /* Scene Cast panel: 2-per-row wrap has no room at phone width -- one
      entry per row, same reasoning as .scc-fg-scenario-cards-row above. */
   .scc-fg-sc-entry { width: 100%; min-width: 0; }
@@ -21601,7 +21619,7 @@ function sccFgQuestionPanelLeftHtml(b, domId, activeId) {
   var groupIcons = (b.group_icons && typeof b.group_icons === 'object') ? b.group_icons : {};
   var groups = sccFgQuestionPanelGrouped(Array.isArray(b.questions) ? b.questions : [], domId, log);
   var auditLocked = !!SCC_VIEWING_HISTORY;
-  return groups.map(function(grp) {
+  return groups.map(function(grp, gi) {
     var headerHtml = grp.group
       ? '<div class="scc-fg-qp-group-label"><span class="scc-fg-qp-group-icon">' + (groupIcons[grp.group] || '') + '</span><span>' + sccEsc(grp.group) + '</span></div>'
       : '';
@@ -21622,7 +21640,7 @@ function sccFgQuestionPanelLeftHtml(b, domId, activeId) {
         + '</span>'
       + '</button>';
     }).join('');
-    return '<div class="scc-fg-qp-groupwrap">' + headerHtml + '<div class="scc-fg-qp-group">' + btns + '</div></div>';
+    return '<div class="scc-fg-qp-groupwrap" data-qp-gi="' + gi + '">' + headerHtml + '<div class="scc-fg-qp-group">' + btns + '</div></div>';
   }).join('') + '<div class="scc-fg-qp-nomatch" style="display:none">No questions match.</div>';
 }
 
@@ -21645,7 +21663,24 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
     ? activeId
     : ((questions[0] && questions[0].id) || null);
   var activeQ = questions.find(function(q) { return q.id === active; }) || null;
-  return '<div class="scc-fg-question-panel" id="' + domId + '" data-block-idx="' + idx + '">'
+  // Long lists (DM pick, 2026-12-29): pick a group by name, see only it.
+  var groups = sccFgQuestionPanelGrouped(questions, domId, SCC_FG_COMBAT_OUTCOME_LOG_CACHE[sccFgActiveSessionNum()] || []);
+  var tabs = questions.length > 8 && groups.length > 1 && groups.every(function(g) { return g.group; });
+  var tabsHtml = '';
+  if (tabs) {
+    var activeGroup = (activeQ && activeQ.group) || groups[0].group;
+    var tabIdx = SCC_FG_QP_TAB[domId];
+    if (tabIdx === undefined || !groups[tabIdx]) {
+      tabIdx = 0;
+      groups.forEach(function(g, i) { if (g.group === activeGroup) tabIdx = i; });
+      SCC_FG_QP_TAB[domId] = tabIdx;
+    }
+    tabsHtml = '<div class="scc-fg-qp-tabs" role="tablist">' + groups.map(function(g, i) {
+      return '<button type="button" role="tab" aria-selected="' + (i === tabIdx) + '" class="scc-fg-qp-tab' + (i === tabIdx ? ' scc-fg-qp-tab--on' : '') + '" data-qp-tab="' + i + '"'
+        + ' onclick="sccFgQpPickTab(\'' + escQ(domId) + '\', ' + i + ')">' + sccEsc(g.group) + ' <span class="scc-fg-qp-tab-count">' + g.questions.length + '</span></button>';
+    }).join('') + '</div>';
+  }
+  return '<div class="scc-fg-question-panel' + (tabs ? ' scc-fg-question-panel--tabs' : '') + '" id="' + domId + '" data-block-idx="' + idx + '">'
     + '<div class="scc-fg-qp-header">'
       + '<span class="scc-fg-qp-header-icon">&#10067;</span>'
       + '<span>Common Questions' + (b.label ? '<span class="scc-fg-qp-header-sub"> — ' + sccEsc(b.label) + '</span>' : '') + '</span>'
@@ -21654,6 +21689,7 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
         + ' value="' + sccEsc(SCC_FG_QP_FILTER[domId] || '') + '" oninput="sccFgQpFilter(\'' + escQ(domId) + '\', this.value)">'
         + '<button type="button" class="scc-fg-qp-search-clear" title="Clear search" aria-label="Clear search" onclick="var i=this.previousElementSibling; i.value=\'\'; sccFgQpFilter(\'' + escQ(domId) + '\', \'\'); i.focus();">&#215;</button></span>'
     + '</div>'
+    + tabsHtml
     + '<div class="scc-fg-qp-layout">'
       + '<div class="scc-fg-qp-left"><div class="scc-fg-qp-groups" id="' + domId + '-left">' + sccFgQuestionPanelLeftHtml(b, domId, active) + '</div></div>'
       + '<div class="scc-fg-qp-right" id="' + domId + '-right">' + sccFgQuestionPanelBodyHtml(b, activeQ, domId) + '</div>'
@@ -21735,6 +21771,9 @@ function sccFgQpFilter(domId, raw) {
   if (!left) return;
   var words = String(raw || '').toLowerCase().split(/\s+/).filter(Boolean);
   var any = false;
+  var panel = document.getElementById(domId);
+  if (panel) panel.classList.toggle('scc-fg-qp-searching', words.length > 0);
+  var tab = (!words.length && panel && panel.classList.contains('scc-fg-question-panel--tabs')) ? SCC_FG_QP_TAB[domId] : null;
   Array.prototype.forEach.call(left.querySelectorAll('.scc-fg-qp-groupwrap'), function(gw) {
     var shown = 0;
     Array.prototype.forEach.call(gw.querySelectorAll('.scc-fg-qp-btn'), function(btn) {
@@ -21743,7 +21782,7 @@ function sccFgQpFilter(domId, raw) {
       btn.style.display = ok ? '' : 'none';
       if (ok) shown++;
     });
-    gw.style.display = shown ? '' : 'none';
+    gw.style.display = shown && (tab === null || String(tab) === gw.getAttribute('data-qp-gi')) ? '' : 'none';
     if (shown) any = true;
   });
   var nm = left.querySelector('.scc-fg-qp-nomatch');
@@ -21752,8 +21791,32 @@ function sccFgQpFilter(domId, raw) {
   var clr = wrap && wrap.querySelector('.scc-fg-qp-search-clear');
   if (clr) clr.style.visibility = words.length ? 'visible' : 'hidden';
 }
-// Re-applies any active search after a panel (re)draw.
+var SCC_FG_QP_TAB = {}; // domId -> picked group index
+function sccFgQpMarkTab(domId) {
+  var panel = document.getElementById(domId);
+  if (!panel) return;
+  Array.prototype.forEach.call(panel.querySelectorAll('.scc-fg-qp-tab'), function(t) {
+    var on = t.getAttribute('data-qp-tab') === String(SCC_FG_QP_TAB[domId]);
+    t.classList.toggle('scc-fg-qp-tab--on', on);
+    t.setAttribute('aria-selected', on);
+  });
+}
+function sccFgQpPickTab(domId, i) {
+  SCC_FG_QP_TAB[domId] = i;
+  var panel = document.getElementById(domId);
+  if (!panel) return;
+  var input = panel.querySelector('.scc-fg-qp-search-input');
+  if (input) input.value = '';
+  sccFgQpMarkTab(domId);
+  sccFgQpFilter(domId, '');
+  var first = panel.querySelector('.scc-fg-qp-groupwrap[data-qp-gi="' + i + '"] .scc-fg-qp-btn');
+  if (first) sccFgSwitchQuestionPanelQuestion(domId, first.dataset.questionId, first, true);
+}
+// Re-applies the picked group and any active search after a panel (re)draw.
 function sccFgQpReapplyFilters(root) {
+  Object.keys(SCC_FG_QP_TAB).forEach(function(domId) {
+    if (document.getElementById(domId)) sccFgQpFilter(domId, SCC_FG_QP_FILTER[domId]);
+  });
   Object.keys(SCC_FG_QP_FILTER).forEach(function(domId) {
     if (document.getElementById(domId)) sccFgQpFilter(domId, SCC_FG_QP_FILTER[domId]);
   });
@@ -21797,7 +21860,7 @@ function sccFgFindQuestionPanelBlockInArray(blocks, domId) {
 // Cheap swap -- only the right panel's content and the left column's
 // active-button class change; question order never does, so unlike
 // completion (below) this never needs a full-module rebuild.
-function sccFgSwitchQuestionPanelQuestion(domId, questionId, el) {
+function sccFgSwitchQuestionPanelQuestion(domId, questionId, el, noScroll) {
   var found = sccFgFindQuestionPanelBlockByDomId(domId);
   if (!found) return;
   var questions = Array.isArray(found.block.questions) ? found.block.questions : [];
@@ -21809,6 +21872,16 @@ function sccFgSwitchQuestionPanelQuestion(domId, questionId, el) {
     Array.prototype.forEach.call(leftEl.querySelectorAll('.scc-fg-qp-btn'), function(btn) {
       btn.classList.toggle('scc-fg-qp-btn--active', btn === el);
     });
+  }
+  // A search result can come from another group; its tab follows.
+  var wrap = el && el.closest('.scc-fg-qp-groupwrap');
+  if (wrap && SCC_FG_QP_TAB[domId] !== undefined) {
+    SCC_FG_QP_TAB[domId] = +wrap.getAttribute('data-qp-gi');
+    sccFgQpMarkTab(domId);
+  }
+  // On a phone the answer is under the list, so bring it into view.
+  if (!noScroll && wrap && SCC_FG_QP_TAB[domId] !== undefined && rightEl && window.matchMedia('(max-width: 900px)').matches) {
+    rightEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 }
 
