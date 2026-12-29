@@ -8,6 +8,8 @@
 
 ## 2026-12-29: Common Questions are a full-width scan list
 
+**Reverted the same day:** the DM found the grid worse for long sets. The side list with the answer beside it is back; the shorter Session 5 labels stayed. Do not pitch an all-at-once grid again.
+
 DM asked for them to be quicker to find during live play. Every question now shows at once in a compact grid under its group heading, with the answer below (no narrow side column, no inner scrolling). Picking one scrolls the answer into view. One gold selected state, no per-option colors. Vague Session 5 row labels were reworded; answers unchanged.
 
 ## 2026-12-23: Pinned header roll-up made visible
