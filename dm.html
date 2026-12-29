@@ -13273,6 +13273,7 @@ function checkPassword() {
       // switchTab('session') already calls sccUpdateQuickNoteFabVisibility()
       // itself, so no separate call is needed here anymore.
       switchTab(dmBootTab());
+      if (new URLSearchParams(window.location.search).get('go')) sccHandleUrlRouting();
     }, 500);
   } else {
     card.classList.remove('shake');
@@ -23681,6 +23682,81 @@ function sccFgJumpToBlock(id, originEl) {
   if (originEl && originEl.nodeType === 1) sccFgBackShow(target);
 }
 
+// ── Links straight to one spot in the guide: ?tab=session&go=<id> ──
+// <id> is a block id, a scenario card id or a question id, so a link can
+// open the right card or question, not just scroll to the section.
+function sccFgFindGoTarget(blocks, id, chain) {
+  for (var i = 0; i < blocks.length; i++) {
+    var bl = blocks[i];
+    if (!bl || typeof bl !== 'object') continue;
+    if (bl.id === id) return { chain: chain, blockId: id };
+    if (bl.type === 'box' && bl.category === 'question_panel') {
+      var hit = (bl.questions || []).some(function(q) { return q.id === id; });
+      if (hit) return { chain: chain, panelDomId: sccFgQuestionPanelDomId(bl, i), questionId: id };
+    }
+    if (bl.type === 'box' && bl.category === 'scenario_cards' && Array.isArray(bl.cards)) {
+      var domId = sccFgScenarioCardsDomId(bl, i);
+      for (var c = 0; c < bl.cards.length; c++) {
+        var step = chain.concat([{ domId: domId, cardIdx: c }]);
+        if (bl.cards[c].id === id) return { chain: step, domId: domId };
+        var found = sccFgFindGoTarget(bl.cards[c].blocks || [], id, step);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+
+function sccFgShowGoTarget(found) {
+  found.chain.forEach(function(step) {
+    var rowEl = document.querySelector('#' + step.domId + ' .scc-fg-scenario-cards-row');
+    var tileEl = rowEl ? rowEl.querySelectorAll('.scc-fg-sc-tile')[step.cardIdx] || null : null;
+    sccFgSwitchScenarioCard(step.domId, step.cardIdx, tileEl);
+  });
+  var target = null;
+  if (found.questionId) {
+    target = document.getElementById(found.panelDomId);
+    var btn = target && target.querySelector('.scc-fg-qp-btn[data-question-id="' + CSS.escape(found.questionId) + '"]');
+    if (btn) {
+      var wrap = btn.closest('.scc-fg-qp-groupwrap');
+      if (target.querySelector('.scc-fg-qp-tab') && wrap) sccFgQpPickTab(found.panelDomId, Number(wrap.getAttribute('data-qp-gi')));
+      btn = target.querySelector('.scc-fg-qp-btn[data-question-id="' + CSS.escape(found.questionId) + '"]');
+      sccFgSwitchQuestionPanelQuestion(found.panelDomId, found.questionId, btn);
+    }
+  } else if (found.blockId) {
+    target = document.querySelector('[data-fg-block-id="' + CSS.escape(found.blockId) + '"]');
+  } else {
+    target = document.getElementById(found.domId);
+  }
+  if (target) sccJumpScrollTo(target, 12, 'auto');
+}
+
+function sccFgOpenFromUrl(id) {
+  switchTab('session');
+  sccSwitchPanel('live');
+  var tries = 0, touched = false;
+  var stop = function() { touched = true; };
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function(ev) {
+    window.addEventListener(ev, stop, { once: true, passive: true });
+  });
+  (function wait() {
+    var num = sccFgActiveSessionNum();
+    var row = SCC_FG_DOC_CACHE[num];
+    if (!sccResolveViewedSession() || SCC_FG_RENDERED_SESSION_NUM !== num || !row) {
+      if (++tries < 150) setTimeout(wait, 200);
+      return;
+    }
+    var found = sccFgFindGoTarget(row.blocks || [], id, []);
+    if (!found) { if (typeof showDMToast === 'function') showDMToast('That spot is no longer in the guide', 'error'); return; }
+    sccFgShowGoTarget(found);
+    // Late player data and pictures can redraw or shift the page, so land
+    // again twice, unless the DM has already started using it.
+    [900, 2500].forEach(function(ms) {
+      setTimeout(function() { if (!touched) sccFgShowGoTarget(found); }, ms);
+    });
+  })();
+}
+
 // ── "Back to ..." after an in-document jump (S3 audit note 32) ──
 // A stack of origins (scroll position + a readable name for where the DM
 // was). After a [[block:...]] jump a small pill sits at the landing spot;
@@ -32909,6 +32985,8 @@ function sccHandleUrlRouting() {
   } else if (tab === 'quests' && params.get('quest')) {
     switchTab('quests');
     if (typeof selectQuest === 'function') selectQuest(params.get('quest'));
+  } else if (tab === 'session' && params.get('go')) {
+    sccFgOpenFromUrl(params.get('go'));
   } else if (tab === 'session' && params.get('panel') === 'combat' && params.get('encounter')) {
     var encId = params.get('encounter');
     switchTab('session');
