@@ -63,7 +63,7 @@ function playerActs(f, src) {
   Object.keys(ids).forEach(function (id) {
     var s = src.spells[id];
     if (!s) return;
-    var desc = String(s.spell_desc || ''), sv = desc.match(/(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/);
+    var desc = String(s.spell_desc || ''), sv = saveOf(desc);
     var dc = 8 + pb + cm, dice = (desc.match(/\d+d\d+/) || [''])[0], heals = /regains?/i.test(desc) && /hit points/i.test(desc);
     var sub = sv ? 'DC ' + dc + ' ' + AB[ABKEY[sv[1]]] : (dice ? dice + (heals ? ' HP' : '') : (s.range || '').toLowerCase());
     var slot = /bonus/i.test(s.casting_time) ? 'b' : (/reaction/i.test(s.casting_time) ? 'r' : 'a');
@@ -109,7 +109,7 @@ function npcCaster(f, spells) {
   Object.keys(spells).forEach(function (id) {
     var s = spells[id];
     if (!new RegExp('\\b' + s.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) return;
-    var desc = String(s.spell_desc || ''), sv = desc.match(/(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/);
+    var desc = String(s.spell_desc || ''), sv = saveOf(desc);
     var dice = (desc.match(/\d+d\d+/) || [''])[0], attack = /spell attack/i.test(desc) || /never misses|automatically hits/i.test(desc) || /dart/i.test(desc);
     var level = s.level || 0;
     if (level && !slots[level]) slots[level] = 1;
@@ -363,6 +363,11 @@ function prepare(src) {
     start: d.start, beats: beatsFrom(d.events, chars, byPc), where: src.where || d.name
   };
 }
+
+  // Spell text says both "Wisdom saving throw" and "Wisdom save". Advantage on a save is a buff, not a save to make.
+  function saveOf(desc) {
+    return desc.replace(/(advantage|disadvantage) on [^.]{0,60}?sav(ing throws?|es?)\b/gi, '').match(/\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) sav(?:ing throws?|es?)\b/);
+  }
 
 var api = { component: component, prepare: prepare };
 if (typeof module !== 'undefined') module.exports = api; else root.CombatScreen = api;
