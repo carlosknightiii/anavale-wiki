@@ -40,6 +40,8 @@
       team: ally ? 'h' : 'e', side: ally ? SIDE.ally : SIDE.e,
       img: thumb(art), tall: art,
       line: (ally ? 'Your NPC, ally' : 'Your NPC, enemy') + ' \u00b7 ' + creature.name + ' \u00b7 CR ' + creature.challenge_rating,
+      spellText: (creature.traits || []).concat(creature.actions || [], creature.reactions || [])
+        .filter(function (t) { return /spellcasting/i.test(t.name || ''); }).map(function (t) { return t.description; }).join(' '),
       max: creature.hp_max, ac: creature.ac, speed: creature.speed_ft || 30,
       init: signed(mod(creature.dex)), initMod: mod(creature.dex), ab: ab, note: '',
       acts: (creature.attacks || []).map(function (a, i) { return attackAct(a, i); }),
