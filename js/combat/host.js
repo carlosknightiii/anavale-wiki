@@ -24,7 +24,7 @@
     var pcIds = cfg.combatants.filter(function (c) { return c.isPC; }).map(function (c) { return c.id; });
     var inList = '&character_id=in.(' + pcIds.map(encodeURIComponent).join(',') + ')';
     return Promise.all([
-      fetch('js/combat/screen.tpl.html?v=2').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
+      fetch('js/combat/screen.tpl.html?v=3').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }),
       pcIds.length ? sccFetch('character_sheet', inList) : Promise.resolve([]),
       sccFetch('spells', ''),
       (window.CHARACTERS && window.CHARACTERS.length) ? Promise.resolve(window.CHARACTERS) : sccFetch('world_characters', '')
@@ -106,14 +106,66 @@
     open = cur;
     pcs.forEach(function (k) { cur.remote[k] = sheetState(sheetMap[fighters[k].ref]); });
 
+    // While the fight is over, the loot lives in one shared list (battle_loot) that the players' sheets
+    // show and change too. Without that list (or a connection) the DM screen keeps its own picks.
+    var opening = false, unavailable = false, queue = Promise.resolve(), sharedBusy = 0;
+    var mounts = prepared.loot.filter(function (l) { return sccLootIsMount({ id: l.id }); }).map(function (l) { return l.id; });
+    function take(row) {
+      if (open !== cur || !row || row.id !== cur.lootId || !cur.host) return;
+      cur.row = row;
+      if (row.status === 'open') cur.host.logic.setState({ loot: row.claims, ready: row.ready });
+    }
+    function change(run) {
+      sharedBusy++;
+      queue = queue.then(run).then(take).catch(function (e) {
+        console.error('loot', e);
+        showDMToast('That loot pick did not save. Tap it again.', 'error');
+      }).then(function () { sharedBusy--; });
+    }
+    function share() {
+      var logic = cur.host && cur.host.logic;
+      if (!logic || !window.LootApi) return;
+      var st = logic.state;
+      var foes = Object.keys(fighters).filter(function (k) { return fighters[k].team === 'e'; });
+      var over = foes.length && foes.every(function (k) { return st.hp[k] === 0; }) && !st.ask;
+      if (!over) {
+        if (cur.lootId && !st.final) { var gone = cur.lootId; cur.lootId = cur.row = null; window.LootApi.cancel(gone).catch(function () {}); logic.setState({ loot: {}, ready: {} }); }
+        return;
+      }
+      if (cur.lootId || opening || unavailable || (!prepared.loot.length && !prepared.coin.eachCp) || !pcs.length) return;
+      opening = true;
+      var items = prepared.loot.map(function (l) {
+        return { id: l.id, name: l.name, qty: l.qty, img: l.img || '', note: l.note || '', more: l.more || '', text: l.text || '', mount: mounts.indexOf(l.id) >= 0 };
+      });
+      window.LootApi.open(cfg.id, cfg.session || null, cfg.name, items, prepared.coin.eachCp, pcs.map(function (k) { return fighters[k].ref; })).then(function (row) {
+        opening = false;
+        if (open !== cur || !row) return;
+        cur.lootId = row.id;
+        take(row);
+      }).catch(function (e) { opening = false; unavailable = e && e.status === 404; console.error('loot', e); });
+    }
+    cur.timers.push(setInterval(function () {
+      share();
+      if (cur.lootId && !sharedBusy && !cur.host.logic.state.final) {
+        window.LootApi.get(cur.lootId).then(function (row) { if (!sharedBusy) take(row); }).catch(function () {});
+      }
+    }, 2000));
+
     var data = Object.assign({}, prepared, {
+      shared: function () { return !!cur.lootId; },
+      claim: function (character, item, delta) { change(function () { return window.LootApi.claim(cur.lootId, character, item, delta); }); },
+      share: function (item) { change(function () { return window.LootApi.share(cur.lootId, item); }); },
       onClose: function () { close(); if (cfg.onClose) cfg.onClose(); },
       onRestart: function () {
+        if (cur.lootId) window.LootApi.cancel(cur.lootId).catch(function () {});
         drop(cfg.id);
         close();
         if (cfg.onRestart) cfg.onRestart();
       },
-      onFinalize: function (assign, where) { finalize(cfg, cur, prepared, assign, where); }
+      onFinalize: function (assign, where) {
+        if (cur.lootId) queue.then(function () { finalizeShared(cfg, cur, prepared, where, mounts); });
+        else finalize(cfg, cur, prepared, assign, where);
+      }
     });
 
     function keep(state) {
@@ -219,6 +271,40 @@
       showDMToast('Loot and coin are in their bags \u2713', 'success');
       close();
       if (cfg.onDone) cfg.onDone();
+    });
+  }
+
+  /* The database gives every claim out in one step, so a player's last tap either counts or does not;
+     only live animals are added from here, as their companions. */
+  function finalizeShared(cfg, cur, prepared, where, mounts) {
+    var retry = function (text) {
+      showDMToast(text, 'error');
+      if (cur.host) cur.host.logic.setState({ final: false });
+    };
+    window.LootApi.finalize(cur.lootId, where).then(function (row) {
+      if (!row || row.status !== 'final') { retry('The loot changed. Check it and press the gold button again.'); return; }
+      var rec = read(cfg.id) || {}, done = rec.granted || {}, jobs = [];
+      mounts.forEach(function (id) {
+        var item = prepared.loot.filter(function (l) { return l.id === id; })[0];
+        Object.keys(row.claims[id] || {}).forEach(function (pc) {
+          var player = SCC_PLAYERS.filter(function (p) { return p.id === pc; })[0];
+          var key = 'item:' + id + ':' + pc;
+          if (!player || done[key]) return;
+          jobs.push(function () {
+            return sccLootGrantMounts({ id: id, name: item.name, quantity: row.claims[id][pc] }, player)
+              .then(function (r) { if (!r || !r.ok) throw new Error('mount'); }).catch(function () { showDMToast(item.name + ' did not save for ' + player.name + '. Add it from the Players tab.', 'error'); });
+          });
+        });
+      });
+      jobs.reduce(function (p, j) { return p.then(j); }, Promise.resolve()).then(function () {
+        drop(cfg.id);
+        showDMToast('Loot and coin are in their bags \u2713', 'success');
+        close();
+        if (cfg.onDone) cfg.onDone();
+      });
+    }).catch(function (e) {
+      console.error('loot', e);
+      retry(/unassigned/.test(e.message) ? 'Someone put an item back. Assign it, then press the gold button again.' : 'The loot did not save. Press the gold button again; nothing is given twice.');
     });
   }
 
