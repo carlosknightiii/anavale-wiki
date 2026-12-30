@@ -10612,6 +10612,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-qp-face--none { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
 .scc-fg-qp-header-text { flex: 1; min-width: 0; }
 .scc-fg-qp-header .scc-fg-qp-search { flex: 1 0 100%; }
+.scc-fg-qp-header-kind { display: block; font: 700 0.7rem/1.4 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); }
 .scc-fg-qp-header-title { display: block; font-size: 1.5rem; line-height: var(--line-tight); }
 .scc-fg-qp-header-sub { display: block; font-family: var(--font-body); font-weight: 400; color: var(--dm-text-muted); font-size: 0.95rem; }
 /* align-items:flex-start on the row -- same reason .scc-cb2-row/
@@ -10679,15 +10680,13 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   margin: 0 0 0.65rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--scc-border);
 }
 .scc-fg-qp-right .scc-fg-box:last-child, .scc-fg-qp-right p:last-child { margin-bottom: 0; }
-.scc-fg-qp-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.65rem 0.75rem; background: var(--surface-3); border-bottom: 1px solid var(--scc-border); }
-.scc-fg-qp-tab {
-  flex: 1 1 130px; min-height: 42px; padding: 0.4rem 0.6rem; cursor: pointer;
-  border: 1px solid var(--scc-border-mid); border-radius: 22px;
-  background: var(--dm-surface-high); color: var(--dm-text); font: 700 0.8rem var(--font-sans);
-}
+.scc-fg-qp-tabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 2px; padding: 0.5rem 0.75rem 0; background: var(--surface-3); border-bottom: 2px solid var(--scc-border); }
+/* Square folder tabs with a gold line under the open one, so they never read as
+   the round question buttons beside them (DM 2026-12-30). */
+.scc-fg-qp-tab { flex: 0 1 auto; font: 700 0.82rem/1.25 var(--font-body); color: var(--dm-text-muted); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; margin-bottom: -2px; padding: 0.55rem 1rem; cursor: pointer; }
 .scc-fg-qp-tab-face { flex: none; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; vertical-align: middle; margin-right: 0.45rem; }
-.scc-fg-qp-tab:hover { border-color: var(--scc-border-gold); }
-.scc-fg-qp-tab--on { background: var(--dm-gold-dim); border-color: var(--scc-border-gold); color: var(--dm-gold); }
+.scc-fg-qp-tab:hover { background: var(--surface-2); color: var(--dm-text); }
+.scc-fg-qp-tab--on, .scc-fg-qp-tab--on:hover { background: var(--surface-2); border-bottom-color: var(--dm-gold); color: var(--dm-text); }
 /* With tabs the group name is on the tab, the list is short, and the answer
    stays beside it while the page scrolls. */
 .scc-fg-question-panel--tabs:not(.scc-fg-qp-searching) .scc-fg-qp-group-label { display: none; }
@@ -13299,8 +13298,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   html .scc-live-tools-open .scc-live-sidebar-btn > span { max-width: 100%; white-space: normal; }
   html .scc-live-tools-open .scc-live-sidebar-btn-icon { font-size: 28px; width: auto; }
   /* Question group tabs: two even columns of rows */
-  html .scc-fg-qp-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; padding: 8px; }
-  html .scc-fg-qp-tabs .scc-fg-qp-tab { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 48px; margin: 0; padding: 6px 10px; border-radius: var(--radius-sm); text-align: left; font-size: 12.5px; line-height: 1.2; }
+  html .scc-fg-qp-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 2px; padding: 8px 8px 0; }
+  html .scc-fg-qp-tabs .scc-fg-qp-tab { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 48px; margin: 0 0 -2px; padding: 6px 10px; border-radius: 8px 8px 0 0; text-align: left; font-size: 12.5px; line-height: 1.2; }
   html .scc-fg-qp-tabs .scc-fg-qp-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Pinned top on phones: place and clock on one row, a thin timeline, then
      the scene name. Change, date and Days/Hours/Add are tucked away. */
@@ -22405,13 +22404,16 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
   }
   var who = sccFgQpOnlySpeaker(questions);
   var face = who && who.imgUrl ? who : null;
+  var topic = String(b.label || '').replace(/^if asked,\s*/i, '');
   return '<div class="scc-fg-question-panel' + (tabs ? ' scc-fg-question-panel--tabs' : '') + (face ? ' scc-fg-question-panel--face' : '') + '" id="' + domId + '" data-block-idx="' + idx + '">'
     + '<div class="scc-fg-qp-header">'
       + (face
           ? '<img loading="lazy" decoding="async" class="scc-fg-qp-face" src="' + escQ(face.imgUrl) + '" alt="">'
           : '<span class="scc-fg-qp-face scc-fg-qp-face--none" aria-hidden="true">&#10067;</span>')
-      + '<span class="scc-fg-qp-header-text"><span class="scc-fg-qp-header-title">Common Questions</span>'
-        + '<span class="scc-fg-qp-header-sub">' + (who ? 'Ask ' + sccEsc(sccFgQpShortName(who.name)) + ' &#183; ' : '') + sccEsc(String(b.label || '').replace(/^if asked,\s*/i, '')) + '</span></span>'
+      // DM 2026-12-30: who to ask is the title, "Common Questions" the small label.
+      + '<span class="scc-fg-qp-header-text"><span class="scc-fg-qp-header-kind">Common Questions</span>'
+        + '<span class="scc-fg-qp-header-title">' + (who ? 'Ask ' + sccEsc(sccFgQpShortName(who.name)) + ' Questions' : sccEsc(!topic ? 'Questions' : /^(in|at|on|about)\b/i.test(topic) ? 'Questions ' + topic : topic)) + '</span>'
+        + (who && topic ? '<span class="scc-fg-qp-header-sub">' + sccEsc(topic) + '</span>' : '') + '</span>'
       // S3 audit note 7: keyword search across question titles and answers.
       + '<span class="scc-fg-qp-search"><input type="search" class="scc-fg-qp-search-input" placeholder="Search questions&#8230;" aria-label="Search questions"'
         + ' value="' + sccEsc(SCC_FG_QP_FILTER[domId] || '') + '" oninput="sccFgQpFilter(\'' + escQ(domId) + '\', this.value)">'
