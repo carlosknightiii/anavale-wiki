@@ -20,7 +20,8 @@
   window.R6page.combat=function(raw,M,D){
     var ch=D.ch,sh=D.sh,cls=D.cls||{},lv=ch.level||1,sc=ch.ability_scores||{},pb=M.pb,mod=function(k){return Math.floor(((parseInt(sc[k])||10)-10)/2)},
         cc=sh.class_choices||{},mast=cc.weapon_masteries||[],eq=sh.equipped||{},items=D.items||{},cid=ch.class_id,sp=D.species||{};
-    var speed=parseInt(sp.speed_ft)||30,stealth=(M.skills&&M.skills.stealth!=null)?M.skills.stealth:mod('dex'),prof=String(cls.weapons||'').toLowerCase();
+    var pen=M.pen||0,exHow=pen?' Exhaustion -'+pen+'.':'',speed=M.speed.n,
+        stealth=((M.abilities||[]).reduce(function(f,a){return f.concat(a.skills)},[]).filter(function(s){return s.name==='Stealth'})[0]||{val:sg(mod('dex')-pen)}).val*1,prof=String(cls.weapons||'').toLowerCase();
     var entries=[],DATA={left:[],weapons:[],hm:null,fe:null};
     // slots
     var prog=(cls.spell_slot_progression||{})[String(lv)]||[],spent=sh.spell_slots||{};
@@ -31,18 +32,18 @@
     (D.inv||[]).forEach(function(r){var it=items[r.item_id];if(it&&it.category==='weapon'&&wids.indexOf(it.id)<0&&wids.length<4)wids.push(it.id)});
     var W=wids.map(function(id){var it=items[id],pr=it.properties||[],ranged=!!it.range_normal&&pr.indexOf('thrown')<0||pr.indexOf('ammunition')>=0,fin=pr.indexOf('finesse')>=0;
       var m=ranged?mod('dex'):fin?Math.max(mod('str'),mod('dex')):mod('str'),mb=parseInt(it.magic_bonus)||0,isp=/all|\bmartial\b/.test(prof)||(it.weapon_type==='simple'&&/simple/.test(prof))||prof==='';
-      var atk=m+(isp?pb:0)+mb,dice=it.damage_dice||'1d4';
+      var atk=m+(isp?pb:0)+mb-pen,dice=it.damage_dice||'1d4';
       return {id:id,it:it,name:it.name,ranged:ranged,atk:atk,dice:dice,dmg:dice+dm(m+mb),mod:m+mb,type:cap(it.damage_type||'Bludgeoning'),mastery:mast.indexOf(id)>=0?it.mastery:'',hand:eq.hand_right===id||eq.hand_left===id,
         how:'Roll a '+dice.replace(/^\d*/,'')+(parseInt(dice)>1?' '+parseInt(dice)+' times':'')+(m+mb?' and add '+(m+mb)+' ('+(ranged||!fin?(ranged?'your DEX':'your STR'):'your best of STR or DEX')+').':'.'),
         rng:ranged?it.range_normal+' ft':(pr.indexOf('reach')>=0?'10 ft':'5 ft'),rlong:it.range_long,img:it.image?H.img(it.image):''}});
-    if(!W.length){var um=mod('str');W.push({id:'unarmed',it:{},name:'Unarmed Strike',ranged:false,atk:um+pb,dice:'1',dmg:String(Math.max(1,1+um)),mod:um,type:'Bludgeoning',mastery:'',hand:true,how:'Deal 1 plus your STR.',rng:'5 ft',img:''})}
+    if(!W.length){var um=mod('str');W.push({id:'unarmed',it:{},name:'Unarmed Strike',ranged:false,atk:um+pb-pen,dice:'1',dmg:String(Math.max(1,1+um)),mod:um,type:'Bludgeoning',mastery:'',hand:true,how:'Deal 1 plus your STR.',rng:'5 ft',img:''})}
     var hmSpell=(D.spells||[]).filter(function(s){return s.id==='hunter-s-mark'})[0];
     var feLU=(Array.isArray(cls.limited_use_features)?cls.limited_use_features:[]).filter(function(f){return f.name==='Favored Enemy'})[0];
     if(hmSpell&&feLU){var mx=0,m2=feLU.max_at_level||{};Object.keys(m2).map(Number).sort(function(a,b){return a-b}).forEach(function(k){if(k<=lv)mx=m2[k]});DATA.fe={max:mx,spent:parseInt((sh.limited_use_spent||{})['Favored Enemy'])||0}}
     var markRow=hmSpell?{d6:true,label:"HUNTER'S MARK",big:'+1d6',unit:'on hits',forceT:true,how:'Only against your marked target.',c:B}:null;
     var mainId=eq.hand_right&&W.some(function(w){return w.id===eq.hand_right})?eq.hand_right:W[0].id;
     var order=W.slice().sort(function(a,b){return (a.id===mainId?0:1)-(b.id===mainId?0:1)});
-    function hit(w){return {d20:true,label:'TO HIT',big:sg(w.atk),unit:'add to your d20',how:(w.ranged?'DEX '+sg(mod('dex')):(w.mod===mod('dex')&&mod('dex')>mod('str')?'DEX '+sg(mod('dex')):'STR '+sg(mod('str'))))+' and proficiency '+sg(pb)+'.',c:'#e8e8f0'}}
+    function hit(w){return {d20:true,label:'TO HIT',big:sg(w.atk),unit:'add to your d20',how:(w.ranged?'DEX '+sg(mod('dex')):(w.mod===mod('dex')&&mod('dex')>mod('str')?'DEX '+sg(mod('dex')):'STR '+sg(mod('str'))))+' and proficiency '+sg(pb)+'.'+exHow,c:'#e8e8f0'}}
     order.forEach(function(w,i){var k='w'+i,rows=[hit(w),{d8:true,label:'DAMAGE',big:w.dmg,unit:'',dt:(w.type==='Piercing'?'':w.type),pierce:w.type==='Piercing',how:w.how,c:'#fca5a5'}],hmr=[],tail=[];
       if(w.ranged)tail.push({range:true,label:'RANGE',big:w.rng,unit:'normal',how:w.rlong?'Up to '+w.rlong+' ft, but roll two d20s and keep the lower.':'',c:'#e8e8f0'});else tail.push({reach:true,label:'REACH',big:w.rng,unit:'next to you',how:'The enemy must be right beside you.',c:'#e8e8f0'});
       if(w.mastery&&MAST[w.mastery]){var ms=MAST[w.mastery],o={label:ms[1],big:ms[2],unit:ms[3],how:ms[4],c:ms[5]};o[ms[0]]=true;tail.push(o)}
@@ -66,7 +67,7 @@
     var prep=(sh.prepared_spells||[]).concat(sh.always_prepared_spells||[]),always=sh.always_prepared_spells||[];
     (D.spells||[]).forEach(function(s,i){var lvl=s.level||0;if(lvl>0&&prep.indexOf(s.id)<0)return;var ct=String(s.casting_time||'Action'),low=ct.toLowerCase(),slot=low.indexOf('bonus')===0?'b':low.indexOf('reaction')===0?'r':low.indexOf('action')===0?'a':'';if(!slot)return;
       var d=String(s.spell_desc||''),dice=(d.match(/\b(\d+d\d+)\b/)||[])[1],heal=/regain|hit points equal/i.test(d)&&dice,svm=d.match(/\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\b[^.]{0,20}saving throw/i),atk=/spell attack/i.test(d),dt=dtype(d),rows=[],conc=!!s.concentration;
-      if(atk)rows.push({d20:true,label:'TO HIT',big:sg(pb+amod),unit:'add to your d20',how:ab.toUpperCase()+' '+sg(amod)+' and proficiency '+sg(pb)+'.',c:'#e8e8f0'});
+      if(atk)rows.push({d20:true,label:'TO HIT',big:sg(pb+amod-pen),unit:'add to your d20',how:ab.toUpperCase()+' '+sg(amod)+' and proficiency '+sg(pb)+'.'+exHow,c:'#e8e8f0'});
       if(svm)rows.push({save:true,label:'THEY ROLL',big:'DC '+sdc,unit:svm[1].slice(0,3).toUpperCase()+' save',how:'8 + proficiency '+pb+' + your '+(ab||'').toUpperCase()+' '+sg(amod)+'.',c:'#e8e8f0'});
       if(dice&&heal)rows.push({d8:true,label:'HEALS',big:dice+(/ability modifier/i.test(d)?dm(amod):''),unit:'HP',healT:true,how:'',c:'#4ade80'});
       else if(dice&&!/rounds? |minutes?/i.test(dice))rows.push({d8:true,label:'DAMAGE',big:dice,unit:'',dt:dt&&dt!=='Piercing'&&dt!=='Force'?dt:'',pierce:dt==='Piercing',forceT:dt==='Force',how:'',c:'#fca5a5'});

@@ -31,7 +31,7 @@
     var sc='<div class="f6-col f6-sec" style="--c: '+pc+'"><div class="f6-hd" style="--c: '+pc+'"><img loading="lazy" decoding="async" src="'+spimg+'" alt=""><div style="min-width: 0; display: flex; flex-direction: column; gap: 4px"><span class="k">BORN WITH</span><span class="nm">'+esc(spn)+'</span><span class="sub">'+(sp.phb_equivalent?esc(sp.phb_equivalent)+' in the Player\'s Handbook':'')+'</span></div></div>';
     traits.forEach(function(t){sc+=card(pc,t[0],t[1],t[2])});
     if(!traits.length&&sp.description)sc+='<div class="f6-card"><p class="f6-txt">'+esc(sp.description)+'</p></div>';
-    sc+=card(pc,'Body','ALWAYS','Walking speed '+(sp.speed_ft||30)+' ft. Size '+esc(sp.size||'Medium')+'.')+'</div>';
+    sc+=card(pc,'Body','ALWAYS','Walking speed '+M.speed.n+' ft'+(M.exh?' (lowered by exhaustion)':'')+'. Size '+esc(sp.size||'Medium')+'.')+'</div>';
     // background
     var bon=(bg&&bg.bonuses)||[],ab=[],feat=[];
     bon.forEach(function(b){var m=String(b).match(/^\+(\d)\s+(\w+)/);if(m){var k=m[2].toLowerCase().slice(0,3);ab.push('<span class="f6-b"><b style="color: '+(AC[k]||'#fff')+'">+'+m[1]+'</b> '+esc(AN[k]||m[2])+'</span>')}else feat.push(b)});

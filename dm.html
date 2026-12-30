@@ -8565,6 +8565,16 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-live-condition-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .scc-live-condition-add { font-family: var(--font-sans); font-size: 0.68rem; color: var(--dm-text-muted); cursor: pointer; padding: 0.1rem 0.4rem; border: 1px dashed var(--scc-border-mid); border-radius: 4px; background: none; }
 .scc-live-condition-add:hover { border-color: var(--dm-gold); color: var(--dm-gold); }
+.scc-live-exh { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; font-family: var(--font-sans); font-size: 0.72rem; color: var(--dm-text-muted); }
+.scc-live-exh-btn { width: 30px; height: 30px; border: none; border-radius: var(--dm-radius-sm); font-size: 1rem; font-weight: 700; cursor: pointer; }
+.scc-live-exh-btn--minus { background: var(--red-btn); color: var(--white); }
+.scc-live-exh-btn--minus:hover { background: var(--red-btn-hover); }
+.scc-live-exh-btn--plus { background: var(--dm-gold); color: var(--dm-gold-text-on); }
+.scc-live-exh-btn--plus:hover { background: var(--dm-gold-bright); }
+.scc-live-exh-btn:disabled { opacity: 0.35; cursor: default; }
+.scc-live-exh-level { min-width: 6.5rem; text-align: center; font-weight: 700; }
+.scc-live-exh--on .scc-live-exh-level { color: var(--dm-gold); }
+.scc-live-exh-rest { margin-bottom: 0.6rem; }
 .scc-live-cond-tag {
   position: relative;
   padding: 0.1rem 0.5rem;
@@ -19214,6 +19224,13 @@ function sccLiveOpenPopup(key) {
   modal.classList.toggle('cp-open', key === 'calendar');
   modal.classList.toggle('wk-open', key === 'wkpay');
   if (key === 'calendar' && typeof sccCalOpenPanel === 'function') sccCalOpenPanel();
+  // Players change their own sheets, so reread them before the DM edits conditions.
+  if (key === 'conditions' && SCC_PLAYERS.length) {
+    sccFetch('character_sheet', '&character_id=in.(' + SCC_PLAYERS.map(function(p) { return p.id; }).join(',') + ')').then(function(sheets) {
+      (Array.isArray(sheets) ? sheets : []).forEach(function(s) { SCC_SHEETS[s.character_id] = s; });
+      sccLiveRenderConditions();
+    });
+  }
   modal.classList.add('open');
   backdrop.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
@@ -19774,9 +19791,18 @@ function sccLiveRenderConditions() {
   var el = document.getElementById('scc-live-conditions');
   if (!el) return;
   if (!SCC_PLAYERS.length) { el.innerHTML = ''; return; }
-  el.innerHTML = SCC_PLAYERS.map(function(p) {
+  var anyExh = SCC_PLAYERS.some(function(p) { return ((SCC_SHEETS[p.id] || {}).exhaustion || 0) > 0; });
+  var rest = anyExh ? '<button class="scc-btn-primary scc-live-exh-rest" onclick="sccLiveExhaustionLongRest()">Long Rest: everyone recovers 1 level</button>' : '';
+  el.innerHTML = rest + SCC_PLAYERS.map(function(p) {
     var sheet = SCC_SHEETS[p.id] || {};
-    var conds = Array.isArray(sheet.conditions) ? sheet.conditions : [];
+    var lvl = sheet.exhaustion || 0;
+    var fx = lvl >= 6 ? 'Level 6 is death' : lvl ? '-' + (2 * lvl) + ' to d20 rolls, -' + (5 * lvl) + ' ft speed' : '';
+    var exh = '<div class="scc-live-exh' + (lvl ? ' scc-live-exh--on' : '') + '">'
+      + '<button class="scc-live-exh-btn scc-live-exh-btn--minus" aria-label="Remove one level of exhaustion"' + (lvl ? '' : ' disabled') + ' onclick="sccLiveExhaustion(\'' + sccEsc(p.id) + '\',-1)">&#8722;</button>'
+      + '<span class="scc-live-exh-level">Exhaustion ' + lvl + '</span>'
+      + '<button class="scc-live-exh-btn scc-live-exh-btn--plus" aria-label="Add one level of exhaustion"' + (lvl < 6 ? '' : ' disabled') + ' onclick="sccLiveExhaustion(\'' + sccEsc(p.id) + '\',1)">+</button>'
+      + '<span>' + fx + '</span></div>';
+    var conds = (Array.isArray(sheet.conditions) ? sheet.conditions : []).filter(function(c) { return c !== 'Exhaustion'; });
     var chips = conds.map(function(c) {
       var d = sccConditionColor(c);
       var tipText = d.tip + ' \u2022 Click to remove';
@@ -19795,6 +19821,7 @@ function sccLiveRenderConditions() {
         + chips
         + '<button class="scc-live-condition-add" onclick="sccLiveAddCondition(\'' + sccEsc(p.id) + '\')">+ Add</button>'
       + '</div>'
+      + exh
     + '</div>';
   }).join('');
 }
@@ -19804,7 +19831,7 @@ function sccLiveAddCondition(playerId) {
   if (existingPanel) existingPanel.remove();
   var condNames = SCC_CONDITIONS_LIST.slice();
   (window.SCC_CONDITIONS_DATA || []).forEach(function(r) { if (r && r.name && condNames.indexOf(r.name) < 0) condNames.push(r.name); });
-  var opts = condNames.map(function(c) { return '<option value="' + sccEsc(c) + '">' + sccEsc(c) + '</option>'; }).join('');
+  var opts = condNames.filter(function(c) { return c !== 'Exhaustion'; }).map(function(c) { return '<option value="' + sccEsc(c) + '">' + sccEsc(c) + '</option>'; }).join('');
   var panel = document.createElement('div');
   panel.id = 'scc-cond-panel';
   panel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--dm-surface-high);border:1px solid var(--scc-border-gold);border-radius:var(--dm-radius);padding:1.25rem;z-index:9999;min-width:240px;box-shadow:0 16px 48px rgba(0,0,0,0.7);';
@@ -19840,6 +19867,32 @@ function sccLiveRemoveCondition(playerId, cond) {
   sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(playerId), { conditions: conditions })
     .then(function(r) { if (!r.ok) showDMToast('Condition save failed', 'error'); });
   sccLiveRenderConditions();
+}
+// Exhaustion is a level (character_sheet.exhaustion, 0-6). A database trigger keeps the
+// "Exhaustion" entry in conditions matching it; the player sheet applies the penalties.
+function sccLiveSaveExhaustion(playerId, level) {
+  var sheet = SCC_SHEETS[playerId];
+  if (!sheet) return;
+  var before = sheet.exhaustion || 0;
+  var apply = function(n) {
+    var list = (Array.isArray(sheet.conditions) ? sheet.conditions : []).filter(function(c) { return c !== 'Exhaustion'; });
+    sheet.exhaustion = n;
+    sheet.conditions = n ? list.concat('Exhaustion') : list;
+    sccLiveRenderConditions();
+  };
+  apply(level);
+  sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(playerId), { exhaustion: level })
+    .then(function(r) { if (!r.ok) { apply(before); showDMToast('Exhaustion save failed', 'error'); } })
+    .catch(function() { apply(before); showDMToast('Exhaustion save failed', 'error'); });
+}
+function sccLiveExhaustion(playerId, delta) {
+  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — conditions are read-only here', 'error'); return; }
+  var cur = (SCC_SHEETS[playerId] || {}).exhaustion || 0;
+  var next = Math.max(0, Math.min(6, cur + delta));
+  if (next !== cur) sccLiveSaveExhaustion(playerId, next);
+}
+function sccLiveExhaustionLongRest() {
+  SCC_PLAYERS.forEach(function(p) { if (((SCC_SHEETS[p.id] || {}).exhaustion || 0) > 0) sccLiveExhaustion(p.id, -1); });
 }
 // ── Scenarios ──
 var SCC_USED_SCENARIOS = {};

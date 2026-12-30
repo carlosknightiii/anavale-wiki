@@ -31,9 +31,20 @@
     Object.keys(eq).forEach(function(slot){var it=slot!=='armor'&&slot!=='shield'&&eq[slot]?items[eq[slot]]:null,b=it&&it.category!=='shield'?parseInt(it.ac_bonus):0;if(b>0){ac+=b;parts.push(it.name+' +'+b)}});
     return {n:ac,parts:parts,dex:dexUsed};
   }
+  // 2024 Exhaustion: -2 per level on every D20 Test (checks, saves, attacks, Initiative, Death Saves),
+  // -5 ft Speed per level, level 6 is death. Spell save DC, damage and HP are unchanged.
+  var exText=null;
+  function exhaustionText(n){
+    var c=((window.R6C||{}).COND||[]).filter(function(x){return x[0]==='exhaustion'})[0];if(!c)return;
+    if(!exText)exText=[c[1],c[5]];
+    c[1]=n?'Exhaustion (level '+n+')':exText[0];
+    c[5]=!n?exText[1]:n>=6?'Level 6 of Exhaustion is death. Talk to your DM.':'-'+(2*n)+' to every d20 roll and -'+(5*n)+' ft speed, already counted on this sheet. A Long Rest removes 1 level. Level 6 is death.';
+  }
   function buildModel(D){
     var ch=D.ch,sh=D.sh||{},cls=D.cls||{},sp=D.species||{},sc=ch.ability_scores||{},pb=parseInt(sh.proficiency_bonus)||2;
     var saves=String(cls.saving_throws||'').split(',').map(function(s){return s.trim()});
+    var exh=Math.max(0,Math.min(6,parseInt(sh.exhaustion)||0)),pen=2*exh,exNote=exh?', exhaustion -'+pen:'';
+    exhaustionText(exh);
     var C=window.R6C,abilities=[];
     C.ABS.forEach(function(a){
       var key=a[0],score=parseInt(sc[key])||10,m=mod(score),skills=[];
@@ -45,7 +56,7 @@
           basis=key.toUpperCase()+' '+sgn(m)+(r.e?' + expertise +'+(pb*2):r.p?' + proficiency +'+pb:r.flat?' + bonus +'+r.flat:', not proficient');
           if(r.e)extra='Expertise: your proficiency counts twice.';
           else if(r.flat)extra='A bonus from your past adds +'+r.flat+'.';}
-        skills.push({icon:s[0],name:s[1],what:s[2],val:sgn(val),p:p,extra:extra,basis:basis});
+        skills.push({icon:s[0],name:s[1],what:s[2],val:sgn(val-pen),p:p,extra:extra,basis:basis+exNote});
       });
       abilities.push({key:key,ab:a[1],name:a[2],col:a[3],score:score,mod:sgn(m),skills:skills,emb:EMB[key]});
     });
@@ -53,7 +64,7 @@
     var hpMax=Math.max(1,(parseInt(sh.hp_max)||0)+(parseInt(sh.hp_max_modifier)||0));
     var ac=computeAC(D),dm=mod(sc.dex),alert=(Array.isArray(ch.feats)&&ch.feats.indexOf('Alert')>=0)?5:0;
     var acTip='<b>Armor Class '+ac.n+'</b><br>'+ac.parts.join('<br>')+(ac.dex!=null&&ac.dex!==0?'<br>+ DEX <b style="color: #f9ff4d">'+sgn(ac.dex)+'</b>':'')+'<br><span style="color: #9aa5c2">Enemies must roll '+ac.n+' or more to hit you.</span>';
-    var speed=parseInt(sp.speed_ft)||30,initN=dm+alert;
+    var baseSpeed=parseInt(sp.speed_ft)||30,speed=Math.max(0,baseSpeed-5*exh),initN=dm+alert-pen;
     var g=GG[ch.class_gigglegloom]||null; if(g)g=Object.assign({key:ch.class_gigglegloom},g);
     // XP is a record only. The DM opens a level up (level_ready_for); reaching an XP total never does.
     var xp=null,levelReady=(parseInt(sh.level_ready_for)||0)>(ch.level||1);
@@ -61,11 +72,11 @@
       xp={pct:nx?Math.max(0,Math.min(100,Math.round((cur-(LV[lv-1]||0))/(nx-(LV[lv-1]||0))*100))):100,text:cur.toLocaleString()+(nx?' / '+nx.toLocaleString():''),tip:nx?'You have '+cur.toLocaleString()+' XP. Level '+(lv+1)+' usually comes around '+nx.toLocaleString()+', but your DM decides when you level up.':'You are at the highest level.'};}
     return {name:ch.name,photo:D.photoUrl||(R6ROOT+'assets/images/species/sp-'+(ch.species||'')+'-'+(ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m')+'.webp'),
       classLine:'Level '+(ch.level||1)+' '+cap(ch.class_id)+' · '+(sp.name||cap(ch.species)),
-      pb:pb,abilities:abilities,hpMax:hpMax,hp:Math.max(0,parseInt(sh.hp_current)||0),temp:parseInt(sh.hp_temp)||0,insp:!!sh.has_inspiration,
+      pb:pb,exh:exh,pen:pen,abilities:abilities,hpMax:hpMax,hp:Math.max(0,parseInt(sh.hp_current)||0),temp:parseInt(sh.hp_temp)||0,insp:!!sh.has_inspiration,
       conds:(Array.isArray(sh.conditions)?sh.conditions:[]).map(function(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^fadingstage.*/,'fading').replace('colordrained','drained')}),
       coins:{gp:gp,sp:sv,cp:cp,total:(gold/100).toFixed(2).replace(/\.?0+$/,'')},
-      ac:{n:ac.n,tip:acTip},speed:{n:speed,tip:'<b>Speed '+speed+' ft</b><br>'+esc(sp.name||cap(ch.species))+' walking speed.<br><span style="color: #9aa5c2">About '+Math.round(speed/5)+' squares on a grid each turn. Dash doubles it.</span>'},
-      init:{n:sgn(initN),tip:'<b>Initiative '+sgn(initN)+'</b><br>DEX <b style="color: #f9ff4d">'+sgn(dm)+'</b>'+(alert?'<br>+ Alert feat <b>+5</b>':'')+'<br><span style="color: #9aa5c2">Add this to a d20 when combat starts. Higher goes first.</span>'},
+      ac:{n:ac.n,tip:acTip},speed:{n:speed,tip:'<b>Speed '+speed+' ft</b><br>'+esc(sp.name||cap(ch.species))+' walking speed.'+(exh?'<br><b style="color: #f59e0b">Exhaustion -'+(5*exh)+' ft</b> (normally '+baseSpeed+' ft)':'')+'<br><span style="color: #9aa5c2">About '+Math.round(speed/5)+' squares on a grid each turn. Dash doubles it.</span>'},
+      init:{n:sgn(initN),tip:'<b>Initiative '+sgn(initN)+'</b><br>DEX <b style="color: #f9ff4d">'+sgn(dm)+'</b>'+(alert?'<br>+ Alert feat <b>+5</b>':'')+(exh?'<br><b style="color: #f59e0b">Exhaustion -'+pen+'</b>':'')+'<br><span style="color: #9aa5c2">Add this to a d20 when combat starts. Higher goes first.</span>'},
       gg:g,xp:xp,levelReady:levelReady,img:IMG};
   }
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
