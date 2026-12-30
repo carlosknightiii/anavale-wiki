@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30: Component library opens as a picture gallery
+
+The DM found the list view "not user friendly". The library (`dm.html?components`) now opens as cards with a small real example of each building block, with search and status filters; unused and hidden entries are only named. Picking a card shows the example large, then the verdict buttons. The same day it gained the standing upkeep rule (CLAUDE.md section 9) and the fingerprint check in `scripts/fg-component-check.mjs`.
+
 ## 2026-12-30: Field Guide component library
 
 The DM asked for one place to see, audit and manage every component the guide uses. `dm.html?components` (Manage > Field Guide Components, `js/fg-library.js`) draws real guide blocks with the guide's own renderer, counts where each is used, and stores status and notes in `fg_component_reviews`. It is the source of truth for guide components; they are not copied into the Figma Design System. A new block type, box category or inline class gets an entry in `COMPONENTS`; `node scripts/fg-component-check.mjs` fails if one is missing. `field_guide_content_rules` got an anon read policy so rules show beside each component (DM approved).

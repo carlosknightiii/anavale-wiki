@@ -39,7 +39,7 @@
 
     // ── Boxes ──
     { key: 'read_aloud', name: 'Read Aloud', group: 'Boxes', kind: 'box', match: box('read_aloud'), use: 'Narration you read to the players word for word.', terms: /read[_ ]aloud/i },
-    { key: 'spoken_dialogue', name: 'Spoken Dialogue', group: 'Boxes', kind: 'box', match: box('spoken_dialogue'), use: 'An NPC speaking, with their portrait and name.', terms: /spoken[_ ]dialogue/i },
+    { key: 'spoken_dialogue', name: 'Spoken Dialogue', group: 'Boxes', kind: 'box', match: box('spoken_dialogue'), use: 'An NPC speaking, with their portrait, name and pronouns. The speaker is pictured once.', terms: /spoken[_ ]dialogue/i },
     { key: 'dm_only', name: 'DM Only', group: 'Boxes', kind: 'box', match: box('dm_only'), use: 'Rulings and actions only you see.', terms: /dm[_ -]only/i },
     { key: 'background', name: 'Background', group: 'Boxes', kind: 'box', match: box('background'), use: 'DM-only history behind a scene.' },
     { key: 'why_this_works', name: 'Why This Works', group: 'Boxes', kind: 'box', match: box('why_this_works'), use: 'DM-only explanation of why a scene is built this way.' },
@@ -53,8 +53,8 @@
     { key: 'guide_meta', name: 'How to use (hidden)', group: 'Boxes', kind: 'box', match: box('guide_meta'), use: 'Kept in the data, never shown.', hidden: true },
 
     // ── Interactive modules ──
-    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs or cards for each path the players can take, each with its own content and decision.', terms: /scenario_cards/i },
-    { key: 'question_panel', name: 'Common Questions', group: 'Interactive', kind: 'box', match: box('question_panel'), use: 'A panel of "If asked" questions grouped by who to ask.', terms: /question_panel|question panel|common questions/i },
+    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs or cards for each path the players can take, each with its own content and decision. The status sits on the open card, and its pinned title takes you back to the top.', terms: /scenario_cards/i },
+    { key: 'question_panel', name: 'Common Questions', group: 'Interactive', kind: 'box', match: box('question_panel'), use: 'A panel of "If asked" questions in underlined topic tabs, titled by who to ask.', terms: /question_panel|question panel|common questions/i },
     { key: 'question_ref', name: 'Question reference', group: 'Interactive', kind: 'box', match: box('question_ref'), use: 'Shows chosen questions from a Common Questions panel where their clue is found.' },
     { key: 'quest_beats', name: 'Quest tracker', group: 'Interactive', kind: 'box', match: box('quest_beats'), use: 'Live quest beat status you can tick off.', terms: /quest_beats/i },
     { key: 'combat_outcomes', name: 'Combat outcomes', group: 'Interactive', kind: 'box', match: box('combat_outcomes'), use: 'How a fight ended. Clicking a row logs it.', terms: /combat_outcomes/i },
@@ -66,7 +66,7 @@
 
     // ── Add-ons on any block ──
     { key: 'skill_check', name: 'Skill check', group: 'Add-ons', kind: 'addon', match: htmlHas(/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i), use: 'A die line with the check and DC, then Pass and Fail.', terms: /DC check/i },
-    { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && b.category !== 'spoken_dialogue' && (b.featured || []).length > 0; }, use: 'Pictures of the people, places and items a box is about.', terms: /featured array/i },
+    { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && (b.featured || []).length > 0; }, use: 'A picture of each person, place or item, beside the sentence that mentions it, with the name underneath. All one size.', terms: /featured array/i },
     { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line: trait chips and three voice sliders.', terms: /tone_glance|\[Voice/i },
     { key: 'collapsed', name: 'Collapsed box', group: 'Add-ons', kind: 'addon', match: has('collapsed'), use: 'A header row that opens on tap, for rarely used content.' },
     { key: 'gate', name: 'Only-if lock', group: 'Add-ons', kind: 'addon', match: has('gate'), use: 'Content locked until you answer a question about what happened.', terms: /only-if|gate/i },
@@ -148,6 +148,11 @@
 
   function esc(s) { return sccEsc(s == null ? '' : String(s)); }
   function statusOf(key) { return (state.reviews[key] && state.reviews[key].status) || 'unreviewed'; }
+  // The drawing code changed after the DM approved it (see scripts/fg-component-check.mjs).
+  function changedSince(key) {
+    var r = state.reviews[key], s = state.stamp[key];
+    return !!(r && s && r.status === 'approved' && new Date(s.changed) > new Date(r.updated_at));
+  }
   function statusName(s) { return (STATUSES.filter(function (x) { return x[0] === s; })[0] || STATUSES[0])[1]; }
 
   function open() {
@@ -161,6 +166,7 @@
       document.body.appendChild(el);
       el.addEventListener('click', onClick);
       el.addEventListener('input', onInput);
+      el.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('fgl-card')) { e.preventDefault(); e.target.click(); } });
     }
     el.hidden = false;
     document.body.classList.add('fgl-open');
@@ -200,114 +206,99 @@
       sccFetch('field_guide_sessions', '&order=session_number.asc').then(rows),
       sccFetch('field_guide_content_rules', '&status=eq.active&order=category.asc').then(rows),
       sccFetch('fg_component_reviews').then(rows),
-      worldReady()
+      worldReady(),
+      fetch('js/fg-component-stamp.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return {}; })
     ]).then(function (res) {
       var reviews = {};
       res[2].forEach(function (r) { reviews[r.component_key] = r; });
       var selected = state ? state.selected : null;
-      state = { docs: res[0], rules: res[1], reviews: reviews, result: audit(res[0]), selected: selected, at: 0, query: '' };
+      state = { docs: res[0], rules: res[1], reviews: reviews, result: audit(res[0]), stamp: res[4] || {}, selected: selected, at: 0, query: '', filter: '' };
     });
   }
+
+  function find(key) { return COMPONENTS.filter(function (x) { return x.key === key; })[0]; }
+  function inUse(c) { return !c.hidden && c.kind !== 'page' && state.result.found[c.key].length > 0; }
+  function times(n) { return n === 1 ? 'Used once' : 'Used ' + n + ' times'; }
 
   function render() {
     var el = document.getElementById('fgl');
     el.innerHTML = '<header class="fgl-head">'
-      + '<h1 class="fgl-title">Field Guide components</h1>'
-      + '<button type="button" class="fgl-btn" data-act="close">Back to DM Tools</button>'
+      + '<div><h1 class="fgl-title">Field Guide building blocks</h1>'
+      + '<p class="fgl-muted">Everything your session guides are made of. Pick one to see it and give your verdict.</p></div>'
+      + '<button type="button" class="fgl-btn" data-act="close">Close</button>'
       + '</header>'
-      + '<div class="fgl-body">'
-      + '<nav class="fgl-nav"><input type="search" class="fgl-search" id="fgl-search" placeholder="Find a component" aria-label="Find a component" autocomplete="off"><div id="fgl-list"></div></nav>'
-      + '<main class="fgl-main" id="fgl-main"></main>'
-      + '</div>';
-    renderList();
+      + '<main class="fgl-main" id="fgl-main"></main>';
     renderMain();
   }
 
-  function renderList() {
-    var q = state.query.toLowerCase();
-    var html = '<button type="button" class="fgl-item fgl-item--audit' + (state.selected ? '' : ' fgl-item--on') + '" data-act="select" data-key="">Audit overview</button>';
-    var group = '';
-    COMPONENTS.forEach(function (c) {
-      if (q && (c.name + ' ' + c.key + ' ' + c.use).toLowerCase().indexOf(q) < 0) return;
-      if (c.group !== group) { group = c.group; html += '<h2 class="fgl-group">' + esc(group) + '</h2>'; }
-      var n = c.match ? state.result.found[c.key].length : null;
-      var s = statusOf(c.key);
-      html += '<button type="button" class="fgl-item' + (state.selected === c.key ? ' fgl-item--on' : '') + '" data-act="select" data-key="' + c.key + '">'
-        + '<span class="fgl-dot fgl-dot--' + s + '" title="' + statusName(s) + '"></span>'
-        + '<span class="fgl-item-name">' + esc(c.name) + '</span>'
-        + '<span class="fgl-count">' + (n === null ? '' : n) + '</span></button>';
+  function renderGallery() {
+    var live = COMPONENTS.filter(inUse);
+    var idle = COMPONENTS.filter(function (c) { return !c.hidden && c.kind !== 'page' && !state.result.found[c.key].length; });
+    var done = live.filter(function (c) { return statusOf(c.key) === 'approved'; }).length;
+    var html = '<div class="fgl-tools"><input type="search" class="fgl-search" id="fgl-search" placeholder="Search" aria-label="Search" autocomplete="off" value="' + esc(state.query) + '">'
+      + '<div class="fgl-chips" role="group" aria-label="Show">'
+      + [['', 'All'], ['unreviewed', 'To review'], ['needs_work', 'Needs work'], ['approved', 'Approved'], ['retire', 'Retire']].map(function (f) {
+          return '<button type="button" class="fgl-status' + (state.filter === f[0] ? ' fgl-status--on' : '') + '" data-act="filter" data-status="' + f[0] + '">' + f[1] + '</button>';
+        }).join('')
+      + '</div><span class="fgl-muted">' + done + ' of ' + live.length + ' approved</span></div>';
+    var q = state.query.toLowerCase(), group = '', shown = 0;
+    live.forEach(function (c) {
+      if (q && (c.name + ' ' + c.use).toLowerCase().indexOf(q) < 0) return;
+      if (state.filter && statusOf(c.key) !== state.filter) return;
+      if (c.group !== group) { html += (group ? '</div>' : '') + '<h2 class="fgl-h3">' + esc(c.group) + '</h2><div class="fgl-grid">'; group = c.group; }
+      shown++;
+      var st = statusOf(c.key);
+      html += '<div class="fgl-card" role="button" tabindex="0" data-act="select" data-key="' + c.key + '">'
+        + '<div class="fgl-thumb scc-fg-doc" inert aria-hidden="true"><div class="scc-fg-doc-inner" data-thumb="' + c.key + '"></div></div>'
+        + '<div class="fgl-card-text"><strong>' + esc(c.name) + '</strong><span class="fgl-muted">' + esc(c.use) + '</span>'
+        + '<span class="fgl-card-foot"><span class="fgl-muted">' + times(state.result.found[c.key].length) + '</span>'
+        + (st === 'unreviewed' ? '' : '<span><span class="fgl-dot fgl-dot--' + st + '"></span> ' + (changedSince(c.key) ? 'Changed since approved' : statusName(st)) + '</span>') + '</span></div></div>';
     });
-    document.getElementById('fgl-list').innerHTML = html;
-  }
-
-  function chips(list, empty) {
-    if (!list.length) return '<p class="fgl-muted">' + empty + '</p>';
-    return '<div class="fgl-chips">' + list.map(function (c) {
-      return '<button type="button" class="fgl-btn" data-act="select" data-key="' + c.key + '">' + esc(c.name) + '</button>';
-    }).join('') + '</div>';
-  }
-
-  function renderOverview() {
-    var r = state.result;
-    var unused = COMPONENTS.filter(function (c) { return c.match && !c.hidden && !r.found[c.key].length; });
-    function withStatus(s) { return COMPONENTS.filter(function (c) { return statusOf(c.key) === s; }); }
-    var approved = withStatus('approved').length;
-    return '<h2 class="fgl-h2">Audit overview</h2>'
-      + '<p>' + COMPONENTS.length + ' components across ' + state.docs.length + ' session guides. ' + approved + ' approved, ' + (COMPONENTS.length - approved) + ' still open.</p>'
-      + '<h3 class="fgl-h3">Used in a guide but missing from this library</h3>'
-      + (r.unlisted.length ? '<ul>' + r.unlisted.map(function (u) {
-          return '<li><strong>' + esc(u.label) + '</strong>, ' + u.count + ' time(s): ' + esc(Object.keys(u.where).slice(0, 5).join('; ')) + '</li>';
-        }).join('') + '</ul>' : '<p class="fgl-muted">Nothing. Every block, box and text style in the guides is listed.</p>')
-      + '<h3 class="fgl-h3">Needs work</h3>' + chips(withStatus('needs_work'), 'Nothing marked.')
-      + '<h3 class="fgl-h3">Marked to retire</h3>' + chips(withStatus('retire'), 'Nothing marked.')
-      + '<h3 class="fgl-h3">Not used in any guide</h3>' + chips(unused, 'Everything listed is in use.');
+    if (group) html += '</div>';
+    if (!shown) html += '<p class="fgl-muted">Nothing matches.</p>';
+    if (idle.length && !q && !state.filter) html += '<h2 class="fgl-h3">Not used in any guide</h2><p class="fgl-muted">' + idle.map(function (c) { return esc(c.name); }).join(', ') + '</p>';
+    if (state.result.unlisted.length) html += '<h2 class="fgl-h3">Missing from this page</h2><p>' + state.result.unlisted.map(function (u) { return esc(u.label); }).join(', ') + '</p>';
+    return html;
   }
 
   function renderMain() {
     var main = document.getElementById('fgl-main');
-    var c = COMPONENTS.filter(function (x) { return x.key === state.selected; })[0];
-    if (!c) { main.innerHTML = renderOverview(); return; }
-    var list = c.match ? state.result.found[c.key] : [];
-    var per = {};
-    list.forEach(function (i) { per[i.session] = (per[i.session] || 0) + 1; });
+    var c = find(state.selected);
+    if (!c) {
+      main.innerHTML = renderGallery();
+      Array.prototype.forEach.call(main.querySelectorAll('[data-thumb]'), function (t) {
+        var key = t.getAttribute('data-thumb');
+        draw(t, state.result.found[key][0], key);
+      });
+      return;
+    }
+    var list = state.result.found[c.key];
     var review = state.reviews[c.key] || {};
     var rules = c.terms ? state.rules.filter(function (r) { return c.terms.test(r.rule_title + ' ' + r.rule_text); }) : [];
-    var fields = {};
-    list.forEach(function (i) { Object.keys(i.block).forEach(function (k) { fields[k] = 1; }); });
-
-    var preview;
-    if (c.kind === 'page') preview = '<p class="fgl-muted">Part of the guide page itself, so there is no stored example. Open the Field Guide to see it.</p>';
-    else if (c.hidden) preview = '<p class="fgl-muted">The guide never draws this.</p>';
-    else if (!list.length) preview = '<p class="fgl-muted">Not used in any session yet, so there is no example to show.</p>';
-    else preview = '<div class="fgl-pager">'
+    main.innerHTML = '<div class="fgl-detail">'
+      + '<button type="button" class="fgl-btn" data-act="select" data-key="">&#8249; All building blocks</button>'
+      + '<h2 class="fgl-h2">' + esc(c.name) + '</h2>'
+      + '<p>' + esc(c.use) + ' <span class="fgl-muted">' + times(list.length) + '.</span></p>'
+      + (changedSince(c.key) ? '<p><strong>Changed since you approved it.</strong> Press Approved again if it still looks right.</p>' : '')
+      + '<div class="fgl-preview scc-fg-doc" inert><div class="scc-fg-doc-inner" id="fgl-example"></div></div>'
+      + '<div class="fgl-pager">'
       + '<button type="button" class="fgl-btn" data-act="prev" aria-label="Previous example">&#8249;</button>'
-      + '<span id="fgl-where"></span>'
+      + '<span id="fgl-where" class="fgl-muted"></span>'
       + '<button type="button" class="fgl-btn" data-act="next" aria-label="Next example">&#8250;</button>'
       + '</div>'
-      + '<div class="fgl-preview scc-fg-doc" inert><div class="scc-fg-doc-inner" id="fgl-example"></div></div>';
-
-    main.innerHTML = '<h2 class="fgl-h2">' + esc(c.name) + '</h2>'
-      + '<p>' + esc(c.use) + '</p>'
-      + (c.match ? '<p class="fgl-muted">' + (list.length ? list.length + ' in the guides: ' + Object.keys(per).map(function (s) { return 'Session ' + s + ' (' + per[s] + ')'; }).join(', ') : 'Not used.') + '</p>' : '')
-      + preview
-      + '<section class="fgl-review"><h3 class="fgl-h3">Your review</h3><div class="fgl-chips">'
-      + STATUSES.map(function (s) {
+      + '<section><h3 class="fgl-h3">What do you think?</h3><div class="fgl-chips">'
+      + STATUSES.slice(1).map(function (s) {
           return '<button type="button" class="fgl-status' + (statusOf(c.key) === s[0] ? ' fgl-status--on' : '') + '" aria-pressed="' + (statusOf(c.key) === s[0]) + '" data-act="status" data-status="' + s[0] + '"><span class="fgl-dot fgl-dot--' + s[0] + '"></span>' + s[1] + '</button>';
         }).join('')
-      + '</div><textarea id="fgl-notes" rows="3" aria-label="Notes" placeholder="Notes: what to change, when to use it">' + esc(review.notes) + '</textarea>'
-      + '<div class="fgl-chips"><button type="button" class="fgl-btn" data-act="save-notes">Save notes</button><span id="fgl-saved" class="fgl-muted" role="status"></span></div></section>'
-      + '<h3 class="fgl-h3">Writing rules</h3>'
-      + (rules.length ? rules.map(function (r) { return '<details class="fgl-rule"><summary>' + esc(r.rule_title) + '</summary><p>' + esc(r.rule_text) + '</p></details>'; }).join('') : '<p class="fgl-muted">' + (state.rules.length ? 'No rule names this component.' : 'The writing rules are not readable from this page yet.') + '</p>')
-      + (c.match ? '<details class="fgl-rule"><summary>Technical details</summary><p>Key: ' + esc(c.key) + '. Kind: ' + esc(c.kind) + '.' + (c.cls ? ' CSS class: ' + esc(c.cls) + '.' : '') + ' Fields seen: ' + esc(Object.keys(fields).sort().join(', ') || 'none') + '.</p></details>' : '');
-    if (list.length && !c.hidden) showExample();
+      + '</div><div class="fgl-review"><textarea id="fgl-notes" rows="2" aria-label="Notes" placeholder="Add a note">' + esc(review.notes) + '</textarea></div>'
+      + '<div class="fgl-chips"><button type="button" class="fgl-btn" data-act="save-notes">Save note</button><span id="fgl-saved" class="fgl-muted" role="status"></span></div></section>'
+      + (rules.length ? '<h3 class="fgl-h3">Writing rules</h3>' + rules.map(function (r) { return '<details class="fgl-rule"><summary>' + esc(r.rule_title) + '</summary><p>' + esc(r.rule_text) + '</p></details>'; }).join('') : '')
+      + '</div>';
+    showExample();
   }
 
-  function showExample() {
-    var list = state.result.found[state.selected];
-    var i = list[state.at];
-    document.getElementById('fgl-where').textContent = (state.at + 1) + ' of ' + list.length + ' · Session ' + i.session + (i.scene ? ' · ' + i.scene : '');
-    var target = document.getElementById('fgl-example');
-    // Draw as that session, so anything read from the session's own guide resolves.
+  // Draw one stored block with the guide's renderer, as its own session.
+  function draw(target, i, key) {
     var wasNum = sccFgActiveSessionNum, hadDoc = SCC_FG_DOC_CACHE[i.session];
     window.sccFgActiveSessionNum = function () { return i.session; };
     if (!hadDoc) SCC_FG_DOC_CACHE[i.session] = state.docs.filter(function (d) { return d.session_number === i.session; })[0];
@@ -315,24 +306,32 @@
       SCC_FG_LINK_SEEN = {};
       var block = JSON.parse(JSON.stringify(i.block));
       // The lock would hide the thing being looked at, except on the lock's own page.
-      if (state.selected !== 'gate') delete block.gate;
+      if (key !== 'gate') delete block.gate;
       target.innerHTML = sccFgRenderBlock(block, 0);
     } catch (err) {
       console.error(err);
-      target.innerHTML = '<p class="fgl-muted">This example could not be drawn: ' + esc(err.message) + '</p>';
+      target.innerHTML = '<p class="fgl-muted">This example could not be drawn.</p>';
     } finally {
       window.sccFgActiveSessionNum = wasNum;
       if (!hadDoc) delete SCC_FG_DOC_CACHE[i.session];
     }
   }
 
+  function showExample() {
+    var list = state.result.found[state.selected];
+    var i = list[state.at];
+    document.getElementById('fgl-where').textContent = 'Example ' + (state.at + 1) + ' of ' + list.length + ' · Session ' + i.session + (i.scene ? ' · ' + i.scene : '');
+    draw(document.getElementById('fgl-example'), i, state.selected);
+  }
+
   function save(changes, message) {
     var key = state.selected;
-    var row = Object.assign({ component_key: key, status: statusOf(key), notes: (state.reviews[key] || {}).notes || '' }, changes, { updated_at: new Date().toISOString() });
+    var row = Object.assign({ component_key: key, status: statusOf(key), notes: (state.reviews[key] || {}).notes || '' }, changes);
+    // The date is when the verdict was given; saving a note keeps it.
+    row.updated_at = changes.status || !state.reviews[key] ? new Date().toISOString() : state.reviews[key].updated_at;
     sccPost('fg_component_reviews', row).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       state.reviews[key] = row;
-      renderList();
       if (state.selected !== key) return;
       Array.prototype.forEach.call(document.querySelectorAll('.fgl-status'), function (b) {
         var on = b.getAttribute('data-status') === row.status;
@@ -353,12 +352,13 @@
     if (act === 'select') {
       state.selected = b.getAttribute('data-key') || null;
       state.at = 0;
-      renderList();
       renderMain();
-      var main = document.getElementById('fgl-main');
-      main.scrollTop = 0;
-      if (window.matchMedia('(max-width: 700px)').matches) main.scrollIntoView();
+      document.getElementById('fgl-main').scrollTop = 0;
       return;
+    }
+    if (act === 'filter') {
+      state.filter = b.getAttribute('data-status');
+      return renderMain();
     }
     if (act === 'prev' || act === 'next') {
       var n = state.result.found[state.selected].length;
@@ -373,7 +373,10 @@
   function onInput(e) {
     if (e.target.id !== 'fgl-search') return;
     state.query = e.target.value;
-    renderList();
+    renderMain();
+    var box = document.getElementById('fgl-search');
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
   }
 
   root.SccFgLibrary.open = open;
