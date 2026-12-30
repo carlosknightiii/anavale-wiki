@@ -44,6 +44,7 @@ export const SOURCES = {
   ticks: ['sccFgTicksHtml', '.scc-fg-tick*'],
   loot_table: ['sccFgRenderLootTableWidget', '.scc-fg-loot*'],
   quick_attach: ['sccFgRenderQuickAttach', '.scc-fg-quick*'],
+  doc_paper: ['.scc-fg-doc-paper'],
   stage_direction: ['.scc-fg-stage-direction'],
   aside: ['.scc-fg-aside'],
   entity_link: ['sccFgLinkify', '.scc-fg-link*'],
