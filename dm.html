@@ -9295,6 +9295,18 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 /* 4+ entities -- render full-width, images in a row above the text,
    instead of floating into a too-narrow remaining column. */
 .scc-fg-featured-row--full { float: none; margin: 0 0 1rem 0; }
+/* A portrait beside the sentence that mentions it (sccFgFeaturedBeside()). */
+.scc-fg-beside { display: flex; align-items: flex-start; gap: 0.85rem; clear: left; margin: 0 0 0.6rem; }
+.scc-fg-beside:last-child { margin-bottom: 0; }
+.scc-fg-beside-portraits { display: flex; flex: none; gap: 0.35rem; }
+.scc-fg-beside-text { flex: 1; min-width: 0; align-self: center; }
+.scc-fg-beside-text > p { margin-bottom: 0 !important; }
+.scc-fg-beside--many { flex-direction: column; gap: 0.4rem; }
+.scc-fg-beside--many .scc-fg-beside-portraits { flex-wrap: wrap; }
+.scc-fg-beside--many .scc-fg-beside-text { align-self: stretch; }
+.scc-fg-beside .scc-fg-featured-item { width: 4.5rem; gap: 0.2rem; }
+.scc-fg-beside .scc-fg-featured-img, .scc-fg-beside .scc-fg-featured-fallback, .scc-fg-beside .scc-fg-featured-img-wrap { width: 4rem; height: 4rem; }
+.scc-fg-beside .scc-fg-featured-name { font-size: 0.72rem; text-align: center; }
 @media (max-width: 900px) {
   .scc-fg-featured-row--three { float: none; margin: 0 0 0.75rem 0; }
   .scc-fg-featured-row--three ~ .scc-fg-status--box { position: absolute; float: none; top: 0.45rem; right: 3.05rem; margin: 0; }
@@ -13064,6 +13076,11 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-fg-featured-item { width: 56px; }
   .scc-fg-featured-img, .scc-fg-featured-fallback, .scc-fg-featured-img-wrap { width: 56px; height: 56px; }
   .scc-fg-featured-fallback { font-size: 1.3rem; }
+  .scc-fg-beside { gap: 0.6rem; }
+  .scc-fg-beside-portraits { flex-direction: column; }
+  .scc-fg-beside--many .scc-fg-beside-portraits { flex-direction: row; }
+  .scc-fg-beside .scc-fg-featured-item { width: 3.25rem; }
+  .scc-fg-beside .scc-fg-featured-img, .scc-fg-beside .scc-fg-featured-fallback, .scc-fg-beside .scc-fg-featured-img-wrap { width: 3rem; height: 3rem; }
   .scc-npc2-portrait, .scc-npc2-portrait-fallback { width: 64px; height: 64px; }
   .scc-ql-portrait, .scc-ql-portrait-fallback { width: 64px; height: 64px; }
   .scc-pd-portrait, .scc-pd-portrait-fallback { width: 64px; height: 64px; }
@@ -20417,6 +20434,145 @@ function sccFgRenderFeatured(featured) {
   return '<div class="' + cls + '">' + items.join('') + '</div>';
 }
 
+// Boxes with 2+ featured entries put each portrait beside the sentence that
+// first mentions it (DM 2026-12-29: a stack of portraits doesn't say who is
+// who). Entries the text never mentions stay in the row at the top. A box
+// with one portrait keeps the floated row, which already sits by its text.
+// skipId: the speaker of a dialogue box, already pictured in its header.
+function sccFgFeaturedBeside(featured, bodyHtml, skipId) {
+  var list = [];
+  (Array.isArray(featured) ? featured : []).forEach(function(f) {
+    var r = sccFgResolveFeaturedEntity(f);
+    if (r) list.push({ f: f, name: r.name });
+  });
+  var unchanged = { top: sccFgRenderFeatured(featured), body: bodyHtml };
+  if (list.length < 2) return unchanged;
+  if (skipId) list = list.filter(function(x) { return x.f.id !== skipId; });
+
+  var t = document.createElement('template');
+  t.innerHTML = bodyHtml;
+  // Bare inline html (no paragraph wrapper) is treated as one paragraph.
+  if (!t.content.querySelector('p,ul,ol,div,table')) {
+    var wrap = document.createElement('p');
+    while (t.content.firstChild) wrap.appendChild(t.content.firstChild);
+    t.content.appendChild(wrap);
+  }
+
+  // Segments: the sentences of each paragraph, each list item, or any other
+  // block (a check card) as a whole.
+  var blocks = [];
+  Array.prototype.forEach.call(t.content.children, function(el) {
+    if (el.tagName === 'UL' || el.tagName === 'OL') {
+      Array.prototype.forEach.call(el.children, function(li) { blocks.push({ el: li, segs: [Array.prototype.slice.call(li.childNodes)] }); });
+    } else if (el.tagName === 'P') {
+      blocks.push({ el: el, segs: sccFgSentences(el) });
+    } else if (el.tagName !== 'TABLE') {
+      blocks.push({ el: el, segs: [[el]], whole: true });
+    }
+  });
+
+  function linkIn(nodes, id) {
+    var sel = '.scc-fg-link[onclick*="\'' + String(id).replace(/["\\']/g, '') + '\')"]';
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.nodeType !== 1) continue;
+      var hit = n.matches(sel) ? n : n.querySelector(sel);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  function textOf(nodes) { return nodes.map(function(n) { return n.textContent; }).join(''); }
+  function nameRe(x) {
+    var type = SCC_FG_FEATURED_TYPE_ALIASES[x.f.type] || x.f.type;
+    var name = x.name.replace(/^the\s+/i, '');
+    if (type === 'character' || type === 'pc') name = name.split(/\s+/)[0];
+    return new RegExp('\\b' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+  }
+
+  // Links win; a plain-text name is the fallback for an unlinked mention.
+  var placed = [];
+  [function(x, nodes) { var a = linkIn(nodes, x.f.id); return a ? textOf(nodes).indexOf(a.textContent) : -1; },
+   function(x, nodes) { return textOf(nodes).search(nameRe(x)); }].forEach(function(find) {
+    list.forEach(function(x) {
+      if (placed.indexOf(x) >= 0) return;
+      for (var i = 0; i < blocks.length; i++) {
+        for (var j = 0; j < blocks[i].segs.length; j++) {
+          var at = find(x, blocks[i].segs[j]);
+          if (at >= 0) { x.block = i; x.seg = j; x.at = at; placed.push(x); return; }
+        }
+      }
+    });
+  });
+  if (!placed.length) return unchanged;
+
+  // The large portrait replaces the small inline one next to the same name.
+  placed.forEach(function(x) {
+    var a = linkIn(Array.prototype.slice.call(t.content.children), x.f.id);
+    while (a && a.previousSibling && a.previousSibling.nodeType === 1 && /scc-fg-link-thumb/.test(a.previousSibling.className)) {
+      var thumb = a.previousSibling;
+      blocks.forEach(function(bl) { bl.segs.forEach(function(seg) { var k = seg.indexOf(thumb); if (k >= 0) seg.splice(k, 1); }); });
+      thumb.parentNode.removeChild(thumb);
+    }
+  });
+
+  blocks.forEach(function(bl, i) {
+    var here = placed.filter(function(x) { return x.block === i; });
+    if (!here.length) return;
+    // One row per sentence that brings in someone new; the sentences around
+    // it stay in the same row.
+    var rows = [], lead = [];
+    bl.segs.forEach(function(seg, j) {
+      var who = here.filter(function(x) { return x.seg === j; }).sort(function(a, b) { return a.at - b.at; });
+      if (who.length) { rows.push({ who: who, nodes: lead.concat(seg) }); lead = []; }
+      else if (rows.length) rows[rows.length - 1].nodes = rows[rows.length - 1].nodes.concat(seg);
+      else lead = lead.concat(seg);
+    });
+    var out = document.createDocumentFragment();
+    var mark = null;
+    if (bl.el.tagName !== 'LI') { mark = document.createComment(''); bl.el.parentNode.replaceChild(mark, bl.el); }
+    rows.forEach(function(row) {
+      var div = document.createElement('div');
+      div.className = 'scc-fg-beside' + (row.who.length > 2 ? ' scc-fg-beside--many' : '');
+      div.innerHTML = '<div class="scc-fg-beside-portraits">' + row.who.map(function(x) { return sccFgFeaturedEntryHtml(x.f); }).join('') + '</div><div class="scc-fg-beside-text"></div>';
+      var body = div.lastChild;
+      if (bl.whole) {
+        body.appendChild(bl.el);
+      } else if (bl.el.tagName === 'P') {
+        var copy = bl.el.cloneNode(false);
+        row.nodes.forEach(function(n) { copy.appendChild(n); });
+        body.appendChild(copy);
+      } else {
+        row.nodes.forEach(function(n) { body.appendChild(n); });
+      }
+      out.appendChild(div);
+    });
+    if (mark) mark.parentNode.replaceChild(out, mark);
+    else bl.el.appendChild(out);
+  });
+
+  var rest = list.filter(function(x) { return placed.indexOf(x) < 0; }).map(function(x) { return x.f; });
+  return { top: sccFgRenderFeatured(rest), body: t.innerHTML };
+}
+
+// A paragraph's child nodes grouped into sentences. Only its own text is
+// split, so a quote or link wrapping a full stop stays in one piece.
+function sccFgSentences(p) {
+  var segs = [[]];
+  Array.prototype.slice.call(p.childNodes).forEach(function(n) {
+    var m;
+    while (n.nodeType === 3 && (m = /[.!?\u2026]["\u201D\u2019']?\s+/.exec(n.nodeValue))) {
+      var end = m.index + m[0].length;
+      if (end >= n.nodeValue.length) { segs[segs.length - 1].push(n); segs.push([]); return; }
+      var tail = n.splitText(end);
+      segs[segs.length - 1].push(n);
+      segs.push([]);
+      n = tail;
+    }
+    segs[segs.length - 1].push(n);
+  });
+  return segs.filter(function(s) { return s.length; });
+}
+
 // Skill checks (dice icon + ability + DC, e.g. "[die] Perception DC 10 --
 // Pass: ... Fail: ...") are DM-authored plain paragraph text -- there's no
 // dedicated block type for them, this is a display-only transform over the
@@ -20771,7 +20927,8 @@ function sccFgRenderSpokenDialogue(b) {
   // b.featured -- read unconditionally, same reasoning as the category
   // chip below: a box with no featured data just renders '' here, same as
   // always.
-  var featuredHtml = sccFgRenderFeatured(b.featured);
+  var beside = sccFgFeaturedBeside(b.featured, sccFgBubbleLines(sccFgLinkify(b.html || '')), entity ? speaker.id : null);
+  var featuredHtml = beside.top;
   // Category chip -- rendered unconditionally at the very top of the box
   // (before featuredHtml and either header) so it shows up identically
   // regardless of what else this particular box does or doesn't have set.
@@ -20827,7 +20984,7 @@ function sccFgRenderSpokenDialogue(b) {
     + labelHeaderHtml
     + speakerHeaderHtml
     + toneHtml
-    + sccFgBubbleLines(sccFgLinkify(b.html || ''))
+    + beside.body
   + '</div>';
 }
 
@@ -22267,10 +22424,11 @@ function sccFgRenderGigglegloomBlock(b) {
         + (e.summary ? '<div class="scc-fg-gg-effect-summary">' + sccEsc(e.summary) + '</div>' : '')
       + '</div>'
     : '';
+  var beside = sccFgFeaturedBeside(b.featured, sccFgLinkify(b.html || ''));
   return '<div class="scc-fg-box scc-fg-gg scc-fg-gg--' + t + sccFgBoxStatusCls(b) + '">'
     + '<video class="scc-fg-gg-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-gg-src="assets/videos/anim-' + t + '.mp4"></video>'
     + '<div class="scc-fg-gg-inner">'
-      + sccFgRenderFeatured(b.featured)
+      + beside.top
       + '<div class="scc-fg-gg-head">'
         + '<span class="scc-fg-gg-icon" style="--gg-icon:url(assets/icons/icon-' + t + '.svg)" aria-hidden="true"></span>'
         + '<span class="scc-fg-gg-chip">Gigglegloom &middot; ' + tName + '</span>'
@@ -22278,7 +22436,7 @@ function sccFgRenderGigglegloomBlock(b) {
       + '</div>'
       + (b.label ? '<div class="scc-fg-gg-label">' + sccEsc(b.label) + '</div>' : '')
       + effectHtml
-      + '<div class="scc-fg-gg-body">' + sccFgLinkify(b.html || '') + '</div>'
+      + '<div class="scc-fg-gg-body">' + beside.body + '</div>'
       + sccFgGgApplyRowHtml(b.condition)
     + '</div>'
   + '</div>';
@@ -23035,7 +23193,8 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       // for a fixed row height regardless of how short the title is.
       // Boxes with no featured field at all get identical markup to
       // before (featuredHtml is '', so there's nothing to float).
-      var featuredHtml = sccFgRenderFeatured(b.featured);
+      var beside = sccFgFeaturedBeside(b.featured, sccFgLinkify(b.html || ''));
+      var featuredHtml = beside.top;
       // Round: standardize "Mark Completed" position across every category.
       // Was wrapped (with catBadge and the label) in .scc-fg-box-header-right,
       // a flex-column container that stacked all three onto separate rows
@@ -23072,7 +23231,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
           + '</div>'
           + '<div class="scc-fg-box-collapse-body">'
             + featuredHtml + sccFgBoxCompletionToggleHtml(b)
-            + sccFgLinkify(b.html || '')
+            + beside.body
             + (b.table ? sccFgRenderTableBlock(b.table) : '')
             + sccFgRenderQuickAttach(b.quick_attach)
           + '</div>'
@@ -23085,7 +23244,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       return '<div class="scc-fg-box scc-fg-box--' + colorClass + ' ' + sccFgTextClass(b.category) + completedCls + '">'
         + artHtml
         + headerHtml
-        + sccFgLinkify(b.html || '')
+        + beside.body
         + (b.table ? sccFgRenderTableBlock(b.table) : '')
         + sccFgRenderQuickAttach(b.quick_attach)
       + '</div>' + combatCardHtml;

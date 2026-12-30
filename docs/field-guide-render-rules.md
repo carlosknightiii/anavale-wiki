@@ -183,6 +183,7 @@ Triggered by a non-empty `b.featured` array of `{type, id}` entries. Only three 
 - **Layout is driven by the authored array length, not by how many entries actually resolved.** Three or more entries switches to a full-width row layout even if two of the three fail to resolve and only one image actually shows.
 - Faces (a `character`/`pc`, or a `creature` whose `tier` is exactly `"humanoid"`) get a zoomed circular crop; everything else (items, locations, non-humanoid creatures) renders unwrapped/uncropped. A humanoid NPC mistakenly entered as a `creature` type without `tier: "humanoid"` set will render uncropped.
 - Click-to-fullscreen only works on a real resolved image, never on the letter-avatar fallback.
+- **Placement with 2 or more entries (`sccFgFeaturedBeside`, `box`, gigglegloom and `spoken_dialogue`):** each portrait sits beside the sentence that first links (or, failing a link, names) that entity, one row per sentence that brings in someone new. Three or more in one sentence sit in a row just above it. Entries the text never mentions stay in the row at the top, and a dialogue box's speaker is not pictured again. A box with one entry, and `h2` portraits, keep the layout above.
 
 ### 3.4 Footer hoisting and the index-drift trap
 
