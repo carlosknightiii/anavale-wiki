@@ -99,10 +99,13 @@
     if (where === 'upcoming') onSession('live');
     else if (where === 'combat') {
       onSession('combat');
-      var back = document.querySelector('#scc-panel-combat .acs-head [data-act="back"]');
-      if (back) back.click();
+      // Whatever screen the Combat page was left on, the menu means the list.
+      if (window.CombatSetup) window.CombatSetup.list();
     }
     else switchTab(where);
+    // A tab opened from a link (Start Combat) keeps that link in its address;
+    // drop it so a reload stays on the page picked here.
+    if (location.search) history.replaceState(history.state, '', location.pathname);
     window.scrollTo(0, 0);
     update();
   }

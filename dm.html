@@ -17,6 +17,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[n
 <link rel="stylesheet" href="css/calendar.css?v=20261231k">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261231a">
 <link rel="stylesheet" href="css/fg-interrogation.css?v=20261230c">
+<link rel="stylesheet" href="css/fg-library.css?v=20261230a">
 <style>
 /* ══════════════════════════════════════════════
    ANAVALE DM TOOLS — dm.html
@@ -1341,6 +1342,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
             <button type="button" class="dmh-item" data-go="quests">All Quests</button>
             <button type="button" class="dmh-item" data-go="players">All Players</button>
             <button type="button" class="dmh-item" data-go="combat">All Combat Encounters</button>
+            <button type="button" class="dmh-item" onclick="SccFgLibrary.open()">Field Guide Components</button>
           </div>
         </div>
         <div class="dmh-group" id="dmh-sheets">
@@ -9290,8 +9292,27 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 /* ── Spoken Dialogue — distinct callout, not a plain box. Speaker portrait +
    name + pronouns from world_characters, plus an optional tone_note. */
 .scc-fg-spoken { padding: 0.85rem 1rem; }
+/* One portrait size in every box, in a plain row under the title. Heading
+   banners keep their larger ones. */
+.scc-fg-box .scc-fg-featured-row, .scc-fg-gg .scc-fg-featured-row { float: none; padding-left: 0; gap: 0.5rem; margin: 0 0 0.6rem; }
+.scc-fg-box .scc-fg-featured-row > .scc-fg-featured-item, .scc-fg-gg .scc-fg-featured-row > .scc-fg-featured-item { margin-left: 0; width: 4.5rem; gap: 0.2rem; }
+.scc-fg-box .scc-fg-featured-row .scc-fg-featured-img, .scc-fg-box .scc-fg-featured-row .scc-fg-featured-fallback, .scc-fg-box .scc-fg-featured-row .scc-fg-featured-img-wrap,
+.scc-fg-gg .scc-fg-featured-row .scc-fg-featured-img, .scc-fg-gg .scc-fg-featured-row .scc-fg-featured-fallback, .scc-fg-gg .scc-fg-featured-row .scc-fg-featured-img-wrap { width: 4rem; height: 4rem; }
+.scc-fg-box .scc-fg-featured-img-wrap .scc-fg-featured-img, .scc-fg-box .scc-fg-featured-img-wrap .scc-fg-featured-fallback,
+.scc-fg-gg .scc-fg-featured-img-wrap .scc-fg-featured-img, .scc-fg-gg .scc-fg-featured-img-wrap .scc-fg-featured-fallback { width: 100%; height: 100%; }
+.scc-fg-box .scc-fg-featured-row .scc-fg-featured-name, .scc-fg-gg .scc-fg-featured-row .scc-fg-featured-name { max-width: none; font-size: 0.72rem; }
+@media (max-width: 600px) {
+  .scc-fg-box .scc-fg-featured-row > .scc-fg-featured-item, .scc-fg-gg .scc-fg-featured-row > .scc-fg-featured-item { width: 3.25rem; }
+  .scc-fg-box .scc-fg-featured-row .scc-fg-featured-img, .scc-fg-box .scc-fg-featured-row .scc-fg-featured-fallback, .scc-fg-box .scc-fg-featured-row .scc-fg-featured-img-wrap,
+  .scc-fg-gg .scc-fg-featured-row .scc-fg-featured-img, .scc-fg-gg .scc-fg-featured-row .scc-fg-featured-fallback, .scc-fg-gg .scc-fg-featured-row .scc-fg-featured-img-wrap { width: 3rem; height: 3rem; }
+  .scc-fg-box .scc-fg-featured-img-wrap .scc-fg-featured-img, .scc-fg-box .scc-fg-featured-img-wrap .scc-fg-featured-fallback,
+  .scc-fg-gg .scc-fg-featured-img-wrap .scc-fg-featured-img, .scc-fg-gg .scc-fg-featured-img-wrap .scc-fg-featured-fallback { width: 100%; height: 100%; }
+}
 .scc-fg-spoken-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; cursor: pointer; }
-.scc-fg-spoken-thumb, .scc-fg-spoken-thumb-fallback { width: 38px; height: 38px; border-radius: 9999px; object-fit: cover; flex-shrink: 0; }
+.scc-fg-spoken-face { width: 4rem; height: 4rem; flex: none; border-radius: 9999px; overflow: hidden; border: 2px solid var(--dm-gold); }
+.scc-fg-spoken-thumb, .scc-fg-spoken-thumb-fallback { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.scc-fg-spoken-face--zoom .scc-fg-spoken-thumb { transform: scale(1.5); transform-origin: 50% 20%; }
+@media (max-width: 600px) { .scc-fg-spoken-face { width: 3rem; height: 3rem; } }
 .scc-fg-spoken-thumb-fallback {
   background: var(--dm-surface-high); border: 1px solid var(--dm-border-mid);
   display: flex; align-items: center; justify-content: center;
@@ -20699,20 +20720,18 @@ function sccFgRenderFeatured(featured) {
   return '<div class="' + cls + '">' + items.join('') + '</div>';
 }
 
-// Boxes with 2+ featured entries put each portrait beside the sentence that
-// first mentions it (DM 2026-12-29: a stack of portraits doesn't say who is
-// who). Entries the text never mentions stay in the row at the top. A box
-// with one portrait keeps the floated row, which already sits by its text.
-// skipId: the speaker of a dialogue box, already pictured in its header.
+// One rule for every box (DM 2026-12-30): badge and title first, then each
+// portrait beside the sentence that first mentions it, all one size with the
+// name underneath. Entries the text never mentions sit in a row under the
+// title. skipId: the speaker of a dialogue box, already pictured in its header.
 function sccFgFeaturedBeside(featured, bodyHtml, skipId) {
   var list = [];
   (Array.isArray(featured) ? featured : []).forEach(function(f) {
     var r = sccFgResolveFeaturedEntity(f);
-    if (r) list.push({ f: f, name: r.name });
+    if (r && !(skipId && f.id === skipId)) list.push({ f: f, name: r.name });
   });
-  var unchanged = { top: sccFgRenderFeatured(featured), body: bodyHtml };
-  if (list.length < 2) return unchanged;
-  if (skipId) list = list.filter(function(x) { return x.f.id !== skipId; });
+  var unchanged = { top: sccFgRenderFeatured(list.map(function(x) { return x.f; })), body: bodyHtml };
+  if (!list.length) return unchanged;
 
   var t = document.createElement('template');
   t.innerHTML = bodyHtml;
@@ -21233,10 +21252,12 @@ function sccFgRenderSpokenDialogue(b) {
   }
   if (entity) {
     var initial = sccEsc((speakerDisplayName || '?').charAt(0));
+    var face = sccFgResolveFeaturedEntity({ type: speakerType, id: speaker.id });
     var thumbHtml = entity.image
       ? '<img loading="lazy" decoding="async" class="scc-fg-spoken-thumb" src="' + sccEsc(anvThumb(entity.image)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
         + '<div class="scc-fg-spoken-thumb-fallback" style="display:none">' + initial + '</div>'
       : '<div class="scc-fg-spoken-thumb-fallback">' + initial + '</div>';
+    thumbHtml = '<div class="scc-fg-spoken-face' + (face && face.isFace ? ' scc-fg-spoken-face--zoom' : '') + '">' + thumbHtml + '</div>';
     speakerHeaderHtml = '<div class="scc-fg-spoken-header" onclick="sccOpenLookup(\'' + speakerType.replace(/'/g, "\\'") + '\',\'' + String(speaker.id).replace(/'/g, "\\'") + '\')" title="Open full entry">'
       + thumbHtml
       + '<div class="scc-fg-spoken-meta">'
@@ -21250,10 +21271,10 @@ function sccFgRenderSpokenDialogue(b) {
     + spokenArtHtml
     + spokenBadgeHtml
     + spokenCompleteToggleHtml
-    + featuredHtml
     + labelHeaderHtml
     + speakerHeaderHtml
     + toneHtml
+    + featuredHtml
     + beside.body
   + '</div>';
 }
@@ -22712,7 +22733,6 @@ function sccFgRenderGigglegloomBlock(b) {
   return '<div class="scc-fg-box scc-fg-gg scc-fg-gg--' + t + sccFgBoxStatusCls(b) + '">'
     + '<video class="scc-fg-gg-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-gg-src="assets/videos/anim-' + t + '.mp4"></video>'
     + '<div class="scc-fg-gg-inner">'
-      + beside.top
       + '<div class="scc-fg-gg-head">'
         + '<span class="scc-fg-gg-icon" style="--gg-icon:url(assets/icons/icon-' + t + '.svg)" aria-hidden="true"></span>'
         + '<span class="scc-fg-gg-chip">Gigglegloom &middot; ' + tName + '</span>'
@@ -22720,6 +22740,7 @@ function sccFgRenderGigglegloomBlock(b) {
       + '</div>'
       + (b.label ? '<div class="scc-fg-gg-label">' + sccEsc(b.label) + '</div>' : '')
       + effectHtml
+      + beside.top
       + '<div class="scc-fg-gg-body">' + beside.body + '</div>'
       + sccFgGgApplyRowHtml(b.condition)
     + '</div>'
@@ -23501,7 +23522,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       // .scc-fg-box-cat-badge both already carry their own margin-bottom,
       // same as they do for spoken_dialogue today.
       var labelHeaderHtml = b.label ? '<div class="scc-fg-box-label">' + boxLabelPrefix + sccEsc(b.label) + '</div>' : '';
-      var headerHtml = featuredHtml + catBadge + sccFgBoxCompletionToggleHtml(b) + labelHeaderHtml;
+      var headerHtml = catBadge + sccFgBoxCompletionToggleHtml(b) + labelHeaderHtml + featuredHtml;
       var artHtml = sccFgBoxArtHtml(b.category);
       var completedCls = sccFgBoxStatusCls(b);
       // S3 audit note collapsed:true -- a header-only row (badge, label,
@@ -23518,7 +23539,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
             + '<span class="scc-fg-box-collapse-hint">' + (colOpen ? 'tap to close' : 'tap to open') + '</span>'
           + '</div>'
           + '<div class="scc-fg-box-collapse-body">'
-            + featuredHtml + sccFgBoxCompletionToggleHtml(b)
+            + sccFgBoxCompletionToggleHtml(b) + featuredHtml
             + beside.body
             + (b.table ? sccFgRenderTableBlock(b.table) : '')
             + sccFgRenderQuickAttach(b.quick_attach)
@@ -33746,7 +33767,8 @@ function sccHandleUrlRouting() {
 }
 
 </script>
-<script src="js/combat-setup/setup.js?v=20261230r"></script>
+<script src="js/fg-library.js?v=20261230a"></script>
+<script src="js/combat-setup/setup.js?v=20261230s"></script>
 <!-- After the page script: it wraps functions defined there. -->
 <script src="js/dm-motion.js?v=20261231e"></script>
 <script src="js/motion.js?v=20261230n"></script>

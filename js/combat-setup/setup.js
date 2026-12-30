@@ -1061,6 +1061,6 @@
   var after = window.sccAfterCombat;
   window.sccAfterCombat = function (encId, staged) { S.view = 'list'; S.fight = null; render(); return after(encId, staged); };
 
-  window.CombatSetup = { state: S, render: render, score: score, payloadRows: payloadRows, fromRow: fromRow, cleanEvents: cleanEvents, open: openReady, markDone: markDone };
+  window.CombatSetup = { state: S, render: render, list: goList, score: score, payloadRows: payloadRows, fromRow: fromRow, cleanEvents: cleanEvents, open: openReady, markDone: markDone };
   if (document.getElementById('scc-panel-combat')) render();
 })();
