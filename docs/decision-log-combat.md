@@ -6,6 +6,11 @@
 
 ---
 
+**2026-12-29 - Saved Encounters: sorting, sharper place art - `js/combat-setup/setup.js`, `dm.html`.**
+The DM asked for sort options and said the pictures were blurry. A Sort row (Last changed, Name, Difficulty, XP, Location, Session; tap again to reverse) is remembered in the browser. The wide place art on each row was the 400px list copy stretched to about 2.5 times, so rows now use the 1200px picture. Creature portraits are small enough to keep the list copy.
+
+---
+
 **2026-12-29 (request `16dca076`) - New combat setup screens: Saved Encounters, ready screen, Create Fight - `js/combat-setup/`, `css/combat-setup.css`, `dm.html`.**
 The DM approved all mockups (73 comments) and said "merge". The old Saved Encounters column and Build Encounter panel are gone. Kept at the DM's word: edit, delete, creature stats. Removed from this screen: Battle map and Quest links (their data is still saved). One Loot box per fight, no loot per enemy. "What might happen" rules are stored in `combat_encounters.events` and act during the fight (join, flee, remind), each once, with Undo. Old Field Guide events are kept. Also fixed: a double tap on Start opened two combat screens, a new quick fight reopened the last one, Start over opened an empty fight, and Share Equally was cut off on narrow phones.
 Tested with browser automation on a copy of the data, with the loot SQL run on a local Postgres. Not tested: real phones or iPads, real pictures. The old staging functions in `dm.html` are now unused and can be removed.

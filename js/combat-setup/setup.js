@@ -40,7 +40,7 @@
     view: 'list', ready: false, loading: false, saving: false,
     q: '', region: '', diff: '', menu: null,
     fight: null, fromFg: false,
-    tab: 'creatures', search: '', filters: {}, open: null, sort: 'name', dir: 1,
+    lsort: 'recent', ldir: -1, tab: 'creatures', search: '', filters: {}, open: null, sort: 'name', dir: 1,
     itemQ: '', lootOpen: false, locOpen: false, locQ: '', locF: { continent: '', region: '', nation: '', type: '' }, locMore: false,
     adder: null, adderQ: '', who: null, editPlans: false
   };
@@ -450,6 +450,50 @@
     var m = t.match(/^[^.!?]+[.!?]/);
     return m ? m[0] : '';
   }
+  /* Sort choices: label, and the direction a first tap gives (1 = low to high, -1 = high to low). */
+  var SORTS = { recent: ['Last changed', -1], name: ['Name', 1], diff: ['Difficulty', 1], xp: ['XP', 1], place: ['Location', 1], session: ['Session', -1] };
+  var SORT_KEY = 'anv-combat-sort';
+  (function () {
+    try { var v = JSON.parse(localStorage.getItem(SORT_KEY)); if (v && SORTS[v.by]) { S.lsort = v.by; S.ldir = v.dir === -1 ? -1 : 1; } } catch (e) {}
+  })();
+  function setSort(by) {
+    if (!SORTS[by]) return;
+    S.ldir = S.lsort === by ? -S.ldir : SORTS[by][1]; S.lsort = by;
+    try { localStorage.setItem(SORT_KEY, JSON.stringify({ by: by, dir: S.ldir })); } catch (e) {}
+  }
+  function sortValue(enc) {
+    if (S.lsort === 'name') return String(enc.name || '').toLowerCase();
+    if (S.lsort === 'xp') return score(enc.combatants || []).xp;
+    if (S.lsort === 'diff') {
+      var sc = score(enc.combatants || []), at = LEVELS.map(function (l) { return l[0]; }).indexOf(sc.diff);
+      return at < 0 ? null : at * 1e7 + sc.xp;
+    }
+    if (S.lsort === 'place') {
+      if (!enc.location) return null;
+      var hit = placeOf(enc.location);
+      return (hit ? regionName(hit.p.region) + ' ' + hit.p.name : String(enc.location)).toLowerCase();
+    }
+    if (S.lsort === 'session') return enc.session_number == null ? null : enc.session_number;
+    return Date.parse(enc.updated_at) || 0;
+  }
+  /* Fights with nothing to sort on stay at the bottom either way; ties go by name. */
+  function sorted(rows) {
+    return rows.map(function (enc) { return { enc: enc, v: sortValue(enc) }; }).sort(function (a, b) {
+      if (a.v !== b.v) {
+        if (a.v === null) return 1;
+        if (b.v === null) return -1;
+        return (typeof a.v === 'string' ? a.v.localeCompare(b.v) : a.v - b.v) * S.ldir;
+      }
+      return String(a.enc.name || '').localeCompare(String(b.enc.name || ''));
+    }).map(function (x) { return x.enc; });
+  }
+  function sortBar() {
+    return '<div class="acs-filters acs-sortbar"><b>Sort</b><span class="acs-sep"></span>' + Object.keys(SORTS).map(function (k) {
+      var on = S.lsort === k;
+      return '<button type="button" class="acs-chip' + (on ? ' on' : '') + '" data-act="sort" data-v="' + k + '" aria-pressed="' + on + '">' + SORTS[k][0]
+        + (on ? ' <span aria-label="' + (S.ldir === 1 ? 'low to high' : 'high to low') + '">' + (S.ldir === 1 ? '\u2191' : '\u2193') + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
   function listRows() {
     var t = S.q.toLowerCase();
     var rows = SCC_SAVED_ENCOUNTERS.filter(function (enc) {
@@ -460,9 +504,10 @@
       return true;
     });
     if (!rows.length) return '<p class="acs-empty">' + (SCC_SAVED_ENCOUNTERS.length ? 'No saved fight matches.' : 'No saved fights yet. Press + Create Fight.') + '</p>';
-    return rows.map(function (enc) {
+    return sorted(rows).map(function (enc) {
       var sc = score(enc.combatants || []), hit = placeOf(enc.location), id = esc(enc.id);
-      var art = hit && hit.p.image ? ' style="background-image:url(&quot;' + esc(thumb(hit.p.image)) + '&quot;)"' : '';
+      /* The full picture: the art is wide, and the 400px list copy looked blurry stretched across it. */
+      var art = hit && hit.p.image ? ' style="background-image:url(&quot;' + esc(hit.p.image) + '&quot;)"' : '';
       var menu = S.menu === enc.id ? '<div class="acs-menu" role="menu">'
         + '<button type="button" role="menuitem" data-act="edit" data-id="' + id + '">Edit</button>'
         + '<button type="button" role="menuitem" class="acs-danger" data-act="delete" data-id="' + id + '">Delete</button></div>' : '';
@@ -489,6 +534,7 @@
       + regions.map(function (r) { return chip(regionName(r), S.region === r, 'region', r); }).join('')
       + '<span class="acs-sep"></span><i>Difficulty</i>' + chip('All', !S.diff, 'diff', '')
       + LEVELS.map(function (l) { return chip(l[0], S.diff === l[0], 'diff', l[0], l[1], 'acs-d-' + l[0].toLowerCase()); }).join('') + '</div>'
+      + sortBar()
       + '<div class="acs-list" id="acs-list">' + listRows() + '</div>';
   }
 
@@ -814,6 +860,7 @@
     else if (act === 'ready') { openReady(id, false); return; }
     else if (act === 'region') S.region = v;
     else if (act === 'diff') S.diff = v;
+    else if (act === 'sort') setSort(v);
     else if (act === 'back') { goList(); return; }
     else if (act === 'guide') { var enc = f.id; S.view = 'list'; S.fight = null; render(); sccBackToFightCard(enc); return; }
     else if (act === 'start') { start(f); return; }
