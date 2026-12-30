@@ -6,6 +6,8 @@
 
 ---
 
+**2026-12-29 (night) - "What might happen" grouped by trigger.** DM: "these should be organized by their triggers". One heading per trigger (rounds in order, Entire fight, conditions, If a player tries it). The yard fight's opening card no longer repeats the Nobody flees and Snoopy cards.
+
 **2026-12-29 (late, 2) - Read written loot in the Loot box.** DM: "I need to be able to read docs". Items with `document_text` get a Read button that opens the exact words. No words are ever made up for items without them.
 
 **2026-12-29 (late) - "Fight notes" text block removed from the ready screen.** DM: "what is this text dump?" The approved mockups have no such block. `combat_encounters.notes` stays stored (not shown). Facts shown nowhere else became short "What might happen" cards. Backup: project file combat-setup/fights-backup-2026-12-29-before-notes.json.

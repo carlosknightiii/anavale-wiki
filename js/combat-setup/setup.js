@@ -358,19 +358,35 @@
     });
     return ids;
   }
+  /* When a card happens: its heading, and where that heading sits in the list. */
+  function trigger(e) {
+    var dc = /\bDC\s*\d/.test((e.blocks || []).map(function (b) { return b.html || ''; }).join(' '));
+    var round = e.action ? (e.trigger === 'round' ? e.round || 1 : 0) : e.round;
+    if (round) return { label: 'Starts round ' + round, at: round };
+    if (e.trigger === 'entire') return { label: 'Entire fight', at: 1000 };
+    if (e.action) return { label: 'If: ' + ((CONDS_.filter(function (c) { return c[0] === e.cond; })[0] || ['', 'it happens'])[1]), at: 1001 };
+    return dc ? { label: 'If a player tries it', at: 1002 } : { label: 'If it comes up', at: 1003 };
+  }
+  function cardGroups(cards) {
+    cards.sort(function (a, b) { return a.at - b.at || a.label.localeCompare(b.label); });
+    var out = '', last = null;
+    cards.forEach(function (c) {
+      if (c.label !== last) out += (last === null ? '' : '</div></div>') + '<div class="acs-group"><h4>' + esc(c.label) + '</h4><div class="acs-moments">';
+      out += c.html; last = c.label;
+    });
+    return out ? out + '</div></div>' : '';
+  }
   function eventCard(e, del) {
-    var when = e.action ? (e.trigger === 'round' ? 'Starts round ' + (e.round || 1) : e.trigger === 'entire' ? 'Entire fight' : 'If: ' + ((CONDS_.filter(function (c) { return c[0] === e.cond; })[0] || ['', 'it happens'])[1]))
-      : (e.round ? 'Starts round ' + e.round : e.trigger === 'entire' ? 'Entire fight' : /\bDC\s*\d/.test((e.blocks || []).map(function (b) { return b.html || ''; }).join(' ')) ? 'If a player tries it' : 'If it comes up');
     var raw = (e.blocks || []).map(function (b) { return plainText(String(b.html || '').split('</p>').filter(function (x) { return !/<strong>[^<]*DC/.test(x); })[0]); }).filter(Boolean)[0] || e.note || '';
     var dc = ((e.blocks || []).map(function (b) { return b.html || ''; }).join(' ').match(/\bDC\s*(\d+)/) || [])[1];
     var line = raw.replace(/^\ud83c\udfb2\s*/, '').replace(/\[for:[^\]]*\]/g, '');
     if (line.length > 90) line = line.slice(0, 88).replace(/\s+\S*$/, '') + '\u2026';
     var art = eventArt(e);
-    return '<div class="acs-moment"><div class="acs-moment-when">' + esc(when)
-      + (del == null ? '' : '<button type="button" class="acs-x" data-act="rule-del" data-i="' + del + '" aria-label="Remove ' + esc(e.title || '') + '">\u00d7</button>') + '</div><div class="acs-moment-body">'
+    return '<div class="acs-moment"><div class="acs-moment-body">'
       + '<span class="acs-moment-art">' + (art[0] ? pic(art[0], 'acs-moment-img') : '<span class="acs-moment-img acs-noimg">' + ic('eye', 26) + '</span>') + (art[1] ? pic(art[1], 'acs-moment-mini') : '') + '</span>'
       + '<span class="acs-moment-text"><b>' + esc(e.title || ruleTitle(e)) + '</b><span>' + esc(line) + '</span></span>'
-      + (dc ? '<span class="acs-dc"><small>DC</small>' + dc + '</span>' : '') + '</div></div>';
+      + (dc ? '<span class="acs-dc"><small>DC</small>' + dc + '</span>' : '')
+      + (del == null ? '' : '<button type="button" class="acs-x" data-act="rule-del" data-i="' + del + '" aria-label="Remove ' + esc(e.title || '') + '">\u00d7</button>') + '</div></div>';
   }
   function opt(v, label, sel) { return '<option value="' + esc(v) + '"' + (String(v) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + esc(label) + '</option>'; }
   function ruleSelect(kind, icon, select) { return '<span class="acs-sel acs-sel-' + kind + '">' + ic(icon, 16) + select + '</span>'; }
@@ -405,14 +421,15 @@
         + '<button type="button" class="acs-gold" data-act="rule-add" data-k="flee">' + ic('feet', 16) + ' + Someone flees</button>'
         + '<button type="button" class="acs-gold" data-act="rule-add" data-k="remind">' + ic('bell', 16) + ' + Reminder</button>' : '')
       + (n ? '<button type="button" class="acs-link" data-act="plans-edit">' + (edit ? 'Done' : 'Edit') + '</button>' : '') + '</div></div>';
-    var cards = '', rows = '';
+    var cards = [], rows = '';
+    function card(e, del) { var t = trigger(e); cards.push({ label: t.label, at: t.at, html: eventCard(e, del) }); }
     f.events.forEach(function (e, i) {
       if (e.kind === 'summary') return;
-      if (!edit) cards += eventCard(e);
+      if (!edit) card(e);
       else if (e.action) rows += ruleRow(e, i);
-      else cards += eventCard(e, i);
+      else card(e, i);
     });
-    var body = (cards ? '<div class="acs-moments">' + cards + '</div>' : '')
+    var body = cardGroups(cards)
       + (rows ? '<div class="acs-rules">' + RULE_HEAD + rows + '</div>' : '')
       + (!n ? '<p class="acs-muted">Nothing planned yet.</p>' : '');
     return '<section class="acs-dm">' + head + body + '</section>';
