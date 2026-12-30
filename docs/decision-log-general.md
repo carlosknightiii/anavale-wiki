@@ -6,6 +6,11 @@
 
 ---
 
+**2026-12-30 (project thread "Redesign the DM Tools header") - Compact one-bar DM Tools header, DM approved.**
+- Picked from three mockups (option C), then refined on a clickable prototype: logo plus "DM Manager", centered Sessions / Manage / View Character Sheets menus and Wiki link, search on the right. Below 1040px the menus fold into a hamburger. Breadcrumbs and one shared page title style on every page. Code: `css/dm-header.css`, `js/dm-header.js`.
+- Removed on request: Setup / Flow Chart / Live / Combat / Notes sub-tabs, the NPCs / Locations / Quests / Field Guide buttons, the colour key, the quick note button, the search filter button. The hidden panels are still in `dm.html`, unlinked. Session setup is handled by Claude in threads; notes go straight to Claude.
+- Tools and Scenes use custom line icons (toolbox, clapperboard) on the phone bar and the desktop edge tabs.
+
 **2026-12-30 (project thread "Design the time advance control", PRs 185, 228, 229) - One day ribbon control for all time advancing, DM approved.**
 - Picked from four mockups (night sky, day ribbon, clock dial, hour candles): now, how long, after, over a 24 hour strip centered on the passing stretch, so any start time and length reads the same.
 - Used by scenario card time costs, the time bar's + Time, and the card's Add time pill (Days, Hours, Minutes fields). The pill was missed at first: check every entry point when a control is replaced. Dragging the time bar marker still sets the time directly.

@@ -1,4 +1,4 @@
-// Field Guide component library. Opened from the Field Guide header or
+// Field Guide component library. Opened from Manage > Field Guide Components or
 // dm.html?components. Previews are drawn by the guide's own renderer
 // (sccFgRenderBlock) from real blocks in field_guide_sessions, so they cannot
 // drift from what the guide shows. Review status and notes live in the
@@ -164,6 +164,7 @@
     }
     el.hidden = false;
     document.body.classList.add('fgl-open');
+    Array.prototype.forEach.call(document.querySelectorAll('.dmh-group.open, .dmh-nav.open'), function (m) { m.classList.remove('open'); });
     el.innerHTML = '<div class="fgl-loading">Loading the component library&#8230;</div>';
     load().then(render).catch(function (err) {
       console.error(err);
