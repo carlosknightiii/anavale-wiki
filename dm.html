@@ -9623,6 +9623,11 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   margin: 0; border: none; border-radius: 0 0 8px 0; background: transparent;
   padding: 0.9rem 1.1rem 1rem; border-top: 1px solid var(--scc-border-mid); min-width: 0;
 }
+/* A container inside one of the same name never repeats it (DM 2026-12-30). */
+html .scc-fg-scenario-cards-header.scc-fg-head--dup, html .scc-fg-dup-title,
+html .scc-fg-scenario-cards-header.scc-fg-head--dup ~ .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-menu-head { display: none; }
+/* Nor does a side menu repeat the pinned title sitting right above it. */
+html .scc-fg-sc-pin.is-on:not([hidden]) ~ .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-menu-head { visibility: hidden; }
 .scc-fg-sc-page-head { margin-bottom: 0.8rem; }
 .scc-fg-sc-page-head .scc-fg-sc-status { margin-top: 0.45rem; font-size: var(--fg-type-tag); padding: 0.3rem 0.7rem; }
 .scc-fg-sc-crumb { font: 400 var(--fg-type-label) var(--font-sans); color: var(--dm-text-muted); margin-bottom: 0.15rem; }
@@ -13166,7 +13171,6 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-header { background: transparent; border: 0; padding: 8px 2px 2px; }
   html .scc-fg-doc .scc-fg-scenario-cards-header-icon, html .scc-fg-doc .scc-fg-scenario-cards-header-kind { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-header .scc-fg-scenario-cards-header-name { font: 700 var(--fg-type-text)/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); }
-  html .scc-fg-doc .scc-fg-scenario-cards-header.scc-fg-head--dup { display: none; }
   /* Sections board: one scene or sub scene per row, groups well apart */
   html .scc-fg-board-group { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 32px; }
   html .scc-fg-board-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -21953,10 +21957,9 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   // setting it. See js/dm-calendar.js; nothing moves the clock unprompted.
   var timeHtml = typeof sccCalCardTimeHtml === 'function' ? sccCalCardTimeHtml(card, domId, cardIdx) : '';
   var timeEditHtml = typeof sccCalCardEditHtml === 'function' ? sccCalCardEditHtml(card, domId, cardIdx) : '';
-  // Item 12: the page names the card it belongs to (breadcrumb + title in
-  // large type), so it is never ambiguous which choice is open.
+  // Item 12: the page names the card it belongs to, so it is never ambiguous
+  // which choice is open. One title only (DM 2026-12-30): no breadcrumb.
   var pageHead = '<div class="scc-fg-sc-page-head">'
-      + '<div class="scc-fg-sc-crumb">' + sccEsc(b.label || 'Scenario Cards') + ' &#8250; ' + sccEsc(card.title || '') + '</div>'
       + '<div class="scc-fg-sc-page-title">' + sccEsc(card.title || '') + '</div>'
       // DM 2026-12-30: status lives here, not inside the tabs. Decision cards
       // have none, logging the decision is what marks them done.
@@ -24491,8 +24494,8 @@ function sccFgStackStrips() {
     var top = s.sum + 'px', z = String(Math.max(1, 6 - s.depth));
     if (row.style.getPropertyValue('--scc-fg-sc-stack') !== top) row.style.setProperty('--scc-fg-sc-stack', top);
     if (row.style.zIndex !== z) row.style.zIndex = z;
-    // A nested set named the same as the choice that holds it needs no label
-    // of its own on phones (CSS only hides it there).
+    // A nested set named the same as the choice that holds it shows no
+    // heading of its own, and neither does a box named like its open card.
     var head = card.querySelector(':scope > .scc-fg-scenario-cards-header');
     var parentTab = above && above.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row .scc-fg-sc-tile--active .scc-fg-sc-tile-title');
     var name = head && head.querySelector('.scc-fg-scenario-cards-header-name');
@@ -24500,6 +24503,11 @@ function sccFgStackStrips() {
     var parentRow = parentTab && parentTab.closest('.scc-fg-scenario-cards-row');
     var pinDup = dup && getComputedStyle(parentRow).flexDirection === 'row';
     if (name) head.classList.toggle('scc-fg-head--dup', dup);
+    var ownTab = row.querySelector('.scc-fg-sc-tile--active .scc-fg-sc-tile-title');
+    var own = ownTab ? ownTab.textContent.trim().toLowerCase() : '';
+    Array.prototype.forEach.call(card.querySelectorAll('.scc-fg-box-label, .scc-fg-check-title'), function(l) {
+      if (l.closest('.scc-fg-scenario-cards') === card) l.classList.toggle('scc-fg-dup-title', l.textContent.trim().toLowerCase() === own);
+    });
     // Its pinned title would repeat the pinned tab above it.
     var pin = card.querySelector(':scope > .scc-fg-sc-pin');
     if (pin) {
@@ -24547,8 +24555,10 @@ function sccFgPinTitles() {
   document.querySelectorAll('#scc-fg-doc .scc-fg-sc-pin').forEach(function(pin) {
     var head = pin.parentElement.querySelector(':scope > .scc-fg-scenario-cards-header');
     if (!head) return;
-    var r = head.getBoundingClientRect();
-    var gone = (r.height ? r.bottom : r.top) <= pin.getBoundingClientRect().top + 1;
+    // A heading hidden as a repeat has no box, so go by the card itself.
+    var r = head.getBoundingClientRect(), hidden = head.classList.contains('scc-fg-head--dup');
+    if (hidden) r = pin.parentElement.getBoundingClientRect();
+    var gone = (hidden || !r.height ? r.top : r.bottom) <= pin.getBoundingClientRect().top + 1;
     pin.classList.toggle('is-on', gone);
   });
 }
