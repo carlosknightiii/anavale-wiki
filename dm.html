@@ -9663,15 +9663,16 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
    never moves the document. */
 .scc-fg-now {
   position: absolute; top: 100%; left: 0; right: 0; height: 44px; box-sizing: border-box;
-  display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding: 0 12px; cursor: pointer;
-  color: var(--dm-gold-text-on); background: var(--dm-gold);
-  border: 0; border-radius: 0 0 14px 14px; box-shadow: var(--cal-shadow-pop);
+  display: flex; align-items: center; gap: 0.7rem; padding: 0 7px 0 16px;
+  color: var(--dm-text); background: var(--violet);
+  border-radius: 0 0 14px 14px; box-shadow: var(--cal-shadow-pop);
 }
 .scc-fg-now[hidden] { display: none; }
-.scc-fg-now:focus-visible { outline: 2px solid var(--dm-text); outline-offset: -4px; }
-.scc-fg-now-act { flex: none; font: 700 0.66rem var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.2rem 0.55rem; border-radius: 999px; color: var(--dm-gold); background: var(--dm-gold-text-on); }
-.scc-fg-now-name { min-width: 0; font: 700 1.1rem var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 640px) { .scc-fg-now-name { font-size: 0.9rem; } }
+.scc-fg-now-name { flex: 1; min-width: 0; font: 700 1.1rem var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scc-fg-now-open { flex: none; height: 30px; padding: 0 14px; cursor: pointer; font: 700 0.82rem var(--font-sans); color: var(--dm-gold-text-on); background: var(--dm-gold); border: none; border-radius: var(--radius-sm); }
+.scc-fg-now-open:hover { background: var(--cal-gold-hover); }
+.scc-fg-now-open:focus-visible { outline: 2px solid var(--dm-text); outline-offset: 2px; }
+@media (max-width: 640px) { .scc-fg-now { padding-left: 10px; gap: 0.5rem; } .scc-fg-now-name { font-size: 0.85rem; } }
 /* S3 audit note 9: tiny edge buttons on the Field Guide. */
 .scc-fg-edge-btn {
   position: fixed; top: 68%; z-index: 455; width: 26px; height: 44px; padding: 0;
@@ -23325,19 +23326,17 @@ function sccFgNowUpdate(rebuilt) {
   document.documentElement.style.setProperty('--scc-fg-now-h', (n < 0 ? 0 : SCC_FG_NOW_H) + 'px');
   if (n < 0) { if (strip) strip.hidden = true; return; }
   if (!strip) {
-    strip = document.createElement('button');
-    strip.type = 'button';
+    strip = document.createElement('div');
     strip.className = 'scc-fg-now';
-    strip.onclick = sccFgOpenBoard;
+    strip.innerHTML = '<span class="scc-fg-now-name"></span>'
+      + '<button type="button" class="scc-fg-now-open" onclick="sccFgOpenBoard()">Open Scenes</button>';
     bar.appendChild(strip);
     rebuilt = true;
   }
   strip.hidden = false;
   if (rebuilt !== true && strip.dataset.scene === String(n)) return;
   strip.dataset.scene = String(n);
-  var act = sccFgBoardMeta(n, 'act');
-  strip.innerHTML = (act ? '<span class="scc-fg-now-act">' + sccEsc(act) + '</span>' : '')
-    + '<span class="scc-fg-now-name">' + sccFgBoardIcon(n) + ' ' + sccEsc(sccFgBoardName(SCC_FG_BOARD.scenes[n].idx)) + '</span>';
+  strip.firstChild.textContent = sccFgBoardIcon(n) + ' ' + sccFgBoardName(SCC_FG_BOARD.scenes[n].idx);
 }
 // A short delay, so it reads the time bar after it has pinned or unpinned.
 function sccFgNowQueue() {
