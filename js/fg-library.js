@@ -39,7 +39,7 @@
 
     // ── Boxes ──
     { key: 'read_aloud', name: 'Read Aloud', group: 'Boxes', kind: 'box', match: box('read_aloud'), use: 'Narration you read to the players word for word.', terms: /read[_ ]aloud/i },
-    { key: 'spoken_dialogue', name: 'Spoken Dialogue', group: 'Boxes', kind: 'box', match: box('spoken_dialogue'), use: 'An NPC speaking, with their portrait and name.', terms: /spoken[_ ]dialogue/i },
+    { key: 'spoken_dialogue', name: 'Spoken Dialogue', group: 'Boxes', kind: 'box', match: box('spoken_dialogue'), use: 'An NPC speaking, with their portrait, name and pronouns. The speaker is pictured once.', terms: /spoken[_ ]dialogue/i },
     { key: 'dm_only', name: 'DM Only', group: 'Boxes', kind: 'box', match: box('dm_only'), use: 'Rulings and actions only you see.', terms: /dm[_ -]only/i },
     { key: 'background', name: 'Background', group: 'Boxes', kind: 'box', match: box('background'), use: 'DM-only history behind a scene.' },
     { key: 'why_this_works', name: 'Why This Works', group: 'Boxes', kind: 'box', match: box('why_this_works'), use: 'DM-only explanation of why a scene is built this way.' },
@@ -53,8 +53,8 @@
     { key: 'guide_meta', name: 'How to use (hidden)', group: 'Boxes', kind: 'box', match: box('guide_meta'), use: 'Kept in the data, never shown.', hidden: true },
 
     // ── Interactive modules ──
-    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs or cards for each path the players can take, each with its own content and decision.', terms: /scenario_cards/i },
-    { key: 'question_panel', name: 'Common Questions', group: 'Interactive', kind: 'box', match: box('question_panel'), use: 'A panel of "If asked" questions grouped by who to ask.', terms: /question_panel|question panel|common questions/i },
+    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs or cards for each path the players can take, each with its own content and decision. The status sits on the open card, and its pinned title takes you back to the top.', terms: /scenario_cards/i },
+    { key: 'question_panel', name: 'Common Questions', group: 'Interactive', kind: 'box', match: box('question_panel'), use: 'A panel of "If asked" questions in underlined topic tabs, titled by who to ask.', terms: /question_panel|question panel|common questions/i },
     { key: 'question_ref', name: 'Question reference', group: 'Interactive', kind: 'box', match: box('question_ref'), use: 'Shows chosen questions from a Common Questions panel where their clue is found.' },
     { key: 'quest_beats', name: 'Quest tracker', group: 'Interactive', kind: 'box', match: box('quest_beats'), use: 'Live quest beat status you can tick off.', terms: /quest_beats/i },
     { key: 'combat_outcomes', name: 'Combat outcomes', group: 'Interactive', kind: 'box', match: box('combat_outcomes'), use: 'How a fight ended. Clicking a row logs it.', terms: /combat_outcomes/i },
@@ -66,7 +66,7 @@
 
     // ── Add-ons on any block ──
     { key: 'skill_check', name: 'Skill check', group: 'Add-ons', kind: 'addon', match: htmlHas(/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i), use: 'A die line with the check and DC, then Pass and Fail.', terms: /DC check/i },
-    { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && b.category !== 'spoken_dialogue' && (b.featured || []).length > 0; }, use: 'Pictures of the people, places and items a box is about.', terms: /featured array/i },
+    { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && (b.featured || []).length > 0; }, use: 'A picture of each person, place or item, beside the sentence that mentions it, with the name underneath. All one size.', terms: /featured array/i },
     { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line: trait chips and three voice sliders.', terms: /tone_glance|\[Voice/i },
     { key: 'collapsed', name: 'Collapsed box', group: 'Add-ons', kind: 'addon', match: has('collapsed'), use: 'A header row that opens on tap, for rarely used content.' },
     { key: 'gate', name: 'Only-if lock', group: 'Add-ons', kind: 'addon', match: has('gate'), use: 'Content locked until you answer a question about what happened.', terms: /only-if|gate/i },
@@ -148,6 +148,11 @@
 
   function esc(s) { return sccEsc(s == null ? '' : String(s)); }
   function statusOf(key) { return (state.reviews[key] && state.reviews[key].status) || 'unreviewed'; }
+  // The drawing code changed after the DM approved it (see scripts/fg-component-check.mjs).
+  function changedSince(key) {
+    var r = state.reviews[key], s = state.stamp[key];
+    return !!(r && s && r.status === 'approved' && new Date(s.changed) > new Date(r.updated_at));
+  }
   function statusName(s) { return (STATUSES.filter(function (x) { return x[0] === s; })[0] || STATUSES[0])[1]; }
 
   function open() {
@@ -200,12 +205,13 @@
       sccFetch('field_guide_sessions', '&order=session_number.asc').then(rows),
       sccFetch('field_guide_content_rules', '&status=eq.active&order=category.asc').then(rows),
       sccFetch('fg_component_reviews').then(rows),
-      worldReady()
+      worldReady(),
+      fetch('js/fg-component-stamp.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return {}; })
     ]).then(function (res) {
       var reviews = {};
       res[2].forEach(function (r) { reviews[r.component_key] = r; });
       var selected = state ? state.selected : null;
-      state = { docs: res[0], rules: res[1], reviews: reviews, result: audit(res[0]), selected: selected, at: 0, query: '' };
+      state = { docs: res[0], rules: res[1], reviews: reviews, result: audit(res[0]), stamp: res[4] || {}, selected: selected, at: 0, query: '' };
     });
   }
 
@@ -234,7 +240,7 @@
       var s = statusOf(c.key);
       html += '<button type="button" class="fgl-item' + (state.selected === c.key ? ' fgl-item--on' : '') + '" data-act="select" data-key="' + c.key + '">'
         + '<span class="fgl-dot fgl-dot--' + s + '" title="' + statusName(s) + '"></span>'
-        + '<span class="fgl-item-name">' + esc(c.name) + '</span>'
+        + '<span class="fgl-item-name">' + esc(c.name) + (changedSince(c.key) ? ' <span class="fgl-muted">(changed)</span>' : '') + '</span>'
         + '<span class="fgl-count">' + (n === null ? '' : n) + '</span></button>';
     });
     document.getElementById('fgl-list').innerHTML = html;
@@ -258,6 +264,7 @@
       + (r.unlisted.length ? '<ul>' + r.unlisted.map(function (u) {
           return '<li><strong>' + esc(u.label) + '</strong>, ' + u.count + ' time(s): ' + esc(Object.keys(u.where).slice(0, 5).join('; ')) + '</li>';
         }).join('') + '</ul>' : '<p class="fgl-muted">Nothing. Every block, box and text style in the guides is listed.</p>')
+      + '<h3 class="fgl-h3">Changed since you approved it</h3>' + chips(COMPONENTS.filter(function (c) { return changedSince(c.key); }), 'Nothing.')
       + '<h3 class="fgl-h3">Needs work</h3>' + chips(withStatus('needs_work'), 'Nothing marked.')
       + '<h3 class="fgl-h3">Marked to retire</h3>' + chips(withStatus('retire'), 'Nothing marked.')
       + '<h3 class="fgl-h3">Not used in any guide</h3>' + chips(unused, 'Everything listed is in use.');
@@ -288,6 +295,7 @@
 
     main.innerHTML = '<h2 class="fgl-h2">' + esc(c.name) + '</h2>'
       + '<p>' + esc(c.use) + '</p>'
+      + (changedSince(c.key) ? '<p><strong>Changed since you approved it.</strong> Press Approved again if it still looks right.</p>' : '')
       + (c.match ? '<p class="fgl-muted">' + (list.length ? list.length + ' in the guides: ' + Object.keys(per).map(function (s) { return 'Session ' + s + ' (' + per[s] + ')'; }).join(', ') : 'Not used.') + '</p>' : '')
       + preview
       + '<section class="fgl-review"><h3 class="fgl-h3">Your review</h3><div class="fgl-chips">'
@@ -328,7 +336,9 @@
 
   function save(changes, message) {
     var key = state.selected;
-    var row = Object.assign({ component_key: key, status: statusOf(key), notes: (state.reviews[key] || {}).notes || '' }, changes, { updated_at: new Date().toISOString() });
+    var row = Object.assign({ component_key: key, status: statusOf(key), notes: (state.reviews[key] || {}).notes || '' }, changes);
+    // The date is when the verdict was given; saving a note keeps it.
+    row.updated_at = changes.status || !state.reviews[key] ? new Date().toISOString() : state.reviews[key].updated_at;
     sccPost('fg_component_reviews', row).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       state.reviews[key] = row;

@@ -228,6 +228,8 @@ Real `priority` values: `blocking` / `important` / `polish`.
 
 ## 9. Code Authoring Rules
 
+**Field Guide component library (standing rule, DM, 2026-12-30):** "if either you or a thread make changes to existing components in the library or create new one, the Library must always be updated to reflect it." The library is `dm.html?components` (`js/fg-library.js`) and is the source of truth for guide components. Any change to how a Field Guide component looks or behaves, and any new block type, box category, add-on field or inline class, updates the library **in the same change**: its entry in `COMPONENTS` (name, description, match), a new component's row in `scripts/fg-component-sources.mjs`, then `node scripts/fg-component-check.mjs --stamp`, committing `js/fg-component-stamp.json`. Run `node scripts/fg-component-check.mjs` before every push that touches `dm.html`, `js/` or `css/`; GitHub also runs it on every push. The stamp marks an approved component "changed since you approved" for the DM. Never stamp without reading the description of each component it names.
+
 **Claude Code prompts containing code blocks:**
 Always use a bash heredoc when writing file contents that include backtick code blocks. Never wrap such a prompt in a fenced code block — inner backticks will break the outer fence and content will be silently dropped.
 
