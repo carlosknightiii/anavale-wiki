@@ -9795,16 +9795,16 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 /* Current section strip under the pinned time bar. Absolute, so showing it
    never moves the document. */
 .scc-fg-now {
-  position: absolute; top: 100%; left: 0; right: 0; height: 32px; box-sizing: border-box;
-  display: flex; align-items: center; gap: 0.6rem; padding: 0 12px; cursor: pointer;
-  text-align: left; color: var(--dm-text); background: var(--dm-surface-high);
-  border: 0; border-left: 6px solid var(--dm-gold); border-bottom: 1px solid var(--scc-border-mid);
-  border-radius: 0 0 8px 8px; box-shadow: var(--cal-shadow-pop);
+  position: absolute; top: 100%; left: 0; right: 0; height: 44px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding: 0 12px; cursor: pointer;
+  color: var(--dm-gold-text-on); background: var(--dm-gold);
+  border: 0; border-radius: 0 0 14px 14px; box-shadow: var(--cal-shadow-pop);
 }
 .scc-fg-now[hidden] { display: none; }
-.scc-fg-now:focus-visible { outline: 2px solid var(--dm-gold); outline-offset: -2px; }
-.scc-fg-now-act { flex: none; font: 700 0.66rem var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dm-text-muted); }
-.scc-fg-now-name { min-width: 0; font: 700 0.9rem var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scc-fg-now:focus-visible { outline: 2px solid var(--dm-text); outline-offset: -4px; }
+.scc-fg-now-act { flex: none; font: 700 0.66rem var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.2rem 0.55rem; border-radius: 999px; color: var(--dm-gold); background: var(--dm-gold-text-on); }
+.scc-fg-now-name { min-width: 0; font: 700 1.1rem var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { .scc-fg-now-name { font-size: 0.9rem; } }
 /* S3 audit note 9: tiny edge buttons on the Field Guide. */
 .scc-fg-edge-btn {
   position: fixed; top: 68%; z-index: 455; width: 26px; height: 44px; padding: 0;
@@ -23418,7 +23418,7 @@ function sccFgCollectScrollEntriesFrom(root, entries) {
 
 // ── Scene board (DM 2026-12-23: picture tiles by part of the session, plus
 // typing to jump). Entries come from sccFgCollectScrollEntries(). Optional h2
-// block fields: rail_short (tile name), rail_act (group heading), rail_icon
+// block fields: rail_short (extra search word), rail_act (group heading), rail_icon
 // (emoji), rail_image (tile picture); without them the board still works.
 var SCC_FG_BOARD = { entries: [], scenes: [], current: -1, open: -1, hit: 0, jumped: null };
 
@@ -23440,7 +23440,7 @@ function sccFgBuildScrollIndicator() {
 
 // ── Current section strip (DM 2026-12-29): hangs under the pinned time bar
 // and names the scene being read, with the same names as the scene board.
-var SCC_FG_NOW_H = 32; // keep in step with .scc-fg-now's height
+var SCC_FG_NOW_H = 44; // keep in step with .scc-fg-now's height
 var SCC_FG_NOW_TIMER = null;
 function sccFgNowUpdate(rebuilt) {
   var bar = document.getElementById('scc-time-bar');
@@ -23484,11 +23484,14 @@ function sccFgNowBind() {
   window.addEventListener('resize', sccFgNowQueue);
 }
 
+// One name everywhere (DM 2026-12-29): a scene is called what its heading on
+// the page says, on the board tiles and in the current section strip.
 function sccFgBoardName(i) {
   var e = SCC_FG_BOARD.entries[i];
-  var holder = e.el.closest('[data-fg-rail-short]');
-  if (e.tier !== 'card' && holder) return holder.dataset.fgRailShort;
-  return e.tier === 'card' ? e.full : sccFgStripAskedPrefix(e.full).replace(/\s*\([^)]*\)\s*$/, '');
+  if (e.tier === 'card') return e.full;
+  if (e.tier === 'h1') return e.full;
+  if (e.el.classList.contains('scc-fg-doc-h2')) return e.el.textContent.trim();
+  return sccFgStripAskedPrefix(e.full).replace(/\s*\([^)]*\)\s*$/, '');
 }
 
 // Rendered nodes belonging to a scene: its heading up to the next scene's.
@@ -23585,7 +23588,8 @@ function sccFgBoardSearch(query) {
   var b = SCC_FG_BOARD, q = query.toLowerCase(), named = [], mentioned = [];
   function add(i, n, text, image) {
     var hit = { i: i, scene: sccFgBoardName(b.scenes[n].idx), name: sccFgBoardName(i), image: image };
-    var headline = (hit.name + ' ' + b.entries[i].el.textContent.slice(0, i === b.scenes[n].idx ? 80 : 0)).toLowerCase();
+    var holder = i === b.scenes[n].idx && b.entries[i].el.closest('[data-fg-rail-short]');
+    var headline = (hit.name + ' ' + (holder ? holder.dataset.fgRailShort + ' ' : '') + b.entries[i].el.textContent.slice(0, i === b.scenes[n].idx ? 80 : 0)).toLowerCase();
     if (headline.indexOf(q) > -1) named.push(hit);
     else if (q.length > 2 && text.toLowerCase().indexOf(q) > -1) mentioned.push(hit);
   }

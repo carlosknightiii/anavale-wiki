@@ -160,7 +160,7 @@ There is no dropdown table-of-contents anymore (it was removed). The only naviga
 
 **Quirk (ANV-24):** `sccFgStripAskedPrefix` strips a leading "If Asked," from rail labels, so a `question_panel` label must not equal an h1/h2 label once that prefix is removed, or the rail shows two identical entries.
 
-**Author-facing takeaway:** if you want something to show up in the jump rail, make it a real `h1` or `h2` — that's now sufficient on its own, you don't need to nest it under a quest beat the way you used to. The scene board (2026-12-23, replaces the side menu) opens from the edge button or "/". Each heading is a picture tile; scenario cards and question panels are listed inside their scene and are searchable. Optional `h2` fields: `rail_short` (tile name), `rail_act` (group heading), `rail_icon` (emoji), `rail_image` (tile picture URL). Without them the tile uses the rail label, a guessed icon, the first non-player picture in the scene, and no groups.
+**Author-facing takeaway:** if you want something to show up in the jump rail, make it a real `h1` or `h2` — that's now sufficient on its own, you don't need to nest it under a quest beat the way you used to. The scene board (2026-12-23, replaces the side menu) opens from the edge button or "/". Each heading is a picture tile; scenario cards and question panels are listed inside their scene and are searchable. The tile and the current section strip use the heading's own text as the name. Optional `h2` fields: `rail_short` (extra search word), `rail_act` (group heading), `rail_icon` (emoji), `rail_image` (tile picture URL). Without them the tile uses a guessed icon, the first non-player picture in the scene, and no groups.
 
 ### 3.2 Quest-section gold banding
 
