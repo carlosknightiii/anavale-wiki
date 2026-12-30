@@ -4152,7 +4152,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="js/anavale-calendar.js"></script>
 <script src="js/nation-extra.js"></script>
 <script src="js/npc-icons.js?v=3"></script>
-<script src="js/dm-calendar.js?v=20261231e"></script>
+<script src="js/dm-calendar.js?v=20261231f"></script>
 <script src="js/dm-party-location.js?v=20261227a"></script>
 <script src="js/dm-xp.js?v=20261229a"></script>
 <script src="sheet/next/v2/dc.js?v=20261229"></script>
@@ -23362,8 +23362,8 @@ function sccFgLootAssign(idx, ctxKey, itemIdx, originNote) {
   }
   grant.then(function(r) {
     if (!r.ok) { showDMToast('Failed to ' + (item.currency ? 'add gold' : (item.companion ? 'add the companion' : 'add to inventory')), 'error'); return null; }
-    item.quantity = item.quantity - qty;
-    return sccPatch('field_guide_sessions', '?session_number=eq.' + encodeURIComponent(num), { blocks: row.blocks });
+    var left = item.quantity - qty;
+    return sccFgSaveChange(num, item, function(it) { it.quantity = left; });
   }).then(function(r2) {
     if (!r2) return;
     if (!r2.ok) { showDMToast((item.currency ? 'Gold granted' : 'Item granted') + ', but could not save the updated remaining count', 'error'); return; }
@@ -23610,6 +23610,42 @@ SCC_FG_LOG_RERENDER.ticks = function(group) {
     if (el.getAttribute('data-tick-group') === group) el.outerHTML = sccFgTicksHtml(JSON.parse(decodeURIComponent(el.getAttribute('data-tick-block'))));
   });
 };
+
+// Saves ONE change to the guide on top of what is stored now. A page opened
+// before someone else's edit must never write its old copy of the whole
+// document back (DM 2026-12-30: a card rename and tick lists were undone).
+// node: the block, card or loot line being changed, inside the loaded guide.
+function sccFgSaveChange(num, node, change) {
+  var row = SCC_FG_DOC_CACHE && SCC_FG_DOC_CACHE[num];
+  if (!row) return Promise.resolve({ ok: false });
+  var before = JSON.stringify(node), path = null;
+  (function walk(o, p) {
+    if (path || !o || typeof o !== 'object') return;
+    if (o === node) { path = p; return; }
+    Object.keys(o).forEach(function(k) { walk(o[k], p.concat(k)); });
+  })(row.blocks, []);
+  change(node);
+  return sccFetch('field_guide_sessions', '&session_number=eq.' + encodeURIComponent(num)).then(function(rows) {
+    var fresh = Array.isArray(rows) && rows[0] && rows[0].blocks;
+    if (!fresh) return { ok: false };
+    var at = (path || []).reduce(function(o, k) { return o && o[k]; }, fresh);
+    var target = at && JSON.stringify(at) === before ? at : null;
+    var sameId = [];
+    (function find(o) {
+      if (target || !o || typeof o !== 'object') return;
+      if (JSON.stringify(o) === before) { target = o; return; }
+      if (node.id && o.id === node.id) sameId.push(o);
+      Object.keys(o).forEach(function(k) { find(o[k]); });
+    })(fresh);
+    if (!target && sameId.length === 1) target = sameId[0];
+    if (!target) { showDMToast('The guide changed elsewhere. Reload and try again.', 'error'); return { ok: false }; }
+    change(target);
+    return sccPatch('field_guide_sessions', '?session_number=eq.' + encodeURIComponent(num), { blocks: fresh }).then(function(r) {
+      if (r.ok) row.blocks = fresh;
+      return r;
+    });
+  });
+}
 
 var SCC_FG_BOX_OPEN = {}; // collapse key -> open (per view, not persisted)
 function sccFgToggleBoxCollapse(head) {

@@ -527,18 +527,17 @@
     var card = found && found.block.cards && found.block.cards[idx];
     if (!card) return;
     var t = String(raw || '').trim();
-    if (t) card.duration_label = t; else delete card.duration_label;
-    saveBlocks(domId, idx, 'Saved');
+    saveCard(domId, idx, card, function(c) { if (t) c.duration_label = t; else delete c.duration_label; }, 'Saved');
   };
-  function saveBlocks(domId, idx, okMsg) {
+  // One change to a card, saved on top of the stored guide, never the whole copy
+  // this page loaded earlier. See sccFgSaveChange in dm.html.
+  function saveCard(domId, idx, card, change, okMsg, failMsg) {
     var num = root.sccFgActiveSessionNum();
-    var row = root.SCC_FG_DOC_CACHE && root.SCC_FG_DOC_CACHE[num];
-    if (!row) return;
-    root.sccPatch('field_guide_sessions', '?session_number=eq.' + encodeURIComponent(num), { blocks: row.blocks }).then(function(r) {
-      if (!r.ok) toast('Could not save');
+    root.sccFgSaveChange(num, card, change).then(function(r) {
+      if (!r.ok) toast(failMsg || 'Could not save');
       else toast(okMsg, 'success');
       root.sccFgRedrawScenarioCardsBlock(domId, idx);
-    }).catch(function() { toast('Could not save'); });
+    }).catch(function() { toast(failMsg || 'Could not save'); });
   }
   // Persists duration_minutes onto the card inside field_guide_sessions.blocks
   // (same whole-column PATCH the loot widget already uses). Empty or 0
@@ -549,16 +548,8 @@
     var card = found && found.block.cards && found.block.cards[idx];
     if (!card) return;
     var n = parseInt(raw, 10);
-    if (n > 0) card.duration_minutes = n; else delete card.duration_minutes;
-    var num = root.sccFgActiveSessionNum();
-    var row = root.SCC_FG_DOC_CACHE && root.SCC_FG_DOC_CACHE[num];
-    if (!row) return;
     delete CARD[ckey(domId, idx)];
-    root.sccPatch('field_guide_sessions', '?session_number=eq.' + encodeURIComponent(num), { blocks: row.blocks }).then(function(r) {
-      if (!r.ok) toast('Could not save the time cost');
-      else toast('Time cost saved', 'success');
-      root.sccFgRedrawScenarioCardsBlock(domId, idx);
-    }).catch(function() { toast('Could not save the time cost'); });
+    saveCard(domId, idx, card, function(c) { if (n > 0) c.duration_minutes = n; else delete c.duration_minutes; }, 'Time cost saved', 'Could not save the time cost');
   };
 
   // ═══ 3. Calendar panel (quick-actions drawer popup pane) ═══════════
