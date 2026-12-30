@@ -28,6 +28,10 @@
     userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
     feet: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/>',
     bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
     dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'
   };
   var CATS = [['hostile', 'Hostile', 'frown'], ['the-dimmed', 'Dimmed', 'drop'], ['the-merry', 'Merry', 'smile'], ['domestic', 'Domestic', 'house'],
@@ -306,7 +310,7 @@
     var enc = id && SCC_SAVED_ENCOUNTERS.filter(function (e) { return e.id === id; })[0];
     var f = enc ? fromRow(enc) : newFight();
     if (!enc) addParty(f);
-    S.fight = f; S.stats = null; S.view = 'create'; S.menu = null; S.search = ''; S.filters = {}; S.open = null; S.itemQ = ''; S.lootOpen = false; S.locOpen = false; S.who = null;
+    S.fight = f; S.stats = null; S.allCreatures = false; S.editPlans = false; S.view = 'create'; S.menu = null; S.search = ''; S.filters = {}; S.open = null; S.itemQ = ''; S.lootOpen = false; S.locOpen = false; S.who = null;
     render();
   }
   function goList() {
@@ -354,7 +358,7 @@
     });
     return ids;
   }
-  function eventCard(e) {
+  function eventCard(e, del) {
     var when = e.action ? (e.trigger === 'round' ? 'Starts round ' + (e.round || 1) : e.trigger === 'entire' ? 'Entire fight' : 'If: ' + ((CONDS_.filter(function (c) { return c[0] === e.cond; })[0] || ['', 'it happens'])[1]))
       : (e.round ? 'Starts round ' + e.round : /\bDC\s*\d/.test((e.blocks || []).map(function (b) { return b.html || ''; }).join(' ')) ? 'If a player tries it' : 'If it comes up');
     var raw = (e.blocks || []).map(function (b) { return plainText(String(b.html || '').split('</p>').filter(function (x) { return !/<strong>[^<]*DC/.test(x); })[0]); }).filter(Boolean)[0] || e.note || '';
@@ -362,21 +366,20 @@
     var line = raw.replace(/^\ud83c\udfb2\s*/, '').replace(/\[for:[^\]]*\]/g, '');
     if (line.length > 90) line = line.slice(0, 88).replace(/\s+\S*$/, '') + '\u2026';
     var art = eventArt(e);
-    return '<div class="acs-moment"><div class="acs-moment-when">' + esc(when) + '</div><div class="acs-moment-body">'
+    return '<div class="acs-moment"><div class="acs-moment-when">' + esc(when)
+      + (del == null ? '' : '<button type="button" class="acs-x" data-act="rule-del" data-i="' + del + '" aria-label="Remove ' + esc(e.title || '') + '">\u00d7</button>') + '</div><div class="acs-moment-body">'
       + '<span class="acs-moment-art">' + (art[0] ? pic(art[0], 'acs-moment-img') : '<span class="acs-moment-img acs-noimg">' + ic('eye', 26) + '</span>') + (art[1] ? pic(art[1], 'acs-moment-mini') : '') + '</span>'
       + '<span class="acs-moment-text"><b>' + esc(e.title || ruleTitle(e)) + '</b><span>' + esc(line) + '</span></span>'
       + (dc ? '<span class="acs-dc"><small>DC</small>' + dc + '</span>' : '') + '</div></div>';
   }
   function opt(v, label, sel) { return '<option value="' + esc(v) + '"' + (String(v) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+  function ruleSelect(kind, icon, select) { return '<span class="acs-sel acs-sel-' + kind + '">' + ic(icon, 16) + select + '</span>'; }
+  var RULE_HEAD = '<div class="acs-rule acs-rule-head" aria-hidden="true"><span>Trigger</span><span>When</span><span>What it does</span><span>Who</span><span>Note</span><span></span></div>';
   function ruleRow(e, i) {
-    if (!e.action) {
-      return '<div class="acs-rule acs-rule-old"><span class="acs-rule-written">' + esc((e.round ? 'Round ' + e.round : 'Any time') + ' \u00b7 ' + (e.title || '')) + '</span><span class="acs-muted">Written for the Field Guide</span>'
-        + '<button type="button" class="acs-x" data-act="rule-del" data-i="' + i + '" aria-label="Remove">\u00d7</button></div>';
-    }
     var a = ACTIONS[e.action];
     var when = e.trigger === 'round'
       ? '<span class="acs-rule-round">Round <button type="button" data-act="rule-round" data-i="' + i + '" data-n="-1">\u2212</button><input type="number" min="1" value="' + (e.round || 1) + '" data-in="rule-round" data-i="' + i + '" aria-label="Round"><button type="button" data-act="rule-round" data-i="' + i + '" data-n="1">+</button></span>'
-      : e.trigger === 'if' ? '<select data-ch="rule-cond" data-i="' + i + '" aria-label="Condition">' + CONDS_.map(function (c) { return opt(c[0], c[1], e.cond); }).join('') + '</select>'
+      : e.trigger === 'if' ? ruleSelect('cond', e.cond === 'half' ? 'heart' : 'zap', '<select data-ch="rule-cond" data-i="' + i + '" aria-label="Condition">' + CONDS_.map(function (c) { return opt(c[0], c[1], e.cond); }).join('') + '</select>')
         : '<span class="acs-rule-every">Every turn</span>';
     var who = (e.who || []).map(function (w, j) {
       var c = creature(w.id);
@@ -385,25 +388,34 @@
         + '<button type="button" data-act="who-del" data-i="' + i + '" data-j="' + j + '" aria-label="Remove">\u00d7</button></span>';
     }).join('');
     return '<div class="acs-rule">'
-      + '<select data-ch="rule-trigger" data-i="' + i + '" aria-label="Trigger">' + opt('round', 'At a round', e.trigger) + opt('if', 'If', e.trigger) + opt('entire', 'Entire fight', e.trigger) + '</select>'
+      + ruleSelect('trigger', e.trigger === 'round' ? 'clock' : e.trigger === 'if' ? 'zap' : 'repeat', '<select data-ch="rule-trigger" data-i="' + i + '" aria-label="Trigger">' + opt('round', 'At a round', e.trigger) + opt('if', 'If', e.trigger) + opt('entire', 'Entire fight', e.trigger) + '</select>')
       + when
-      + '<select class="acs-rule-do acs-do-' + a[2] + '" data-ch="rule-action" data-i="' + i + '" aria-label="What it does">' + Object.keys(ACTIONS).map(function (k) { return opt(k, ACTIONS[k][0], e.action); }).join('') + '</select>'
+      + ruleSelect('do acs-do-' + a[2], a[1], '<select data-ch="rule-action" data-i="' + i + '" aria-label="What it does">' + Object.keys(ACTIONS).map(function (k) { return opt(k, ACTIONS[k][0], e.action); }).join('') + '</select>')
       + '<span class="acs-rule-who">' + who + '<button type="button" class="acs-gold acs-plus" data-act="who-open" data-i="' + i + '" aria-label="Pick who">+</button></span>'
       + '<input class="acs-input" type="text" value="' + esc(e.note) + '" placeholder="Note" data-in="rule-note" data-i="' + i + '" aria-label="Note">'
       + '<button type="button" class="acs-x" data-act="rule-del" data-i="' + i + '" aria-label="Remove">\u00d7</button></div>';
   }
   function planCount(f) { return f.events.filter(function (e) { return e.kind !== 'summary'; }).length; }
   function plans(f, editing) {
+    var n = planCount(f);
+    /* With nothing planned yet the add buttons show straight away. */
+    var edit = editing || !n;
     var head = '<div class="acs-dm-head"><div><span class="acs-dm-badge">DM ONLY</span><h3>What might happen</h3></div><div class="acs-dm-actions">'
-      + (editing ? '<button type="button" class="acs-gold" data-act="rule-add" data-k="join">' + ic('userplus', 16) + ' + Someone joins</button>'
+      + (edit ? '<button type="button" class="acs-gold" data-act="rule-add" data-k="join">' + ic('userplus', 16) + ' + Someone joins</button>'
         + '<button type="button" class="acs-gold" data-act="rule-add" data-k="flee">' + ic('feet', 16) + ' + Someone flees</button>'
         + '<button type="button" class="acs-gold" data-act="rule-add" data-k="remind">' + ic('bell', 16) + ' + Reminder</button>' : '')
-      + '<button type="button" class="acs-link" data-act="plans-edit">' + (editing ? 'Done' : 'Edit') + '</button></div></div>';
-    var n = planCount(f);
-    var body = editing
-      ? (n ? '<div class="acs-rules">' + f.events.map(function (e, i) { return e.kind === 'summary' ? '' : ruleRow(e, i); }).join('') + '</div>' : '<p class="acs-muted">Nothing planned yet.</p>')
-      : (n ? '<div class="acs-moments">' + f.events.filter(function (e) { return e.kind !== 'summary'; }).map(eventCard).join('') + '</div>' : '<p class="acs-muted">Nothing planned yet. Press Edit to add someone joining, fleeing or a reminder.</p>');
-    var notes = f.notes && !editing ? '<details class="acs-notes"><summary>Fight notes</summary><p>' + esc(f.notes) + '</p></details>' : '';
+      + (n ? '<button type="button" class="acs-link" data-act="plans-edit">' + (edit ? 'Done' : 'Edit') + '</button>' : '') + '</div></div>';
+    var cards = '', rows = '';
+    f.events.forEach(function (e, i) {
+      if (e.kind === 'summary') return;
+      if (!edit) cards += eventCard(e);
+      else if (e.action) rows += ruleRow(e, i);
+      else cards += eventCard(e, i);
+    });
+    var body = (cards ? '<div class="acs-moments">' + cards + '</div>' : '')
+      + (rows ? '<div class="acs-rules">' + RULE_HEAD + rows + '</div>' : '')
+      + (!n ? '<p class="acs-muted">Nothing planned yet.</p>' : '');
+    var notes = f.notes && !edit ? '<details class="acs-notes"><summary>Fight notes</summary><p>' + esc(f.notes) + '</p></details>' : '';
     return '<section class="acs-dm">' + head + body + notes + '</section>';
   }
 
@@ -413,9 +425,13 @@
       + '<input class="acs-input" id="acs-pop-q" type="text" placeholder="Search by name" value="' + esc(q) + '" data-in="pop-q" autocomplete="off">'
       + '<div class="acs-pop-list">' + list + '</div></div>';
   }
+  /* The picker offers creatures that fight: hostile, Dimmed or Vareth-corrupted, with combat stats. The rest are behind "Show all". */
+  var FIGHTERS = ['hostile', 'the-dimmed', 'vareth-corrupted'];
+  function canFight(c) { return c.hp_max != null && FIGHTERS.indexOf(c.category) >= 0; }
+  function creaturePool() { return S.allCreatures ? arr('CREATURES') : arr('CREATURES').filter(canFight); }
   function pickRows(q, count) {
     var t = q.toLowerCase();
-    var rows = arr('CREATURES').filter(function (c) { return !t || c.name.toLowerCase().indexOf(t) >= 0; })
+    var rows = creaturePool().filter(function (c) { return !t || c.name.toLowerCase().indexOf(t) >= 0; })
       .sort(function (a, b) { return (a.challenge_rating == null) - (b.challenge_rating == null) || a.name.localeCompare(b.name); }).slice(0, 8);
     if (!rows.length) return '<p class="acs-muted">No match.</p>';
     return rows.map(function (c) {
@@ -636,7 +652,7 @@
   }
   function tableData() {
     var isP = S.tab === 'people', t = S.search.toLowerCase();
-    return (isP ? people() : arr('CREATURES')).filter(function (c) {
+    return (isP ? people() : creaturePool()).filter(function (c) {
       if (t && c.name.toLowerCase().indexOf(t) < 0) return false;
       return Object.keys(S.filters).every(function (k) {
         var want = S.filters[k];
@@ -656,9 +672,19 @@
     return at < 0 ? esc(name) : esc(name.slice(0, at)) + '<mark>' + esc(name.slice(at, at + S.search.length)) + '</mark>' + esc(name.slice(at + S.search.length));
   }
   function stat(cls, v, sub) { return v == null ? '<span class="acs-muted">\u2014</span>' : '<span class="' + cls + '">' + v + (sub ? '<small>' + sub + '</small>' : '') + '</span>'; }
+  function hiddenLine() {
+    var button = function (text) { return '<button type="button" class="acs-link" data-act="all-creatures">' + text + '</button>'; };
+    if (S.allCreatures) return '<div class="acs-showall">' + button('Show only creatures that fight') + '</div>';
+    var t = S.search.trim().toLowerCase();
+    var hidden = t ? arr('CREATURES').filter(function (c) { return !canFight(c) && c.name.toLowerCase().indexOf(t) >= 0; }).map(function (c) { return c.name; }).sort() : [];
+    if (!hidden.length) return '<div class="acs-showall">' + button('Show all creatures, harmless ones too') + '</div>';
+    var names = hidden.slice(0, 3).join(', ') + (hidden.length > 3 ? ' and ' + (hidden.length - 3) + ' more' : '');
+    return '<div class="acs-showall"><span class="acs-muted">' + hidden.length + ' more match "' + esc(S.search.trim()) + '" but are harmless or have no stats yet: ' + esc(names) + '.</span> ' + button('Show them') + '</div>';
+  }
   function tableBody() {
     var f = S.fight, isP = S.tab === 'people', rows = tableData();
-    if (!rows.length) return '<p class="acs-empty">Nothing matches.</p>';
+    var more = isP ? '' : hiddenLine();
+    if (!rows.length) return '<p class="acs-empty">Nothing matches.</p>' + more;
     return rows.map(function (c) {
       var cat = isP ? null : catOf(c.category);
       var row = isP ? f.rows.filter(function (r) { return r.as === c.id; })[0] : findRow(f, c.id, false);
@@ -671,10 +697,10 @@
         + '<div class="acs-td acs-cr">' + (isP || c.challenge_rating == null ? '<span class="acs-muted">\u2014</span>' : crText(c.challenge_rating)) + '</div>'
         + '<div class="acs-td">' + stat('acs-gem', isP || xpOf(c.id) == null ? null : xpOf(c.id).toLocaleString('en-US'), 'XP') + '</div>'
         + '<div class="acs-td acs-td-add">' + (row ? stepper(row.qty, isP ? 'person' : 'row', c.id) : '<button type="button" class="acs-gold" data-act="' + (isP ? 'person-add' : 'row-add') + '" data-id="' + esc(c.id) + '">Add</button>') + '</div></div>';
-    }).join('');
+    }).join('') + more;
   }
   function filterBar() {
-    var isP = S.tab === 'people', pool = isP ? people() : arr('CREATURES');
+    var isP = S.tab === 'people', pool = isP ? people() : creaturePool();
     var out = '<div class="acs-filters"><b>Filter</b><span class="acs-sep"></span>';
     FILTERS.forEach(function (fl, i) {
       var key = fl[0], on = (S.filters[key] || []).length;
@@ -699,7 +725,7 @@
     if (active.length) out += '<div class="acs-active">' + active.join('') + '<button type="button" class="acs-link" data-act="filter-clear">Clear</button></div>';
     return out;
   }
-  function th(key, text) { return '<button type="button" class="acs-th' + (S.sort === key ? ' on' : '') + '" data-act="sort" data-v="' + key + '">' + text + ' ' + (S.sort === key ? (S.dir > 0 ? '\u25b2' : '\u25bc') : '\u21c5') + '</button>'; }
+  function th(key, text) { return '<button type="button" class="acs-th' + (S.sort === key ? ' on' : '') + '" data-act="sort" data-v="' + key + '">' + text + ' ' + (S.sort === key ? (S.dir > 0 ? '<i>\u25b2</i>' : '<i>\u25bc</i>') : '\u21c5') + '</button>'; }
 
   function locationResults() {
     var t = S.locQ.toLowerCase(), F = S.locF;
@@ -802,12 +828,12 @@
       + filterBar()
       + '<div class="acs-table"><div class="acs-tr acs-thead">' + th('name', 'Name') + th('type', 'Type') + th('hp', 'HP') + th('ac', 'AC') + th('cr', 'CR') + th('xp', 'XP') + '<span></span></div>'
       + '<div class="acs-tbody" id="acs-tbody">' + tableBody() + '</div></div>'
-      + '<details class="acs-create-plans"' + (planCount(f) || S.plansOpen ? ' open' : '') + '><summary>What might happen (' + planCount(f) + ')</summary>' + plans(f, true) + '</details></div>'
+      + (planCount(f) ? '<div class="acs-create-plans">' + plans(f, S.editPlans) + '</div>' : '') + '</div>'
       + '<aside class="acs-create-right"><section class="acs-infight"><h3>In this fight</h3>'
       + '<label class="acs-label" for="acs-name">Fight name</label><input class="acs-input" id="acs-name" type="text" maxlength="120" placeholder="Name this fight" value="' + esc(f.name) + '" data-in="name">'
       + '<label class="acs-label" for="acs-desc">One-sentence description</label><textarea class="acs-input acs-desc" id="acs-desc" rows="3" maxlength="' + DESC_MAX + '" placeholder="What this fight is about" data-in="desc">' + esc(ownSummary(f.events)) + '</textarea>'
       + '<span class="acs-count" id="acs-desc-count">' + ownSummary(f.events).length + ' of ' + DESC_MAX + '</span>'
-      + '<label class="acs-label" for="acs-loc">Location</label><div class="acs-locwrap"><input class="acs-input" id="acs-loc" type="text" maxlength="120" placeholder="' + (S.locOpen ? 'Search a city or place' : 'Add a location') + '" value="' + esc(f.location) + '" data-in="loc" autocomplete="off">' + locationPop() + '</div>'
+      + '<label class="acs-label" for="acs-loc">Location</label><div class="acs-locwrap">' + ic('pin', 16) + '<span class="acs-loc-arrow" aria-hidden="true">\u25be</span><input class="acs-input" id="acs-loc" type="text" maxlength="120" placeholder="' + (S.locOpen ? 'Search a city or place' : 'Add a location') + '" value="' + esc(f.location) + '" data-in="loc" autocomplete="off">' + locationPop() + '</div>'
       + '<div id="acs-summary">' + summaryPanel(f) + '</div><div class="acs-pickedlist">' + picked(f) + '</div></section>'
       + lootBox(f)
       + '<div class="acs-create-actions"><button type="button" class="acs-gold acs-big" data-act="save"' + (S.saving ? ' disabled' : '') + '>' + ic('save', 20) + ' ' + (S.saving ? 'Saving\u2026' : 'Save') + '</button>'
@@ -870,6 +896,7 @@
     else if (act === 'ready') { openReady(id, false); return; }
     else if (act === 'region') S.region = v;
     else if (act === 'diff') S.diff = v;
+    else if (act === 'all-creatures') { S.allCreatures = !S.allCreatures; S.filters = {}; }
     else if (act === 'back') { goList(); return; }
     else if (act === 'guide') { var enc = f.id; S.view = 'list'; S.fight = null; render(); sccBackToFightCard(enc); return; }
     else if (act === 'start') { start(f); return; }

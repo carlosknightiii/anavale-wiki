@@ -6,6 +6,12 @@
 
 ---
 
+**2026-12-29 (night) - Combat setup matched to the approved mockups.** DM reported the "What might happen" box, non-hostile creatures, missing loot pictures and green.
+- Box: picture cards with Edit; the row editor has column headers, trigger and action icons; Field Guide events stay as cards with a remove button (never converted to rows). Create/Edit Fight shows the box only when something is already planned (the approved create screens have none).
+- Creature list and pickers: hostile, Dimmed or Vareth corrupted WITH combat stats. A line under the table offers the rest.
+- No green on setup (later DM comment beats the mockup loot borders); the Low difficulty green stays (approved ALL-2). Six loot items got pictures.
+- Bug fixed: the Who/+Add popup sat behind the sticky header (z-index).
+
 **2026-12-29 (later still) - Edit Fight layout - `css/combat-setup.css`, `js/combat-setup/setup.js`, `dm.html`.**
 On the DM's laptop, a long loot list squeezed the "In this fight" panel into a clipped scroll box (the description showed half a line) and Quick Note covered a loot button. Cause: the right column was held to the screen height. It now flows with the page, Save and Start stay at the bottom of the screen with room under them for Quick Note, and "What might happen" sits under the creature list. Rule: no scroll boxes inside the right column.
 
