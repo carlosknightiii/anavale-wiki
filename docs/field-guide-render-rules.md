@@ -360,3 +360,7 @@ For a future Code session verifying or updating this doc:
 - `js/fg-category-schema.json` — the category → color/badge source of truth (§2).
 
 *This document is reference material, not a decision log entry — update it in place when the renderer changes, rather than appending a dated note. If a change is large enough to need its own narrative (why something changed, what broke), that belongs in `docs/decision-log-field-guide.md`; a one-line pointer back to this doc from that entry is fine.*
+
+## Scene banners (h2 `banner`)
+
+An h2 block with `banner` (image URL, stored under `world-images/t1/banners/`) renders as a full-width picture, 400px tall (190px on phones), with the heading on it. Use it only on major scene changes. Optional `banner_focus` (0 to 100) is the horizontal crop position on phones. The banner replaces the h2's `featured` thumbnails. Art is about 21:9 (1584x672), with faces in the middle band and no lettering.
