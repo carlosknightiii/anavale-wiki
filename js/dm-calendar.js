@@ -127,29 +127,18 @@
       + '</div></div>'
       + '<div class="tb-info"><div class="tb-info-left"><span class="tb-period" id="tb-period"></span><span class="tb-clock" id="tb-clock"></span><span id="tb-date"></span><span class="tb-temp" id="tb-temp"></span><span class="tb-status" id="tb-status" role="status"></span></div>'
       + '<button type="button" class="tb-more" aria-expanded="false">+ Time</button>'
-      + '<div class="tb-add sct-box"><div class="sct-title">Time passes</div>'
-      + '<div class="tb-add-fields"><label><input type="number" class="tb-num tb-num--d" id="tb-add-d" value="0" step="1" aria-label="Days to add">Days</label>'
-      + '<label><input type="number" class="tb-num tb-num--h" id="tb-add-h" value="1" step="0.25" aria-label="Hours to add">Hours</label></div>'
-      + '<div class="sct-when-block" id="tb-add-ribbon"></div>'
+      + '<div class="tb-add sct-box" data-sct-mode="bar"><div class="sct-title">Time passes</div>'
+      + fieldsHtml(60)
+      + '<div class="sct-when-block" data-sct-minutes="60"></div>'
       + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" id="tb-add-btn"></button></div></div></div>';
     barEls = {
       host: host, bar: host.querySelector('#tb-bar'), icon: host.querySelector('#tb-icon'), inner: host.querySelector('#tb-icon-inner'),
       slider: host.querySelector('#tb-slider'), period: host.querySelector('#tb-period'), clock: host.querySelector('#tb-clock'),
       date: host.querySelector('#tb-date'), temp: host.querySelector('#tb-temp'), status: host.querySelector('#tb-status'),
-      d: host.querySelector('#tb-add-d'), h: host.querySelector('#tb-add-h'), btn: host.querySelector('#tb-add-btn'),
-      ribbon: host.querySelector('#tb-add-ribbon')
+      add: host.querySelector('.tb-add'), btn: host.querySelector('#tb-add-btn')
     };
-    var addMinutes = function() { return Math.round((Number(barEls.d.value) || 0) * 1440 + (Number(barEls.h.value) || 0) * 60); };
-    // Same day ribbon as the scenario cards, previewing what was typed.
-    var preview = function() {
-      var m = addMinutes();
-      barEls.ribbon.setAttribute('data-sct-minutes', m);
-      barEls.ribbon.innerHTML = ribbonHtml(m);
-      barEls.btn.textContent = m < 0 ? 'Go back ' + Cal.durStr(-m) : 'Advance ' + Cal.durStr(m);
-      barEls.btn.disabled = !m;
-    };
-    barEls.d.addEventListener('input', preview);
-    barEls.h.addEventListener('input', preview);
+    var preview = function() { paintControl(barEls.add); };
+    barEls.add.addEventListener('input', preview);
     // Dragging previews live; releasing writes (same day, 10-minute steps).
     barEls.slider.addEventListener('input', function() {
       var p = Cal.parts(Clock.minutes());
@@ -167,7 +156,7 @@
     });
     barEls.btn.addEventListener('click', function() {
       if (locked()) { toast('This session is locked for audit, the clock can’t change here'); return; }
-      Clock.set(Clock.minutes() + addMinutes());
+      Clock.set(Clock.minutes() + fieldsMinutes(barEls.add));
       setAdding(false);
     });
     // "+ Time" opens the time control under the bar.
@@ -408,6 +397,29 @@
       + '<span class="sct-pin" style="left:' + pct(d < 0 ? from + width : from) + '"></span><span class="sct-pin sct-pin--to" style="left:' + pct(d < 0 ? from : from + width) + '"></span></div>'
       + '<div class="sct-labels" aria-hidden="true">' + labels + '</div>';
   }
+  // Days, hours, minutes: the same fields wherever a length is typed.
+  function fieldsHtml(mins, attrs) {
+    var parts = [['d', 'Days', Math.floor(mins / 1440)], ['h', 'Hours', Math.floor(mins % 1440 / 60)], ['m', 'Minutes', mins % 60]];
+    return '<div class="sct-fields">' + parts.map(function(f) {
+      return '<label class="sct-field">' + f[1] + '<input type="number" inputmode="numeric" step="1" data-sct-part="' + f[0] + '" value="' + f[2] + '" ' + (attrs || '') + '></label>';
+    }).join('') + '</div>';
+  }
+  function fieldsMinutes(el) {
+    var v = function(k) { return Number(el.querySelector('[data-sct-part="' + k + '"]').value) || 0; };
+    return Math.round(v('d') * 1440 + v('h') * 60 + v('m'));
+  }
+  // Ribbon and button text for whatever is typed in a time control.
+  function paintControl(el) {
+    var m = fieldsMinutes(el), rib = el.querySelector('[data-sct-minutes]'), btn = el.querySelector('.sct-btn--gold');
+    if (rib) { rib.setAttribute('data-sct-minutes', m); rib.innerHTML = ribbonHtml(m); }
+    if (el.getAttribute('data-sct-mode') === 'edit') {
+      btn.textContent = m > 0 ? 'Save ' + Cal.durStr(m) : 'Remove time';
+      btn.disabled = m < 0;
+    } else {
+      btn.textContent = m < 0 ? 'Go back ' + Cal.durStr(-m) : 'Advance ' + Cal.durStr(m);
+      btn.disabled = !m || (m < 0 && el.getAttribute('data-sct-mode') === 'card');
+    }
+  }
   // Now and After follow the clock while a card is open.
   Clock.subscribe(function() {
     var els = document.querySelectorAll('[data-sct-minutes]');
@@ -444,18 +456,42 @@
     return '<div class="sct-box' + (advanced ? ' sct-box--active' : '') + '">' + inner + '</div>';
   };
 
-  // DM editor fields: minutes and what takes the time, saved to the card.
+  // The "Add time" pill under a card. With no time cost yet it is the same
+  // day ribbon control, and the gold button saves the length on the card and
+  // advances the clock. With a cost, the ribbon is already at the top of the
+  // card, so the pill only changes the length.
   root.sccCalCardEditHtml = function(card, domId, idx) {
     if (locked()) return '';
-    var v = card && Number(card.duration_minutes) > 0 ? Number(card.duration_minutes) : '';
+    var v = card && Number(card.duration_minutes) > 0 ? Number(card.duration_minutes) : 0;
     var lbl = card && card.duration_label ? String(card.duration_label) : '';
     var k = '\'' + esc(domId) + '\',' + idx;
-    // DM 2026-10-31: the always-open fields were confusing mid-session. Tucked
-    // into a closed disclosure; the summary says what it is and its value.
     // Names the choice, since nested sets each have their own.
-    var sum = (v ? esc(Cal.durStr(v)) : 'Add time') + (card && card.title ? '<small>' + esc(card.title) + '</small>' : '');
-    return '<details class="sct-edit-wrap"><summary><span aria-hidden="true">&#9201;</span><span class="sct-edit-sum">' + sum + '</span></summary><div class="sct-edit-row"><label class="sct-edit">Time cost in minutes <input type="number" min="0" step="5" value="' + v + '" placeholder="e.g. 20" aria-label="Minutes this card takes" onchange="sccCalCardSetDuration(' + k + ',this.value)"></label>'
-      + '<label class="sct-edit sct-edit--wide">What takes this long <input type="text" value="' + esc(lbl) + '" placeholder="e.g. Fetching Wrenna and coming back" aria-label="What takes this long" onchange="sccCalCardSetDurationLabel(' + k + ',this.value)"></label></div></details>';
+    var sum = (v ? 'Change ' + esc(Cal.durStr(v)) : 'Add time') + (card && card.title ? '<small>' + esc(card.title) + '</small>' : '');
+    var start = v || 60;
+    return '<details class="sct-edit-wrap"><summary><span aria-hidden="true">&#9201;</span><span class="sct-edit-sum">' + sum + '</span></summary>'
+      + '<div class="sct-box" data-sct-mode="' + (v ? 'edit' : 'card') + '">'
+      + '<label class="sct-field">What takes this long<input type="text" data-sct-label value="' + esc(lbl) + '" placeholder="Time passes"></label>'
+      + fieldsHtml(start, 'oninput="sccCalControlInput(this)"')
+      + (v ? '' : '<div class="sct-when-block" data-sct-minutes="' + start + '">' + ribbonHtml(start) + '</div>')
+      + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" onclick="sccCalCardAdd(this,' + k + ')">' + (v ? 'Save ' : 'Advance ') + esc(Cal.durStr(start)) + '</button>'
+      + (!v && card && card.decision ? '<span class="sct-note">Also logs the decision</span>' : '') + '</div></div></details>';
+  };
+  root.sccCalControlInput = function(input) { paintControl(input.closest('[data-sct-mode]')); };
+  root.sccCalCardAdd = function(btn, domId, idx) {
+    if (locked()) return;
+    var found = root.sccFgFindScenarioCardsBlockByDomId(domId);
+    var card = found && found.block.cards && found.block.cards[idx];
+    if (!card) return;
+    var el = btn.closest('[data-sct-mode]');
+    var go = el.getAttribute('data-sct-mode') === 'card';
+    var n = fieldsMinutes(el), label = el.querySelector('[data-sct-label]').value.trim();
+    if (n < 0 || (go && !n)) return;
+    btn.disabled = true;
+    delete CARD[ckey(domId, idx)];
+    saveCard(domId, idx, card, function(c) {
+      if (n > 0) c.duration_minutes = n; else delete c.duration_minutes;
+      if (label) c.duration_label = label; else delete c.duration_label;
+    }, go ? '' : 'Time cost saved', 'Could not save the time cost', go ? function() { root.sccCalCardGo(domId, idx); } : null);
   };
 
   function refreshLogThen(fn) {
@@ -534,37 +570,17 @@
     Clock.ensure();
     Clock.set(Clock.minutes() + (logging ? m : -m));
   };
-  root.sccCalCardSetDurationLabel = function(domId, idx, raw) {
-    if (locked()) return;
-    var found = root.sccFgFindScenarioCardsBlockByDomId(domId);
-    var card = found && found.block.cards && found.block.cards[idx];
-    if (!card) return;
-    var t = String(raw || '').trim();
-    saveCard(domId, idx, card, function(c) { if (t) c.duration_label = t; else delete c.duration_label; }, 'Saved');
-  };
   // One change to a card, saved on top of the stored guide, never the whole copy
   // this page loaded earlier. See sccFgSaveChange in dm.html.
-  function saveCard(domId, idx, card, change, okMsg, failMsg) {
+  function saveCard(domId, idx, card, change, okMsg, failMsg, then) {
     var num = root.sccFgActiveSessionNum();
     root.sccFgSaveChange(num, card, change).then(function(r) {
       if (!r.ok) toast(failMsg || 'Could not save');
-      else toast(okMsg, 'success');
+      else if (okMsg) toast(okMsg, 'success');
       root.sccFgRedrawScenarioCardsBlock(domId, idx);
+      if (r.ok && then) then();
     }).catch(function() { toast(failMsg || 'Could not save'); });
   }
-  // Persists duration_minutes onto the card inside field_guide_sessions.blocks
-  // (same whole-column PATCH the loot widget already uses). Empty or 0
-  // removes the key so cards without a time cost stay exactly as authored.
-  root.sccCalCardSetDuration = function(domId, idx, raw) {
-    if (locked()) return;
-    var found = root.sccFgFindScenarioCardsBlockByDomId(domId);
-    var card = found && found.block.cards && found.block.cards[idx];
-    if (!card) return;
-    var n = parseInt(raw, 10);
-    delete CARD[ckey(domId, idx)];
-    saveCard(domId, idx, card, function(c) { if (n > 0) c.duration_minutes = n; else delete c.duration_minutes; }, 'Time cost saved', 'Could not save the time cost');
-  };
-
   // ═══ 3. Calendar panel (quick-actions drawer popup pane) ═══════════
   // One DM-only marker, from the approved board and the calendar concept's
   // own `current.note` (the courier arrives Thunderday, Julisun 15).
