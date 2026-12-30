@@ -6034,6 +6034,11 @@ button.qd-person:hover { border-color: var(--blue-100); }
   transition: var(--dm-transition);
 }
 .scc-btn-sm:hover { color: var(--dm-text); border-color: var(--dm-text-muted); }
+.scc-fg-take { border: 1px solid var(--dm-gold); border-radius: var(--dm-radius-sm); background: var(--surface-0); padding: 0.75rem 1rem; margin: 0.5rem 0 0.75rem; font-family: var(--font-body); font-size: 0.85rem; color: var(--dm-text); }
+.scc-fg-take-title { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem; }
+.scc-fg-take-text { margin-bottom: 0.3rem; }
+.scc-fg-take-text p { margin: 0; }
+.scc-fg-take-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 2rem; }
 .scc-btn-danger { color: var(--dm-red); border-color: var(--dm-red); }
 .scc-btn-danger:hover { background: var(--dm-red-dim); }
 /* Same gold fill/hover as .scc-btn-primary (the app's real CTA color), just at
@@ -19434,6 +19439,111 @@ function sccWkPayRenderLog() {
       + '</div>';
   }).join('');
 }
+// Field Guide block: { type:'box', category:'take_items', id, item_id, label,
+// html }. A button that takes every copy of one item off the player sheets
+// (the Session 5 jar theft), with an undo. What was taken is kept as a
+// DM-only session note, so "Give them back" still works after a reload.
+function sccFgRenderTakeItemsBlock(b) {
+  var dom = 'scc-take-' + String(b.id || b.item_id).replace(/[^a-z0-9_-]/gi, '-');
+  setTimeout(function() { sccTakePaint(dom); }, 0);
+  return '<div class="scc-fg-take" id="' + dom + '" data-block="' + sccEsc(b.id || '') + '" data-item="' + sccEsc(b.item_id || '') + '">'
+    + '<div class="scc-fg-take-title">' + sccEsc(b.label || 'Take items') + '</div>'
+    + (b.html ? '<div class="scc-fg-take-text">' + sccFgLinkify(b.html) + '</div>' : '')
+    + '<div class="scc-fg-take-state">Checking the sheets&#8230;</div></div>';
+}
+function sccTakeHeaders(prefer) {
+  var h = { 'Content-Type': 'application/json', 'apikey': SCC_ANON, 'Authorization': 'Bearer ' + SCC_ANON };
+  if (prefer) h.Prefer = prefer;
+  return h;
+}
+function sccTakeSummary(rows) {
+  var counts = {};
+  rows.forEach(function(r) {
+    var pc = (SCC_PLAYERS || []).find(function(p) { return p.id === r.character_id; });
+    var name = pc && pc.name ? String(pc.name).split(' ')[0] : String(r.character_id).split('-')[0];
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    counts[name] = (counts[name] || 0) + (r.quantity || 1);
+  });
+  return Object.keys(counts).map(function(n) { return n + ' ' + counts[n]; }).join(', ');
+}
+function sccTakeLoad(el) {
+  var num = sccFgActiveSessionNum();
+  var title = 'Items taken: S' + num + ' ' + el.dataset.block;
+  return Promise.all([
+    sccFetch('session_note_entries', '&session_number=eq.' + num + '&title=eq.' + encodeURIComponent(title)),
+    sccFetch('inventory', '&item_id=eq.' + encodeURIComponent(el.dataset.item))
+  ]).then(function(res) {
+    if (!Array.isArray(res[0]) || !Array.isArray(res[1])) throw new Error('load');
+    return { num: num, title: title, note: res[0][0] || null, rows: res[1] };
+  });
+}
+function sccTakePaint(dom) {
+  var el = document.getElementById(dom);
+  if (!el) return;
+  sccTakeLoad(el).then(function(d) {
+    var box = el.querySelector('.scc-fg-take-state');
+    if (!box) return;
+    var locked = SCC_VIEWING_HISTORY;
+    if (d.note) {
+      box.innerHTML = '<span><strong>Taken.</strong> ' + sccEsc(String(d.note.content || '').split('\n')[0]) + '</span>'
+        + (locked ? '' : '<button type="button" class="scc-btn-primary" onclick="sccTakeGiveBack(\'' + dom + '\')">Give them back</button>');
+    } else if (d.rows.length) {
+      box.innerHTML = '<span>On the sheets now: ' + sccEsc(sccTakeSummary(d.rows)) + '</span>'
+        + (locked ? '' : '<button type="button" class="scc-btn-primary" onclick="sccTakeItems(\'' + dom + '\')">Take them all</button>');
+    } else {
+      box.innerHTML = '<span>Nobody is carrying any.</span>';
+    }
+  }).catch(function() {
+    var box = el.querySelector('.scc-fg-take-state');
+    if (box) box.textContent = 'Could not read the sheets. Reload to try again.';
+  });
+}
+function sccTakeItems(dom) {
+  var el = document.getElementById(dom);
+  if (!el || el.dataset.busy || SCC_VIEWING_HISTORY) return;
+  el.dataset.busy = '1';
+  var done = function() { delete el.dataset.busy; sccTakePaint(dom); };
+  sccTakeLoad(el).then(function(d) {
+    if (d.note || !d.rows.length) return done();
+    var summary = sccTakeSummary(d.rows);
+    if (!confirm('Take these off the player sheets now?\n\n' + summary + '\n\nYou can give them back from this same box.')) return done();
+    // The note goes in first, so there is always something to restore from.
+    return fetch(SCC_URL + '/rest/v1/session_note_entries', {
+      method: 'POST', headers: sccTakeHeaders('return=minimal'),
+      body: JSON.stringify({ session_number: d.num, category: 'dm-only', title: d.title, content: summary + '\n' + JSON.stringify(d.rows) })
+    }).then(function(r) {
+      if (!r.ok) throw new Error('note');
+      var ids = d.rows.map(function(x) { return x.id; }).join(',');
+      return fetch(SCC_URL + '/rest/v1/inventory?id=in.(' + encodeURIComponent(ids) + ')', { method: 'DELETE', headers: sccTakeHeaders() });
+    }).then(function(r) {
+      if (!r.ok) throw new Error('delete');
+      showDMToast('Taken: ' + summary, 'success');
+      done();
+    });
+  }).catch(function() { showDMToast('Could not take them. Check the sheets.', 'error'); done(); });
+}
+function sccTakeGiveBack(dom) {
+  var el = document.getElementById(dom);
+  if (!el || el.dataset.busy || SCC_VIEWING_HISTORY) return;
+  el.dataset.busy = '1';
+  var done = function() { delete el.dataset.busy; sccTakePaint(dom); };
+  sccTakeLoad(el).then(function(d) {
+    if (!d.note) return done();
+    var content = String(d.note.content || '');
+    var rows = JSON.parse(content.slice(content.indexOf('\n') + 1));
+    if (!confirm('Put these back on the player sheets?\n\n' + content.split('\n')[0] + '\n\nIf they already got them as loot, do not do this.')) return done();
+    return fetch(SCC_URL + '/rest/v1/inventory?on_conflict=id', {
+      method: 'POST', headers: sccTakeHeaders('resolution=ignore-duplicates,return=minimal'), body: JSON.stringify(rows)
+    }).then(function(r) {
+      if (!r.ok) throw new Error('insert');
+      return fetch(SCC_URL + '/rest/v1/session_note_entries?id=eq.' + encodeURIComponent(d.note.id), { method: 'DELETE', headers: sccTakeHeaders() });
+    }).then(function(r) {
+      if (!r.ok) throw new Error('note');
+      showDMToast('Given back', 'success');
+      done();
+    });
+  }).catch(function() { showDMToast('Could not give them back', 'error'); done(); });
+}
 // Field Guide block: { type:'box', category:'wanderkeep_report', keeper,
 // deed (optional), label (optional) }. A one-line prompt with a button that
 // opens Wanderkeep Pay with the keeper and deed filled in.
@@ -22858,6 +22968,7 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
       if (b.category === 'question_panel') return sccFgRenderQuestionPanelBlock(b, idx);
       if (b.category === 'question_ref') return sccFgRenderQuestionRefBlock(b);
       if (b.category === 'scene_cast') return sccFgRenderSceneCastBlock(b, idx);
+      if (b.category === 'take_items') return sccFgRenderTakeItemsBlock(b);
       if (b.category === 'wanderkeep_report') return sccFgRenderWanderkeepReportBlock(b);
       if (b.category === 'gigglegloom_effect' && b.gg_type) return sccFgRenderGigglegloomBlock(b);
       var style = SCC_FG_CATEGORY_STYLE[b.category];
