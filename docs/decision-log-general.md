@@ -6,6 +6,10 @@
 
 ---
 
+**2026-12-30 (project thread "Redesign the DM Tools header") - Redraws no longer replay the fade-in.**
+- Bug pattern: `js/motion.js` treated a block rebuilt with `innerHTML` as new, so it blinked (the three dots menu on All Combat Encounters). It now animates only the parts that were not there before. A new address still arrives whole. The fix is in the shared script, so no page needs its own.
+- Also fixed: Manage > All Combat Encounters stayed on a single fight in a tab opened by Start Combat.
+
 **2026-12-30 (project thread "Redesign the All Sessions page") - All Sessions is cards, DM approved from screenshots.**
 - The next (or in progress) session is a large card with countdown, "Last time" list and buttons for the Field Guide and Session setup. Other sessions are picture cards. Status and Archive moved into each card's options menu; column sorting became one newest/oldest toggle.
 - A past session's highlight list is the FOLLOWING session's `opening_recap_beat_titles`; pictures are the recap location's art. No schema change. Code: `sccRenderSessionsList` in `dm.html`, `css/sessions.css`.
