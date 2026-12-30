@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-30: Every Field Guide text size comes from 12 shared styles
+DM approved. Guide text uses `--fg-type-*` (css/tokens.css), listed at the top of dm.html?components; changing a token changes that size in every guide. scripts/fg-component-check.mjs now fails on a raw px or rem size in a guide rule. Phone sizes follow from the phone's 75% root, so guide rules no longer use `--text-scale`.
+
 ## 2026-12-30: Component library grouped by use, with a text size list and category tabs
 DM asked for a typography hierarchy section, containers sorted by use with related ones under each parent, and tabs to jump between them. Also covers Keep / Change / Remove buttons and large-to-small heading order. The text size list only reads the guide's sizes; unifying the guide's own text styles is the next step (DM approved, screenshots before it goes live).
 
