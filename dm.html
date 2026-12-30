@@ -8766,6 +8766,16 @@ button.qd-person:hover { border-color: var(--blue-100); }
    mobile (see the 768px block) since the sidebar is out of normal flow
    there and the wrap's own mobile padding already provides the inset. */
 .scc-live-tabs-wrap { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; padding-left: 2rem; }
+/* DM 2026-12-30: on desktop the guide fills the whole window, no side margins.
+   The edge tabs float over the gutter. */
+@media (min-width: 769px) {
+  .dm-main:has(#form-session.active) .dm-output { display: none; }
+  #scc-panel-live .scc-live-strip-wrap { padding-right: 0; gap: 0; }
+  #scc-panel-live .scc-live-tabs-wrap { padding-left: 0; }
+  #scc-panel-live .scc-live-tabs, #scc-panel-live .scc-live-tab-panel > :not(.scc-fg-layout) { padding-left: 0.5rem; padding-right: 0.5rem; }
+  #scc-panel-live .scc-fg-doc-inner { padding-left: 0; padding-right: 0; }
+  #scc-panel-live .scc-fg-header { padding-left: 2rem; padding-right: 2rem; }
+}
 .scc-live-tabs {
   display: flex; flex-wrap: wrap; gap: 0.4rem;
   margin-bottom: 1.1rem; padding-bottom: 0.85rem;
@@ -9723,6 +9733,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   padding: 0.9rem 1.1rem 1rem; border-top: 1px solid var(--scc-border-mid); min-width: 0;
 }
 .scc-fg-sc-page-head { margin-bottom: 0.8rem; }
+.scc-fg-sc-page-head .scc-fg-sc-status { margin-top: 0.45rem; font-size: 0.7rem; padding: 0.3rem 0.7rem; }
 .scc-fg-sc-crumb { font: 400 0.75rem var(--font-sans); color: var(--dm-text-muted); margin-bottom: 0.15rem; }
 .scc-fg-sc-page-title { font: 700 1.25rem/1.25 var(--font-display); color: var(--dm-text); }
 /* Nested modules sit inside a page: tighter frame, smaller title. */
@@ -13237,7 +13248,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   /* One heading per level (DM: headers were fighting for attention). The tab
      already names the current choice, so the breadcrumb and repeated title go,
      and the card set's own name is a small quiet label. */
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-page-head { display: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-page-head > div { display: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-page-head:not(:has(.scc-fg-sc-status)) { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-header { background: transparent; border: 0; padding: 8px 2px 2px; }
   html .scc-fg-doc .scc-fg-scenario-cards-header-icon, html .scc-fg-doc .scc-fg-scenario-cards-header-kind { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-header .scc-fg-scenario-cards-header-name { font: 700 13px/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); }
@@ -21973,6 +21985,12 @@ function sccFgScenarioCardPortraitHtml(entity) {
     : '<span class="scc-fg-sc-tile-fallback">' + initial + '</span>';
 }
 
+function sccFgScStatusPillHtml(domId, i, status) {
+  return '<button type="button" class="scc-fg-sc-status scc-fg-sc-status--' + status + '"'
+      + ' onclick="sccFgCycleScenarioCardStatus(\'' + domId + '\', ' + i + ')" title="Tap to change: Not Started, Started, Completed">'
+    + '<span class="scc-fg-sc-status-icon">&#8635;</span>' + SCC_FG_SC_STATUS_LABEL[status] + '</button>';
+}
+
 function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   if (!card) return '<div class="scc-fg-sc-empty">No card selected.</div>';
   var num = sccFgActiveSessionNum();
@@ -22018,6 +22036,9 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   var pageHead = '<div class="scc-fg-sc-page-head">'
       + '<div class="scc-fg-sc-crumb">' + sccEsc(b.label || 'Scenario Cards') + ' &#8250; ' + sccEsc(card.title || '') + '</div>'
       + '<div class="scc-fg-sc-page-title">' + sccEsc(card.title || '') + '</div>'
+      // DM 2026-12-30: status lives here, not inside the tabs. Decision cards
+      // have none, logging the decision is what marks them done.
+      + (card.decision ? '' : sccFgScStatusPillHtml(domId, cardIdx, sccFgScenarioCardStatus(b, card, log)))
     + '</div>';
   var inner = timeHtml + decisionHtml + combatBtnHtml + contentHtml;
   // card.gate locks a whole tab until the DM answers, with the same shape and
@@ -22057,12 +22078,6 @@ function sccFgOneScenarioCardsHtml(b, idx, activeIdx) {
     // visible, not hover-gated) plus a real :hover state below -- both
     // signal "clickable, cycles a value" without relying on the DM finding
     // and reading a delayed tooltip.
-    // S3 audit note 30: decision cards drop the manual status pill -- logging
-    // the decision (the green check) is what marks them done. Cards with no
-    // decision (e.g. NPC conversation cards) keep the pill.
-    var statusHtml = card.decision ? '' : '<span class="scc-fg-sc-status scc-fg-sc-status--' + status + '"'
-        + ' onclick="event.stopPropagation(); sccFgCycleScenarioCardStatus(\'' + domId + '\', ' + i + ')" title="Click to cycle status: Not Started → Started → Completed">'
-      + '<span class="scc-fg-sc-status-icon">&#8635;</span>' + SCC_FG_SC_STATUS_LABEL[status] + '</span>';
     // Item 12 (option C, 2026-10-31): the tile is a menu button. Its
     // thumbnail is the card's entity portrait (letter avatar otherwise) and
     // every option uses the same neutral style.
@@ -22077,8 +22092,7 @@ function sccFgOneScenarioCardsHtml(b, idx, activeIdx) {
         + '<span class="scc-fg-sc-tile-title">' + sccEsc(card.title || '') + '</span>'
         + '<span class="scc-fg-sc-tile-meta">'
           + (typeof sccCalDurChip === 'function' ? sccCalDurChip(card) : '')
-          + statusHtml
-          + (loggedTile ? '<span class="scc-fg-sc-tile-check" title="Logged as what happened">&#10003;</span>' : '')
+          + (loggedTile || (!card.decision && status === 'completed') ? '<span class="scc-fg-sc-tile-check" title="Done">&#10003;</span>' : '')
         + '</span>'
       + '</span>'
     + '</div>';
