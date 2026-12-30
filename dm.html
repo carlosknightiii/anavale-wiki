@@ -1492,7 +1492,6 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
          section (browse/filter/search all of them) is untouched and stays
          the review surface, not the only entry point. -->
     <button id="scc-quicknote-fab" class="scc-quicknote-fab" onclick="sccOpenQuickNoteModal()" title="Add a quick note">&#128221;<span class="scc-quicknote-fab-label">Quick Note</span></button>
-    <button type="button" id="scc-cond-fab" class="scc-quicknote-fab scc-cond-fab" onclick="sccOpenConditions()" title="Add or remove player conditions">&#9888;&#65039;<span class="scc-quicknote-fab-label">Conditions</span></button>
     <div id="scc-quicknote-backdrop" class="scc-lookup-backdrop" onclick="sccCloseQuickNoteModal()"></div>
     <div id="scc-quicknote-modal" class="scc-quicknote-modal" aria-hidden="true">
       <div class="scc-quicknote-modal-inner">
@@ -3881,6 +3880,10 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
             <div class="dm-form-subtitle" style="margin-bottom:0">All submitted characters — token links, sheet access, and quick stats</div>
           </div>
           <button class="cm-refresh-btn" onclick="playersRefresh()">↺ Refresh</button>
+        </div>
+        <div class="scc-players-conds">
+          <div class="scc-players-conds-title">Conditions</div>
+          <div id="scc-players-conditions"></div>
         </div>
         <div id="players-body" style="padding:1.5rem;overflow-y:auto;flex:1;">
           <div style="text-align:center;color:var(--dm-text-muted);padding:2rem;font-style:italic;">Click ↺ Refresh to load characters.</div>
@@ -8576,6 +8579,10 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-live-exh-level { min-width: 6.5rem; text-align: center; font-weight: 700; }
 .scc-live-exh--on .scc-live-exh-level { color: var(--dm-gold); }
 .scc-live-exh-rest { margin-bottom: 0.6rem; }
+.scc-players-conds { margin: 1rem 1.5rem 0; padding: 1rem 1.25rem; background: var(--dm-surface); border: 1px solid var(--scc-border-gold); border-radius: var(--dm-radius); flex: none; }
+.scc-players-conds-title { font-family: var(--font-display); font-weight: 700; color: var(--dm-gold); font-size: 1.15rem; margin-bottom: 0.6rem; }
+#scc-players-conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem 1.25rem; }
+#scc-players-conditions .scc-live-exh-rest { grid-column: 1 / -1; justify-self: start; margin-bottom: 0; }
 .scc-live-cond-tag {
   position: relative;
   padding: 0.1rem 0.5rem;
@@ -11164,12 +11171,6 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   transition: var(--dm-transition);
 }
 .scc-quicknote-fab:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
-/* Conditions, from any tab. Sits above Quick Note when that one is showing. */
-.scc-cond-fab { bottom: 1.5rem; }
-.scc-cond-fab.scc-cond-fab--stacked { bottom: 5rem; }
-body.scc-fg-board-open .scc-cond-fab, html.dm-solo .scc-cond-fab { display: none !important; }
-.dm-qa-open .scc-cond-fab { right: calc(var(--dm-qa-panel-w) + 1.5rem); }
-@media (max-width: 768px) { .dm-qa-open .scc-cond-fab { right: 1.5rem; } }
 .scc-quicknote-fab-label { font-size: 0.85rem; }
 .scc-quicknote-modal {
   position: fixed;
@@ -13658,11 +13659,6 @@ function qaMarkDone() {
 function sccUpdateQuickNoteFabVisibility() {
   var fab = document.getElementById('scc-quicknote-fab');
   if (fab) fab.style.display = (CURRENT_TAB === 'session') ? 'flex' : 'none';
-  var cond = document.getElementById('scc-cond-fab');
-  if (cond) {
-    cond.style.display = 'flex';
-    cond.classList.toggle('scc-cond-fab--stacked', CURRENT_TAB === 'session');
-  }
 }
 
 // Auto-hide/show header nav on scroll (item 7, round 4, 2026-08-27) --
@@ -17304,7 +17300,18 @@ function sccPlayerSummaryPreview(summaryText, maxLen) {
   var cut = t.slice(0, maxLen).replace(/\s+\S*$/, '');
   return { text: cut, truncated: true, full: t };
 }
+// Players tab conditions: reread the sheets every time, players change their own.
+function sccPlayersConditionsRefresh() {
+  var colors = (window.SCC_CONDITIONS_DATA || []).length ? Promise.resolve()
+    : sccFetch('conditions', '&order=sort_order.asc').then(function(rows) { window.SCC_CONDITIONS_DATA = Array.isArray(rows) ? rows : []; });
+  var party = !SCC_PLAYERS.length ? sccLoadPlayers()
+    : sccFetch('character_sheet', '&character_id=in.(' + SCC_PLAYERS.map(function(p) { return p.id; }).join(',') + ')').then(function(sheets) {
+        (Array.isArray(sheets) ? sheets : []).forEach(function(s) { SCC_SHEETS[s.character_id] = s; });
+      });
+  Promise.all([colors, party]).then(sccLiveRenderConditions).catch(function() { showDMToast('Could not load conditions', 'error'); });
+}
 function playersRefresh() {
+  sccPlayersConditionsRefresh();
   var body = document.getElementById('players-body');
   if (!body) return;
   body.innerHTML = '<div style="text-align:center;color:var(--dm-text-muted);padding:2rem;font-style:italic;">Loading…</div>';
@@ -19021,7 +19028,16 @@ var SCC_XP_BUDGET_2024 = {
 // fetch now exists purely for the Live Session panel's own Party HP/
 // Conditions widgets and the Location card's "Buying as" list, both read
 // straight off SCC_SHEETS/SCC_PLAYERS below.
+var SCC_PLAYERS_LOADING = null;
 function sccLoadPlayers() {
+  if (!SCC_PLAYERS_LOADING) {
+    var done = function() { SCC_PLAYERS_LOADING = null; };
+    SCC_PLAYERS_LOADING = sccFetchPlayers();
+    SCC_PLAYERS_LOADING.then(done, done);
+  }
+  return SCC_PLAYERS_LOADING;
+}
+function sccFetchPlayers() {
   // Returns its full promise chain (both the outer fetch AND the nested
   // Promise.all below) -- added for the Roll Initiative "open in new tab"
   // routing, which needs to know SCC_SHEETS/SCC_PLAYER_PHOTOS are genuinely
@@ -19250,16 +19266,6 @@ function sccLiveOpenPopup(key) {
   modal.classList.add('open');
   backdrop.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
-}
-// Conditions from anywhere in DM Tools: load the party first if no session screen has yet.
-function sccOpenConditions() {
-  var players = SCC_PLAYERS.length ? Promise.resolve() : sccLoadPlayers();
-  var colors = (window.SCC_CONDITIONS_DATA || []).length ? Promise.resolve()
-    : sccFetch('conditions', '&order=sort_order.asc').then(function(rows) { window.SCC_CONDITIONS_DATA = Array.isArray(rows) ? rows : []; });
-  Promise.all([players, colors]).then(function() {
-    sccLiveRenderConditions();
-    sccLiveOpenPopup('conditions');
-  }).catch(function() { showDMToast('Could not load the players', 'error'); });
 }
 function sccLiveClosePopup() {
   var modal = document.getElementById('scc-live-popup-modal');
@@ -19814,12 +19820,12 @@ function sccBuildRegionHealthRollupHtml(regionId) {
 // player, so a condition set here is the same condition the player sees on
 // their own sheet, not a separate DM-only shadow of it.
 function sccLiveRenderConditions() {
-  var el = document.getElementById('scc-live-conditions');
-  if (!el) return;
-  if (!SCC_PLAYERS.length) { el.innerHTML = ''; return; }
+  // Same rows in two places: the Live Session popup and the Players tab.
+  var els = ['scc-live-conditions', 'scc-players-conditions'].map(function(id) { return document.getElementById(id); }).filter(Boolean);
+  if (!SCC_PLAYERS.length) { els.forEach(function(el) { el.innerHTML = ''; }); return; }
   var anyExh = SCC_PLAYERS.some(function(p) { return ((SCC_SHEETS[p.id] || {}).exhaustion || 0) > 0; });
   var rest = anyExh ? '<button class="scc-btn-primary scc-live-exh-rest" onclick="sccLiveExhaustionLongRest()">Long Rest: everyone recovers 1 level</button>' : '';
-  el.innerHTML = rest + SCC_PLAYERS.map(function(p) {
+  var html = rest + SCC_PLAYERS.map(function(p) {
     var sheet = SCC_SHEETS[p.id] || {};
     var lvl = sheet.exhaustion || 0;
     var fx = lvl >= 6 ? 'Level 6 is death' : lvl ? '-' + (2 * lvl) + ' to d20 rolls, -' + (5 * lvl) + ' ft speed' : '';
@@ -19850,6 +19856,7 @@ function sccLiveRenderConditions() {
       + exh
     + '</div>';
   }).join('');
+  els.forEach(function(el) { el.innerHTML = html; });
 }
 function sccLiveAddCondition(playerId) {
   var existingPanel = document.getElementById('scc-cond-panel');
@@ -19868,50 +19875,47 @@ function sccLiveAddCondition(playerId) {
     + '</div>';
   document.body.appendChild(panel);
 }
+// Every condition and exhaustion change starts from the sheet as it is now (players change their own),
+// one change at a time, and lands in SCC_SHEETS after any party load that is still on its way.
+var SCC_COND_QUEUE = Promise.resolve();
+function sccCondWrite(playerId, makePatch) {
+  var query = '&character_id=eq.' + encodeURIComponent(playerId);
+  var read = function() { return sccFetch('character_sheet', query).then(function(rows) { if (!rows || !rows[0]) throw new Error('no sheet'); return rows[0]; }); };
+  SCC_COND_QUEUE = SCC_COND_QUEUE.then(function() {
+    return read().then(function(now) {
+      var patch = makePatch(now);
+      if (!patch) return;
+      return sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(playerId), patch)
+        .then(function(r) { if (!r.ok) throw new Error('save'); });
+    }).then(function() { return SCC_PLAYERS_LOADING; }).then(read).then(function(saved) {
+      SCC_SHEETS[playerId] = saved;
+      sccLiveRenderConditions();
+    });
+  }).catch(function() { showDMToast('Condition save failed', 'error'); });
+}
 function sccLiveConfirmCondition(playerId) {
   var pick = document.getElementById('scc-cond-pick');
   var v = pick ? pick.value : '';
   var panel = document.getElementById('scc-cond-panel');
   if (panel) panel.remove();
-  var sheet = SCC_SHEETS[playerId];
-  if (!v || !sheet) { sccLiveRenderConditions(); return; }
-  var conditions = Array.isArray(sheet.conditions) ? sheet.conditions.slice() : [];
-  if (conditions.indexOf(v) < 0) conditions.push(v);
-  sheet.conditions = conditions;
-  sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(playerId), { conditions: conditions })
-    .then(function(r) { if (!r.ok) showDMToast('Condition save failed', 'error'); });
-  sccLiveRenderConditions();
+  if (!v) return;
+  sccCondWrite(playerId, function(now) {
+    var list = Array.isArray(now.conditions) ? now.conditions : [];
+    return list.indexOf(v) < 0 ? { conditions: list.concat(v) } : null;
+  });
 }
 function sccLiveRemoveCondition(playerId, cond) {
-  var sheet = SCC_SHEETS[playerId];
-  if (!sheet || !Array.isArray(sheet.conditions)) return;
-  var conditions = sheet.conditions.filter(function(c) { return c !== cond; });
-  sheet.conditions = conditions;
-  sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(playerId), { conditions: conditions })
-    .then(function(r) { if (!r.ok) showDMToast('Condition save failed', 'error'); });
-  sccLiveRenderConditions();
+  sccCondWrite(playerId, function(now) {
+    return { conditions: (now.conditions || []).filter(function(c) { return c !== cond; }) };
+  });
 }
 // Exhaustion is a level (character_sheet.exhaustion, 0-6). A database trigger keeps the
 // "Exhaustion" entry in conditions matching it; the player sheet applies the penalties.
-function sccLiveSaveExhaustion(playerId, level) {
-  var sheet = SCC_SHEETS[playerId];
-  if (!sheet) return;
-  var before = sheet.exhaustion || 0;
-  var apply = function(n) {
-    var list = (Array.isArray(sheet.conditions) ? sheet.conditions : []).filter(function(c) { return c !== 'Exhaustion'; });
-    sheet.exhaustion = n;
-    sheet.conditions = n ? list.concat('Exhaustion') : list;
-    sccLiveRenderConditions();
-  };
-  apply(level);
-  sccPatch('character_sheet', '?character_id=eq.' + encodeURIComponent(playerId), { exhaustion: level })
-    .then(function(r) { if (!r.ok) { apply(before); showDMToast('Exhaustion save failed', 'error'); } })
-    .catch(function() { apply(before); showDMToast('Exhaustion save failed', 'error'); });
-}
 function sccLiveExhaustion(playerId, delta) {
-  var cur = (SCC_SHEETS[playerId] || {}).exhaustion || 0;
-  var next = Math.max(0, Math.min(6, cur + delta));
-  if (next !== cur) sccLiveSaveExhaustion(playerId, next);
+  sccCondWrite(playerId, function(now) {
+    var next = Math.max(0, Math.min(6, (now.exhaustion || 0) + delta));
+    return next !== (now.exhaustion || 0) ? { exhaustion: next } : null;
+  });
 }
 function sccLiveExhaustionLongRest() {
   SCC_PLAYERS.forEach(function(p) { if (((SCC_SHEETS[p.id] || {}).exhaustion || 0) > 0) sccLiveExhaustion(p.id, -1); });
