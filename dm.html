@@ -13185,6 +13185,17 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   html .scc-fg-doc .scc-fg-sc-tile-meta > * { gap: 5px; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-page-title { font-size: 21px; }
   html .scc-fg-doc .scc-fg-sc-crumb { font-size: 12px; }
+  /* Sections board: one scene or sub scene per row, groups well apart */
+  html .scc-fg-board-group { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 32px; }
+  html .scc-fg-board-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html .scc-fg-board-inside { grid-column: 1 / -1; flex-direction: column; flex-wrap: nowrap; gap: 8px; padding-left: 16px; }
+  html .scc-fg-board-chip { width: 100%; }
+  /* card tabs: bigger thumb, title and status, with air around them */
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-scenario-cards-row { padding-top: 4px; padding-bottom: 4px; gap: 8px; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile.scc-fg-sc-tile { padding: 5px 14px 7px 10px; gap: 10px; min-height: 44px; max-width: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-title { font-size: 15px; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-thumb, html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-portrait, html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-fallback { width: 32px; height: 32px; }
+  html .scc-fg-doc .scc-fg-sc-tile-meta > * { font-size: 12px; padding: 4px 9px; }
   /* Tools sheet: a 3-across grid of large tiles */
   html #scc-panel-live.scc-live-tools-open .scc-live-sidebar { display: block; padding: 10px 8px; }
   html #scc-panel-live.scc-live-tools-open .scc-live-sidebar-drawer { width: 100%; }
@@ -13285,6 +13296,9 @@ body.scc-has-phone-bar { --scc-phone-bar-h: calc(44px + env(safe-area-inset-bott
 .scc-phone-bar button span { font-size: 17px; line-height: 1; }
 .scc-phone-bar button[aria-expanded="true"] { background: var(--dm-gold); color: var(--dm-gold-text-on); }
 html.dm-solo .scc-phone-bar, body.anv-combat-open .scc-phone-bar { display: none !important; }
+@media (max-width: 360px) {
+  .scc-fg-doc .scc-fg-box > .scc-fg-featured-row ~ .scc-fg-box-cat-badge { display: block; width: fit-content; clear: left; }
+}
 </style>
 
 <script>
@@ -23977,7 +23991,15 @@ function sccFgBoardTilesHtml() {
     if (!groups.length || groups[groups.length - 1].act !== act) groups.push({ act: act, scenes: [] });
     groups[groups.length - 1].scenes.push(n);
   });
+  var phone = window.matchMedia('(max-width: 600px)').matches;
   return groups.map(function(g) {
+    var insideOf = function(n) {
+      return '<div class="scc-fg-board-inside">' + b.scenes[n].subs.map(function(i) {
+        var name = sccFgBoardName(i);
+        return '<button type="button" class="scc-fg-board-chip" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccFgBoardPicture(sccFgBoardSubImage(i), name) + '<span>' + sccEsc(name) + '</span></button>';
+      }).join('') + '</div>';
+    };
+    var openHere = g.scenes.indexOf(b.open) > -1 && b.scenes[b.open].subs.length > 0;
     var tiles = g.scenes.map(function(n) {
       var scene = b.scenes[n], name = sccFgBoardName(scene.idx);
       var state = n === b.current ? ' scc-fg-board-tile--current' : (n < b.current ? ' scc-fg-board-tile--past' : '');
@@ -23987,16 +24009,14 @@ function sccFgBoardTilesHtml() {
           + '<span class="scc-fg-board-name"><span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span><span>' + sccEsc(name) + '</span></span>'
         + '</button>'
         + (scene.subs.length ? '<button type="button" class="scc-fg-board-more" aria-expanded="' + (n === b.open) + '" aria-label="Show what is inside ' + sccEsc(name) + '" onclick="sccFgBoardToggle(' + n + ')">' + scene.subs.length + (n === b.open ? ' &#9652;' : ' &#9662;') + '</button>' : '')
-      + '</div>';
+      + '</div>'
+      // Phones show one tile per row, so its sub scenes go right under it.
+      + (phone && openHere && n === b.open ? insideOf(n) : '');
     }).join('');
-    var inside = g.scenes.indexOf(b.open) > -1 ? b.scenes[b.open].subs.map(function(i) {
-      var name = sccFgBoardName(i);
-      return '<button type="button" class="scc-fg-board-chip" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccFgBoardPicture(sccFgBoardSubImage(i), name) + '<span>' + sccEsc(name) + '</span></button>';
-    }).join('') : '';
     return '<div class="scc-fg-board-group' + (g.act ? '' : ' scc-fg-board-group--plain') + '">'
       + (g.act ? '<div class="scc-fg-board-act">' + sccEsc(g.act) + '</div>' : '')
       + '<div class="scc-fg-board-tiles">' + tiles + '</div>'
-      + (inside ? '<div class="scc-fg-board-inside">' + inside + '</div>' : '')
+      + (!phone && openHere ? insideOf(b.open) : '')
     + '</div>';
   }).join('');
 }
