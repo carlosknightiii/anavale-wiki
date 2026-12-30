@@ -107,18 +107,21 @@
 
   // Text styles of the guide: [name, component to sample, element inside it].
   // Sizes are read from the drawn example, so they follow the guide's styles.
+  // The guide's text styles: [token in css/tokens.css (--fg-type-*), name,
+  // where it is used, heading font].
   var TYPE = [
-    ['Scene heading', 'h2', '.scc-fg-doc-h2'],
-    ['Section heading', 'h1', '.scc-fg-doc-h1'],
-    ['Subheading', 'h3', '.scc-fg-doc-h3'],
-    ['Card title', 'scenario_cards', '.scc-fg-sc-page-title'],
-    ['Box title', 'read_aloud', '.scc-fg-box-label'],
-    ['Read aloud text', 'read_aloud', 'p'],
-    ['Spoken line', 'spoken_dialogue', '.scc-fg-say, p'],
-    ['DM note', 'dm_only', 'p'],
-    ['Paragraph', 'p', 'p'],
-    ['Box tag', 'read_aloud', '.scc-fg-box-cat-badge'],
-    ['Footer', 'footer', '.scc-fg-doc-footer']
+    ['scene', 'Scene heading', 'Scene headings', true],
+    ['section', 'Section heading', 'Section headings', true],
+    ['sub', 'Subheading', 'Subheadings', true],
+    ['minor', 'Minor heading', 'Card group names, the initial on a missing portrait', true],
+    ['card', 'Card title', 'Card and quest titles, the clock', true],
+    ['title', 'Box title', 'The title on a box, check titles', false],
+    ['lead', 'Large text', 'DM asides, decision titles', false],
+    ['text', 'Read text', 'Read aloud, spoken lines, comedy', false],
+    ['body', 'Body', 'Card text and lists', false],
+    ['small', 'Small', 'Paragraphs, buttons and tabs', false],
+    ['label', 'Label', 'Captions, hints and footers', false],
+    ['tag', 'Tag', 'Box tags and chips', false]
   ];
 
   // Walk a guide's blocks, including those nested in cards, questions and outcomes.
@@ -296,7 +299,7 @@
           return '<button type="button" class="fgl-status' + (state.filter === f[0] ? ' fgl-status--on' : '') + '" data-act="filter" data-status="' + f[0] + '">' + f[1] + '</button>';
         }).join('')
       + '</div><strong id="fgl-progress">' + progress() + '</strong></div>';
-    if (!q && !state.filter) html += '<h2 class="fgl-h2" data-fgl-tab="Text sizes">1. Text sizes</h2><p class="fgl-muted">Every text style in the guide, largest first.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Containers</h2>';
+    if (!q && !state.filter) html += '<h2 class="fgl-h2" data-fgl-tab="Text sizes">1. Text sizes</h2><p class="fgl-muted">The 12 text sizes every guide uses, largest first. Changing one changes it everywhere in the guide.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Containers</h2>';
     TREE.concat(other.length ? [['Other', 'Not sorted yet.', other]] : []).forEach(function (t) {
       var body = '';
       t[2].forEach(function (g) {
@@ -352,38 +355,14 @@
   function renderType() {
     var box = document.getElementById('fgl-type');
     if (!box) return;
-    var probe = document.createElement('div');
-    probe.className = 'fgl-probe scc-fg-doc fgl-preview';
-    probe.setAttribute('inert', '');
-    probe.innerHTML = '<div class="scc-fg-doc-inner"></div>';
-    box.parentNode.appendChild(probe);
-    var styles = [];
-    TYPE.forEach(function (t) {
-      var list = state.result.found[t[1]];
-      if (!list.length) return;
-      // The first example that has this kind of text.
-      for (var i = 0; i < Math.min(list.length, 8); i++) {
-        draw(probe.firstChild, list[i], t[1]);
-        var el = probe.querySelector(t[2]);
-        if (!el) continue;
-        var s = getComputedStyle(el);
-        styles.push({ name: t[0], size: parseFloat(s.fontSize), font: s.fontFamily, weight: s.fontWeight, italic: s.fontStyle });
-        break;
-      }
-    });
-    probe.remove();
-    styles.sort(function (a, b) { return b.size - a.size; });
     box.innerHTML = '';
-    styles.forEach(function (s) {
+    TYPE.forEach(function (t) {
       var line = document.createElement('div');
       line.className = 'fgl-type-row';
-      line.innerHTML = '<span class="fgl-type-sample">' + esc(s.name) + '</span><span class="fgl-muted">' + Math.round(s.size) + ' px · ' + esc(s.font.split(',')[0].replace(/["']/g, '')) + '</span>';
-      var sample = line.firstChild.style;
-      sample.fontSize = s.size + 'px';
-      sample.fontFamily = s.font;
-      sample.fontWeight = s.weight;
-      sample.fontStyle = s.italic;
+      line.innerHTML = '<span class="fgl-type-sample' + (t[3] ? ' fgl-type-sample--head' : '') + '">' + esc(t[1]) + '</span><span class="fgl-muted fgl-type-use">' + esc(t[2]) + '</span><span class="fgl-muted"></span>';
+      line.firstChild.style.fontSize = 'var(--fg-type-' + t[0] + ')';
       box.appendChild(line);
+      line.lastChild.textContent = Math.round(parseFloat(getComputedStyle(line.firstChild).fontSize)) + ' px';
     });
   }
 

@@ -37,6 +37,16 @@ if (missing.length) {
   process.exit(1);
 }
 
+// ── Guide text sizes come from the shared styles (--fg-type-* in css/tokens.css) ──
+const ownSizes = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).concat(read('css/fg-interrogation.css'))
+  .flatMap((css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)])
+  .filter((m) => /scc-fg|scc-int/.test(m[1]) && /(?<![-\w])(font-size\s*:\s*|font\s*:\s*(?:(?:italic|bold|[1-9]00)\s+)*)(calc\()?[\d.]+(px|rem)\b/.test(m[2]))
+  .map((m) => m[1].trim().replace(/\s+/g, ' '));
+if (ownSizes.length) {
+  console.error('Guide text must use a var(--fg-type-*) size from css/tokens.css, not its own:\n  ' + ownSizes.join('\n  '));
+  process.exit(1);
+}
+
 // ── Fingerprint of the code and styles behind each component ──
 const files = {};
 const file = (f) => files[f] ?? (files[f] = read(f));
