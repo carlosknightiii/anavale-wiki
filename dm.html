@@ -9662,17 +9662,28 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 /* Current section strip under the pinned time bar. Absolute, so showing it
    never moves the document. */
 .scc-fg-now {
-  position: absolute; top: 100%; left: 0; right: 0; height: 44px; box-sizing: border-box;
-  display: flex; align-items: center; gap: 0.7rem; padding: 0 7px 0 16px;
-  color: var(--dm-text); background: var(--violet);
-  border-radius: 0 0 14px 14px; box-shadow: var(--cal-shadow-pop);
+  position: absolute; top: calc(100% + 6px); left: 8px; right: 8px; height: 48px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 0.7rem; padding: 0 8px 0 10px;
+  color: var(--white); background: var(--surface-0);
+  border: 1px solid var(--dm-text-muted); border-radius: 12px;
+  /* The first shadow blanks the gap under the time bar. */
+  box-shadow: 0 -7px 0 var(--surface-0), var(--cal-shadow-pop);
 }
-.scc-fg-now[hidden] { display: none; }
+.scc-fg-now[hidden], .scc-fg-now-act[hidden] { display: none; }
+.scc-fg-now-act { flex: none; font: 700 0.66rem var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; padding: 0.25rem 0.6rem; border: 1px solid var(--white); border-radius: 999px; }
 .scc-fg-now-name { flex: 1; min-width: 0; font: 700 1.1rem var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scc-fg-now-open { flex: none; height: 30px; padding: 0 14px; cursor: pointer; font: 700 0.82rem var(--font-sans); color: var(--dm-gold-text-on); background: var(--dm-gold); border: none; border-radius: var(--radius-sm); }
 .scc-fg-now-open:hover { background: var(--cal-gold-hover); }
 .scc-fg-now-open:focus-visible { outline: 2px solid var(--dm-text); outline-offset: 2px; }
-@media (max-width: 640px) { .scc-fg-now { padding-left: 10px; gap: 0.5rem; } .scc-fg-now-name { font-size: 0.85rem; } }
+@media (max-width: 640px) {
+  .scc-fg-now { padding: 0 6px 0 8px; gap: 0.5rem; }
+  /* Phone: the tag sits above the name so neither is squeezed. */
+  .scc-fg-now { height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; row-gap: 2px; }
+  .scc-fg-now[hidden] { display: none; }
+  .scc-fg-now-act { grid-column: 1; justify-self: start; border: 0; padding: 0; color: var(--dm-text-muted); font-size: 0.6rem; }
+  .scc-fg-now-name { grid-column: 1; font-size: 0.78rem; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .scc-fg-now-open { grid-column: 2; grid-row: 1 / span 2; }
+}
 /* S3 audit note 9: tiny edge buttons on the Field Guide. */
 .scc-fg-edge-btn {
   position: fixed; top: 68%; z-index: 455; width: 26px; height: 44px; padding: 0;
@@ -23304,7 +23315,8 @@ function sccFgBuildScrollIndicator() {
 
 // ── Current section strip (DM 2026-12-29): hangs under the pinned time bar
 // and names the scene being read, with the same names as the scene board.
-var SCC_FG_NOW_H = 44; // keep in step with .scc-fg-now's height
+// Room the strip takes under the bar; keep in step with .scc-fg-now's height.
+var SCC_FG_NOW_H = window.matchMedia('(max-width: 640px)').matches ? 66 : 54;
 var SCC_FG_NOW_TIMER = null;
 function sccFgNowUpdate(rebuilt) {
   var bar = document.getElementById('scc-time-bar');
@@ -23323,7 +23335,7 @@ function sccFgNowUpdate(rebuilt) {
   if (!strip) {
     strip = document.createElement('div');
     strip.className = 'scc-fg-now';
-    strip.innerHTML = '<span class="scc-fg-now-name"></span>'
+    strip.innerHTML = '<span class="scc-fg-now-act"></span><span class="scc-fg-now-name"></span>'
       + '<button type="button" class="scc-fg-now-open" onclick="sccFgOpenBoard()">Open Scenes</button>';
     bar.appendChild(strip);
     rebuilt = true;
@@ -23331,7 +23343,10 @@ function sccFgNowUpdate(rebuilt) {
   strip.hidden = false;
   if (rebuilt !== true && strip.dataset.scene === String(n)) return;
   strip.dataset.scene = String(n);
-  strip.firstChild.textContent = sccFgBoardIcon(n) + ' ' + sccFgBoardName(SCC_FG_BOARD.scenes[n].idx);
+  var act = sccFgBoardMeta(n, 'act');
+  strip.querySelector('.scc-fg-now-act').textContent = act;
+  strip.querySelector('.scc-fg-now-act').hidden = !act;
+  strip.querySelector('.scc-fg-now-name').textContent = sccFgBoardIcon(n) + ' ' + sccFgBoardName(SCC_FG_BOARD.scenes[n].idx);
 }
 // A short delay, so it reads the time bar after it has pinned or unpinned.
 function sccFgNowQueue() {
