@@ -6,6 +6,12 @@
 
 ---
 
+**2026-12-29 (request `16dca076`) - New combat setup screens: Saved Encounters, ready screen, Create Fight - `js/combat-setup/`, `css/combat-setup.css`, `dm.html`.**
+The DM approved all mockups (73 comments) and said "merge". The old Saved Encounters column and Build Encounter panel are gone. Kept at the DM's word: edit, delete, creature stats. Removed from this screen: Battle map and Quest links (their data is still saved). One Loot box per fight, no loot per enemy. "What might happen" rules are stored in `combat_encounters.events` and act during the fight (join, flee, remind), each once, with Undo. Old Field Guide events are kept. Also fixed: a double tap on Start opened two combat screens, a new quick fight reopened the last one, Start over opened an empty fight, and Share Equally was cut off on narrow phones.
+Tested with browser automation on a copy of the data, with the loot SQL run on a local Postgres. Not tested: real phones or iPads, real pictures. The old staging functions in `dm.html` are now unused and can be removed.
+
+---
+
 **2026-12-29 (later) - Flee, automatic XP, Leave the rest behind.** The DM asked for all three. Enemies have a Flee button (turns are skipped, the fight ends when every enemy is down or gone, Bring back undoes it). After a fight there is no XP pop-up: the fight's XP (every enemy, fled ones too) is split equally between the players who fought, allies left out, and the DM lands on the fight's Field Guide card; remove an award in Players > Party XP. The loot panel has "Leave the rest behind", which confirms, hands out what was taken plus the coin, and drops the rest (`loot_leave` in `db/2026-12-29-battle-loot.sql`, run on the live database). Checked with three players claiming: each got exactly their picks.
 
 ---
