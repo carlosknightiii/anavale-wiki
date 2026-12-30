@@ -34,7 +34,12 @@
   function creatureEntry(key, row, creature, label, ally, character) {
     var ab = [creature.str, creature.dex, creature.con, creature.int, creature.wis, creature.cha];
     var art = (character && character.image) || creature.image || '';
-    var multi = (creature.actions || []).some(function (x) { return x.name === 'Multiattack'; });
+    /* Actions that are not plain attacks but the DM still needs, such as the Broodmother's Web. */
+    var moves = (creature.actions || []).filter(function (x) {
+      return x.name !== 'Multiattack' && !/spellcasting/i.test(x.name || '') &&
+        (/recharge/i.test(x.name || '') || /saving throw/i.test(x.description || ''));
+    });
+    var multi = (creature.actions || []).filter(function (x) { return x.name === 'Multiattack'; });
     return {
       key: key, ref: creature.id, name: label, short: label.replace(/^Constable /, ''),
       team: ally ? 'h' : 'e', side: ally ? SIDE.ally : SIDE.e,
@@ -45,7 +50,7 @@
       max: creature.hp_max, ac: creature.ac, speed: creature.speed_ft || 30,
       init: signed(mod(creature.dex)), initMod: mod(creature.dex), ab: ab, note: '',
       acts: (creature.attacks || []).map(function (a, i) { return attackAct(a, i); }),
-      special: (creature.traits || []).concat(multi ? creature.actions.filter(function (x) { return x.name === 'Multiattack'; }) : [])
+      special: moves.concat(creature.traits || [], multi)
         .map(function (t) { return [t.name, t.description]; })
     };
   }
