@@ -5,7 +5,7 @@
   'use strict';
   var KEY = 'anv-combat-';
   var CONDNAME = { fading: 'Fading Stage 1', drained: 'Color-Drained' };
-  var open = null;
+  var open = null, starts = 0;
 
   function condNames(keys) { return keys.map(function (k) { return CONDNAME[k] || k.charAt(0).toUpperCase() + k.slice(1); }); }
   function condKey(n) { var k = String(n).toLowerCase().replace(/[^a-z]/g, ''); return /^fadingstage/.test(k) ? 'fading' : k === 'colordrained' ? 'drained' : k; }
@@ -19,6 +19,8 @@
   /* cfg: { id, name, combatants (staged rows, with .initiative), events, session, onClose, onRestart, onDone } */
   function start(cfg) {
     close();
+    // Two taps on Start must not build two screens: only the last one asked for is drawn.
+    var asked = ++starts;
     var saved = read(cfg.id);
     if (saved && saved.final) { drop(cfg.id); saved = null; }
     if (saved && saved.combatants) { cfg.combatants = saved.combatants; }
@@ -30,6 +32,7 @@
       sccFetch('spells', ''),
       (window.CHARACTERS && window.CHARACTERS.length) ? Promise.resolve(window.CHARACTERS) : sccFetch('world_characters', '')
     ]).then(function (res) {
+      if (asked !== starts) return;
       var sheets = res[1], spells = res[2], characters = res[3];
       if (!Array.isArray(sheets) || !Array.isArray(spells)) throw new Error('data');
       var items = window.ITEMS || [];
@@ -50,8 +53,17 @@
       var rolls = {}, counts = {};
       cfg.combatants.forEach(function (row) {
         if (row.isPC) { rolls[row.id] = row.initiative; return; }
-        for (var i = 0; i < Math.max(1, row.qty || 1); i++) rolls[row.id + '#' + (counts[row.id] = (counts[row.id] || 0) + 1)] = row.initiative;
+        for (var i = 0; i < Math.max(1, row.qty || 1); i++) rolls[row.id + '#' + (counts[row.id] = (counts[row.id] || 0) + 1)] = row.inits && row.inits[i] != null ? row.inits[i] : row.initiative;
       });
+      // Late arrivals get their roll once, and keep it if the page is reloaded.
+      var held = (saved && saved.reserveRolls) || {};
+      Object.keys(data.reserve).forEach(function (id) {
+        data.reserve[id].forEach(function (k) {
+          if (held[k] == null) held[k] = Math.floor(Math.random() * 20) + 1 + data.fighters[k].initMod;
+          rolls[k] = held[k];
+        });
+      });
+      cfg.reserve = data.reserve; cfg.reserveRolls = held;
       var thumbs = function (list) { var m = {}; list.forEach(function (x) { m[x.id] = Object.assign({}, x, { image_thumb: small(x.image) }); }); return m; };
       var itemMap = thumbs(items);
       data.loot.forEach(function (l) {
@@ -204,6 +216,7 @@
         if (cfg.onRestart) cfg.onRestart();
       },
       onFinalize: function (assign, where, leave) {
+        cur.tally();
         if (cur.lootId) queue.then(function () { finalizeShared(cfg, cur, prepared, where, mounts, leave); });
         else finalize(cfg, cur, prepared, assign, where);
       }
@@ -212,14 +225,33 @@
     function keep(state) {
       var rec = read(cfg.id) || {};
       rec.combatants = cfg.combatants;
+      rec.reserveRolls = cfg.reserveRolls;
       rec.state = state;
       write(cfg.id, rec);
     }
+
+    var tally = function () {
+      var st = cur.host.logic.state, extra = [];
+      Object.keys(cfg.reserve).forEach(function (id) {
+        cfg.reserve[id].forEach(function (k) { if (!(st.away || {})[k] && fighters[k].team === 'e') extra.push({ id: fighters[k].ref, name: fighters[k].name.replace(/ \d+$/, '') }); });
+      });
+      cfg.arrived = extra;
+    };
+    cur.tally = tally;
 
     window.__combatData = data;
     cur.host = new window.DC.Host(stage, { tpl: tpl, script: 'var Component=window.CombatScreen.component(DCLogic,window.__combatData);' }, {}, {
       beforeMount: function (logic) {
         // Player sheets are the truth for player hit points and conditions, also after a reload.
+        if (!prepared.saved) {
+          var away = {}, pending = {}, order = prepared.order;
+          (cfg.events || []).forEach(function (e) {
+            (cfg.reserve[e.id] || []).forEach(function (k) { away[k] = true; if (e.trigger === 'round') pending[k] = true; });
+          });
+          var first = 0;
+          while (first < order.length - 1 && away[order[first][0]]) first++;
+          logic.state = Object.assign({}, logic.state, { away: away, pending: pending, fired: {}, turn: first });
+        }
         var st = logic.state, hp = Object.assign({}, st.hp), temp = Object.assign({}, st.temp), conds = Object.assign({}, st.conds), ds = Object.assign({}, st.ds);
         pcs.forEach(function (k) { var r = cur.remote[k]; if (!r) return; hp[k] = r.hp; temp[k] = r.temp; conds[k] = r.conds; ds[k] = r.ds; });
         logic.state = Object.assign({}, st, { hp: hp, temp: temp, conds: conds, ds: ds });
@@ -227,8 +259,107 @@
       onState: function (prev, next) {
         if (!cur.fromSheet) pcs.forEach(function (k) { writeSheet(k, prev, next); });
         keep(next);
+        later();
       }
     });
+    // Rules run after the change that set them off has been drawn.
+    function later() {
+      if (cur.queued) return;
+      cur.queued = true;
+      setTimeout(function () { cur.queued = false; if (open === cur) rules(); }, 0);
+    }
+
+    /* "What might happen": joins and flights happen on their own, each once, and can be undone. */
+    function rules() {
+      var logic = cur.host && cur.host.logic;
+      if (!logic) return;
+      var st = logic.state, away = Object.assign({}, st.away), pending = Object.assign({}, st.pending), fled = Object.assign({}, st.fled), fired = Object.assign({}, st.fired);
+      var keys = Object.keys(fighters);
+      var here = function (k) { return !away[k]; };
+      var foesHere = keys.filter(function (k) { return fighters[k].team === 'e' && here(k); });
+      var half = function (k) { return st.hp[k] < fighters[k].max / 2; };
+      var down = foesHere.some(function (k) { return st.hp[k] === 0; });
+      var done = [];
+      (cfg.events || []).forEach(function (e) {
+        if (!e.action || e.trigger === 'entire') return;
+        var manual = e.trigger === 'if' && e.cond === 'manual';
+        var go = st.run === e.id || (e.trigger === 'round' ? st.round >= (e.round || 1) : e.cond === 'down' ? down : e.cond === 'half' ? foesHere.some(half) : false);
+        if (e.action === 'join_foe' || e.action === 'join_ally') {
+          var coming = (cfg.reserve[e.id] || []).filter(function (k) { return away[k]; });
+          if (!go || (fired[e.id] && st.run !== e.id) || !coming.length) return;
+          fired[e.id] = true;
+          coming.forEach(function (k) { delete away[k]; delete pending[k]; });
+          done.push({ text: coming.map(function (k) { return fighters[k].name; }).join(', ') + (e.action === 'join_ally' ? ' joins your side' : ' joins against you'), note: e.note, id: e.id, undo: { away: coming } });
+        } else if (e.action === 'flee') {
+          var ran = [];
+          (e.who || []).forEach(function (w) {
+            var mine = keys.filter(function (k) { return here(k) && !fighters[k].pc && (w.id === '*' ? fighters[k].team === 'e' : fighters[k].ref === w.id); });
+            // "Below half HP": each one runs when they are hurt that much. Otherwise the listed number go together.
+            var pick = mine.filter(function (k) { return !fled[k] && st.hp[k] > 0 && (!fired[e.id + ':' + k] || st.run === e.id); });
+            if (e.trigger === 'if' && e.cond === 'half' && st.run !== e.id) pick = pick.filter(half);
+            else if (!go || (fired[e.id] && st.run !== e.id)) pick = [];
+            else if (w.id !== '*') pick = pick.slice(0, Math.max(1, w.qty || 1));
+            pick.forEach(function (k) { fled[k] = true; fired[e.id + ':' + k] = true; ran.push(k); });
+          });
+          if (go && (!(e.trigger === 'if' && e.cond === 'half') || st.run === e.id)) fired[e.id] = true;
+          if (ran.length) done.push({ text: ran.map(function (k) { return fighters[k].name; }).join(', ') + (ran.length > 1 ? ' flee' : ' flees'), note: e.note, id: e.id, undo: { fled: ran } });
+        } else if (go && !fired[e.id]) {
+          fired[e.id] = true;
+          if (e.trigger !== 'round') done.push({ text: e.title, note: e.note });
+        }
+      });
+      var changed = JSON.stringify(fired) !== JSON.stringify(st.fired || {}) || st.run;
+      if (changed) logic.setState({ away: away, pending: pending, fled: fled, fired: fired, run: null });
+      done.forEach(notice);
+      manualButtons();
+    }
+    function tray() {
+      var t = cur.wrap.querySelector('.acs-tray');
+      if (!t) { t = document.createElement('div'); t.className = 'acs-tray'; cur.wrap.appendChild(t); }
+      return t;
+    }
+    function button(text, run) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = text; b.addEventListener('click', run);
+      return b;
+    }
+    function notice(n) {
+      var card = document.createElement('div'), words = document.createElement('span');
+      card.className = 'acs-notice';
+      words.textContent = n.text + (n.note && n.note !== n.text ? ': ' + n.note : '');
+      card.appendChild(words);
+      if (n.undo) card.appendChild(button('Undo', function () {
+        var st = cur.host.logic.state, away = Object.assign({}, st.away), fled = Object.assign({}, st.fled);
+        (n.undo.away || []).forEach(function (k) { away[k] = true; });
+        (n.undo.fled || []).forEach(function (k) { delete fled[k]; });
+        // An undone rule gets a button, so a slip of the finger does not lose it for the whole fight.
+        var fired = Object.assign({}, st.fired);
+        fired[n.id] = 'undone';
+        cur.host.logic.setState({ away: away, fled: fled, fired: fired });
+        card.remove();
+      }));
+      card.appendChild(button('OK', function () { card.remove(); }));
+      tray().appendChild(card);
+    }
+    /* Rules that wait for the DM's word get a button. */
+    function manualButtons() {
+      var st = cur.host.logic.state, t = tray(), box = t.querySelector('.acs-manual');
+      var waiting = (cfg.events || []).filter(function (e) {
+        var f = (st.fired || {})[e.id];
+        return e.action && e.action !== 'remind' && (f === 'undone' || (e.trigger === 'if' && e.cond === 'manual' && !f));
+      });
+      var keys = Object.keys(fighters), held = keys.filter(function (k) { return (st.away || {})[k] && (st.pending || {})[k]; });
+      var cleared = held.length && keys.every(function (k) { return fighters[k].team !== 'e' || (st.away || {})[k] || st.hp[k] === 0 || (st.fled || {})[k]; });
+      var sig = waiting.map(function (e) { return e.id; }).join(',') + (cleared ? '|end' : '');
+      if (box && box.dataset.sig === sig) return;
+      if (box) box.remove();
+      if (!waiting.length && !cleared) return;
+      box = document.createElement('div'); box.className = 'acs-manual'; box.dataset.sig = sig;
+      waiting.forEach(function (e) { box.appendChild(button('Now: ' + e.title, function () { cur.host.logic.setState({ run: e.id }); })); });
+      if (cleared) box.appendChild(button('End the fight without the late arrivals', function () { cur.host.logic.setState({ pending: {} }); }));
+      t.appendChild(box);
+    }
+    cur.rules = rules;
 
     // Only what the DM changed is applied, on top of the sheet as it is at that moment, so a change the
     // player made a second ago is never overwritten.
@@ -299,6 +430,7 @@
       }).catch(function () { /* next tick tries again */ });
     }, 5000));
     keep(cur.host.logic.state);
+    later();
   }
 
   function sheetState(s) {
@@ -370,7 +502,7 @@
       drop(cfg.id);
       showDMToast('Loot and coin are in their bags \u2713', 'success');
       close();
-      if (cfg.onDone) cfg.onDone();
+      if (cfg.onDone) cfg.onDone(cfg.arrived || []);
     });
   }
 
@@ -400,7 +532,7 @@
         drop(cfg.id);
         showDMToast('Loot and coin are in their bags \u2713', 'success');
         close();
-        if (cfg.onDone) cfg.onDone();
+        if (cfg.onDone) cfg.onDone(cfg.arrived || []);
       });
     }).catch(function (e) {
       console.error('loot', e);

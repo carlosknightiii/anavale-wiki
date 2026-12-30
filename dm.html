@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anavale DM Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/tokens.css?v=20261228a">
+<link rel="stylesheet" href="css/tokens.css?v=20261230a">
+<link rel="stylesheet" href="css/combat-setup.css?v=20261230b">
 <link rel="stylesheet" href="css/wiki.css">
 <link rel="stylesheet" href="css/calendar.css?v=20261228a">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261223a">
@@ -3522,7 +3523,6 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
         <!-- ══ PANEL: COMBAT ══════════════════ -->
         <div class="scc-panel" id="scc-panel-combat">
           <div class="scc-panel-inner">
-            <div class="scc-section-title">Combat</div>
             <!-- Shown only while viewing a locked historical session (.scc-audit-mode) --
                  combat state has never persisted per-session (see CLAUDE.md), so a past
                  session has no real combat data to show here regardless. Replaces the
@@ -3530,140 +3530,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
             <div class="scc-combat-audit-note" id="scc-combat-audit-note">
               Combat isn't tracked per session — there's nothing to show for this historical session. Return to the current session (above) to use the encounter tracker.
             </div>
-            <!-- Redesigned per the DM's own Figma layout (P0tcVgf02XeI13Tz0TtRaX,
-                 node 122:483) -- a fixed-width Saved Encounters column of cards
-                 (add/edit/close in place) beside a wider Build Encounter panel
-                 (Details/Session Roster/Combatants/Total Loot), all under the
-                 .scc-cb2- class prefix so this whole redesign's CSS lives in one
-                 clearly-scoped block rather than reusing/overloading the pre-
-                 redesign class names. -->
-            <div class="scc-cb2-row" id="scc-cb2-row">
-              <!-- Saved Encounters — pre-staged fights built ahead of time, stored in
-                   combat_encounters (name + combatant list w/ per-row quantities,
-                   location, quest_ids). Deliberately separate from live combat state
-                   (SCC_INITIATIVE) -- these are templates to load INTO staging, not
-                   something combat itself reads from. Hidden alongside the rest of
-                   the builder once a fight actually starts, since there's nothing to
-                   load mid-fight. -->
-              <div class="scc-cb2-saved-col scc-saved-encounters-block" id="scc-saved-encounters-block">
-                <div class="scc-cb2-col-title">Saved Encounters</div>
-                <button type="button" class="scc-cb2-add-card" onclick="sccStartNewEncounter()">+ ADD</button>
-                <div class="scc-saved-encounters-list" id="scc-saved-encounters-list"><div class="scc-empty-state">Loading&#8230;</div></div>
-              </div>
-              <!-- Encounter builder -->
-              <div class="scc-cb2-build-col">
-                <div class="scc-combat-builder scc-cb2-build-panel">
-                  <div class="scc-cb2-build-header">
-                    <div class="scc-cb2-build-title">Build Encounter</div>
-                    <!-- Relocated here (top-right of the panel) and simplified to just
-                         "Start Combat" per direct DM ask -- was buried at the bottom of
-                         the Combatants section reading "⚔ Start Combat — Sort by
-                         Initiative". Same id/onclick/title/show-hide logic untouched,
-                         only its position and label changed. -->
-                    <button class="scc-start-combat-btn scc-cb2-start-combat-btn" id="scc-start-combat-btn" onclick="sccStartCombat()" style="display:none" title="Uses any initiative you've already typed as-is; rolls a d20+DEX for anyone left blank, then sorts the full list.">Start Combat</button>
-                  </div>
-
-                  <div class="scc-cb2-details">
-                    <div class="scc-cb2-section-label">Details</div>
-                    <div class="scc-cb2-details-row">
-                      <div class="scc-cb2-field">
-                        <label for="scc-encounter-save-name">Name</label>
-                        <input type="text" class="scc-cb2-input" id="scc-encounter-save-name" placeholder="Name this encounter…" maxlength="120">
-                      </div>
-                      <!-- Real search-and-pick, reusing the exact component Session
-                           Setup's own Assign Session Entities uses for its Locations
-                           picker (SCC_PICKER_SOURCES.location as the data source, the
-                           same .scc-picker-search/.scc-picker-dropdown/.scc-picker-option
-                           markup+CSS, the same .scc-browse-btn "Browse All" affordance)
-                           in place of free text. #scc-encounter-location stays the exact
-                           same plain <input> every save/edit/reset path already reads
-                           .value from -- only how its value gets set changed, so none of
-                           that code needed touching. Kept genuinely typeable (not
-                           readonly) rather than locked to a picked id, since the column
-                           itself has always been free text and a DM typing a name that
-                           happens to match nothing should still be able to save it, same
-                           as before this fix. -->
-                      <!-- Browse All lives directly under the Location input now, inside
-                           this same field -- it was previously a separate full-width row
-                           below the whole Name/Location/Difficulty line, which put it
-                           visually under Name (the first field, sharing that same left
-                           edge) instead of the field it actually controls. Direct DM
-                           correction. -->
-                      <div class="scc-cb2-field scc-picker-group">
-                        <label for="scc-encounter-location">Location</label>
-                        <div class="scc-picker-search-wrap" style="position:relative;">
-                          <input type="text" class="scc-cb2-input scc-picker-search" id="scc-encounter-location" placeholder="Search cities, POIs, nations…" maxlength="120" oninput="sccEncounterLocationSearch(this.value)" autocomplete="off">
-                          <div class="scc-picker-dropdown" id="scc-encounter-location-drop"></div>
-                        </div>
-                        <button type="button" class="scc-browse-btn scc-cb2-location-browse-btn" onclick="sccToggleEncounterLocationBrowse()">Browse All Locations ▾</button>
-                        <div class="scc-browse-panel" id="scc-browse-encounter-location"></div>
-                      </div>
-                      <!-- Same row as Location, not its own line below Quests -- a direct
-                           DM ask, deliberately deviating from the Figma reference (122:483
-                           has Difficulty full-width below the Quests field). -->
-                      <div class="scc-cb2-difficulty">
-                        <span class="scc-cb2-diff-label">Difficulty</span>
-                        <span class="scc-diff-value" id="scc-diff-value">—</span>
-                      </div>
-                    </div>
-                    <div class="scc-cb2-field scc-picker-group">
-                      <label>Quests</label>
-                      <div class="scc-cb2-select-input" id="scc-encounter-quests-toggle" onclick="sccToggleQuestPicker()">
-                        <span id="scc-encounter-quests-display">None</span>
-                        <span class="scc-cb2-chevron" aria-hidden="true">&#9662;</span>
-                      </div>
-                      <div class="scc-picker-dropdown" id="scc-encounter-quest-drop"></div>
-                    </div>
-                  </div>
-
-                  <div class="scc-cb2-section">
-                    <div class="scc-cb2-section-label">Session Roster</div>
-                    <button type="button" class="scc-cb2-pill-btn" id="scc-add-all-players-btn" onclick="sccAddAllPlayers()">+ Add Players</button>
-                    <div class="scc-combat-session-creatures" id="scc-combat-session-creatures"></div>
-                  </div>
-
-                  <div class="scc-cb2-section">
-                    <div class="scc-cb2-section-label">Combatants</div>
-                    <div class="scc-cb2-search-row">
-                      <div class="scc-picker-group" id="scc-combat-search-group" style="flex:1">
-                        <div class="scc-picker-search-wrap">
-                          <input type="text" class="scc-picker-search scc-cb2-search-input" id="scc-pick-combatant" placeholder="Search…" oninput="sccCombatantSearch(this.value)">
-                          <div class="scc-picker-dropdown" id="scc-drop-combatant"></div>
-                        </div>
-                      </div>
-                      <button type="button" class="scc-cb2-pill-btn" id="scc-cb2-filters-toggle-btn" onclick="sccToggleCombatFiltersBar()">FILTERS</button>
-                    </div>
-                    <div class="scc-combat-filters-bar scc-cb2-filters-bar" id="scc-combat-filters-bar" style="display:none">
-                      <select id="scc-cf-tier" class="cm-select" onchange="sccCombatFilterChanged()"><option value="">Tier: All</option></select>
-                      <select id="scc-cf-category" class="cm-select" onchange="sccCombatFilterChanged()"><option value="">Category: All</option></select>
-                      <select id="scc-cf-region" class="cm-select" onchange="sccCombatFilterChanged()"><option value="">Region: All</option></select>
-                      <select id="scc-cf-type" class="cm-select" onchange="sccCombatFilterChanged()" title="Creature type (race) — only populated on a few creatures today"><option value="">Type: All</option></select>
-                      <select id="scc-cf-cr" class="cm-select" onchange="sccCombatFilterChanged()" title="Challenge Rating — only populated on a few creatures today"><option value="">CR: All</option></select>
-                      <select id="scc-cf-faction" class="cm-select" onchange="sccCombatFilterChanged()" title="Matched from each creature's own tags against real organizations/nations — not every creature has a tag that resolves to one"><option value="">Faction: All</option></select>
-                      <button type="button" class="scc-combat-filters-reset" onclick="sccCombatResetFilters()">Reset</button>
-                    </div>
-                    <div id="scc-combatant-staging" class="scc-combatant-staging">
-                      <div class="scc-empty-state">Add creatures and players above to build the encounter.</div>
-                    </div>
-                    <!-- Start Combat itself moved to the panel's top-right header, see
-                         .scc-cb2-build-header above -- this row is Clear All only now. -->
-                    <div class="scc-cb2-staging-actions">
-                      <button class="scc-btn-sm scc-btn-danger" id="scc-clear-all-btn" onclick="sccClearAllCombatants()" style="display:none">Clear All</button>
-                    </div>
-                  </div>
-
-                  <div class="scc-cb2-section" id="scc-cb2-total-loot-section">
-                    <div class="scc-cb2-section-label">Total Loot</div>
-                    <div class="scc-loot-totals-bar" id="scc-loot-totals"></div>
-                  </div>
-
-                  <div class="scc-cb2-bottom-row">
-                    <button type="button" class="scc-cb2-delete-btn" id="scc-cb2-delete-encounter-btn" onclick="sccDeleteEditingEncounter()" style="display:none">DELETE</button>
-                    <button type="button" class="scc-btn-primary scc-cb2-save-btn" id="scc-encounter-save-primary-btn" onclick="sccSaveEncounterPrimary()">Save</button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <!-- Saved Encounters, the ready screen and Create Fight are drawn here by js/combat-setup/setup.js -->
             <!-- Initiative tracker (hidden until combat starts) -->
             <div class="scc-initiative-tracker" id="scc-initiative-tracker" style="display:none">
               <div class="scc-combat-header-row">
@@ -4274,10 +4141,10 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="js/dm-party-location.js?v=20261227a"></script>
 <script src="js/dm-xp.js?v=20261229a"></script>
 <script src="sheet/next/v2/dc.js?v=20261229"></script>
-<script src="js/combat-data.js?v=20261229"></script>
+<script src="js/combat-data.js?v=20261230a"></script>
 <script src="js/loot/api.js?v=20261229b"></script>
-<script src="js/combat/screen.js?v=20261229h"></script>
-<script src="js/combat/host.js?v=20261229f"></script>
+<script src="js/combat/screen.js?v=20261230a"></script>
+<script src="js/combat/host.js?v=20261230a"></script>
 <style>
 #anv-combat{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;background:var(--dm-bg,#0a0a0f);overflow:hidden;font-family:var(--font-sans)}
 #anv-combat-stage{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0}
@@ -29855,8 +29722,9 @@ function sccOpenCombatScreen(cfg) {
   SCC_IN_COMBAT = true;
   cfg.session = sccFgActiveSessionNum();
   cfg.onClose = cfg.onFail = function() { SCC_IN_COMBAT = false; };
-  cfg.onRestart = function() { SCC_IN_COMBAT = false; sccStartCombat(); };
-  cfg.onDone = function() { sccAfterCombat(cfg.id, staged); };
+  var fresh = JSON.parse(JSON.stringify(staged));
+  cfg.onRestart = function() { SCC_IN_COMBAT = false; sccOpenCombatScreen({ id: cfg.id, name: cfg.name, events: cfg.events, combatants: fresh }); };
+  cfg.onDone = function(arrived) { sccAfterCombat(cfg.id, staged.concat(arrived || [])); };
   return CombatHost.start(cfg);
 }
 
@@ -33007,5 +32875,6 @@ function sccHandleUrlRouting() {
 }
 
 </script>
+<script src="js/combat-setup/setup.js?v=20261230b"></script>
 </body>
 </html>

@@ -99,7 +99,7 @@
       var cr = creatures[row.id];
       if (!cr) { missing.push(row.name); return; }
       var info = readRowName(row);
-      var character = info.ally ? (src.characters || []).filter(function (c) {
+      var character = row.as ? byId(src.characters)[row.as] : info.ally ? (src.characters || []).filter(function (c) {
         return info.name.indexOf(c.name.split(' ')[0]) >= 0;
       })[0] : null;
       var qty = Math.max(1, row.qty || 1);
@@ -122,10 +122,26 @@
       });
     });
 
+    /* People who join part way ("What might happen"): built now, held back until their moment. */
+    var reserve = {};
+    (enc.events || []).forEach(function (e) {
+      if (e.action !== 'join_foe' && e.action !== 'join_ally') return;
+      (e.who || []).forEach(function (w) {
+        var cr = creatures[w.id];
+        if (!cr) { missing.push(w.id); return; }
+        for (var i = 0; i < Math.max(1, w.qty || 1); i++) {
+          var n = (counts[cr.id] = (counts[cr.id] || 0) + 1), key = cr.id + '#' + n;
+          add(creatureEntry(key, {}, cr, cr.name + ' ' + n, e.action === 'join_ally', null), cr.hp_max, 0, []);
+          (reserve[e.id] || (reserve[e.id] = [])).push(key);
+        }
+      });
+    });
+
     return {
+      reserve: reserve,
       id: enc.id, name: enc.name, fighters: fighters, keys: keys, start: start, coins: coins,
       loot: lootOrder.map(function (id) { return loot[id]; }),
-      events: enc.events || [], missing: missing
+      events: (enc.events || []).filter(function (e) { return e.kind !== 'summary'; }), missing: missing
     };
   }
 
