@@ -138,7 +138,7 @@
   // { trail: [...parents, current], title, section, action }
   function page() {
     var tab = CURRENT_TAB;
-    if (tab === 'sessions') return { trail: [SESSIONS()], title: 'All Sessions', section: 'sessions' };
+    if (tab === 'sessions') return { trail: [SESSIONS()], title: 'All Sessions', section: 'sessions', action: ['+ Add Session', function () { sccOpenAddSessionModal(); }] };
     if (tab === 'manage') return { trail: [MANAGE()], title: 'All Entities', section: 'manage', action: ['+ New Entry', function () { switchTab('add'); update(); }] };
     if (tab === 'quests') return { trail: [MANAGE()], title: 'All Quests', section: 'manage' };
     if (tab === 'players') return { trail: [MANAGE()], title: 'All Players', section: 'manage' };

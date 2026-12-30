@@ -1235,6 +1235,7 @@ select:not([multiple]):not([size]) {
 .dm-app { margin-top: var(--dm-env-banner-h); min-height: calc(100vh - var(--dm-env-banner-h)); }
 </style>
 <link rel="stylesheet" href="css/dm-header.css?v=20261230a">
+<link rel="stylesheet" href="css/sessions.css?v=20261230a">
 </head>
 <body>
 
@@ -3320,28 +3321,8 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
             <div class="dm-form-subtitle" style="margin-bottom:0">Every session, past and upcoming — click one to open it.</div>
           </div>
         </div>
-        <div class="scc-sessions-list-wrap">
-          <div class="scc-sessions-list-actions">
-            <label class="scc-sessions-archive-toggle">
-              <input type="checkbox" id="scc-sessions-show-archived" onchange="sccToggleShowArchived()">
-              Show archived
-            </label>
-            <button class="scc-btn-primary" onclick="sccOpenAddSessionModal()">+ Add Session</button>
-          </div>
-          <!-- Was a "Sort by" <select> -- replaced with real clickable column
-               headers, same click-to-sort/click-again-to-reverse pattern as
-               any normal sortable table. id="scc-sessions-list-header" so
-               sccRenderSessionsList() can update each header's arrow
-               indicator to reflect the current sort column/direction. -->
-          <div class="scc-sessions-list-header" id="scc-sessions-list-header">
-            <button type="button" class="scc-sessions-sort-th" data-sort="session_number" onclick="sccSessionsSortByColumn('session_number')">Session<span class="scc-sessions-sort-arrow"></span></button>
-            <button type="button" class="scc-sessions-sort-th" data-sort="date" onclick="sccSessionsSortByColumn('date')">Date<span class="scc-sessions-sort-arrow"></span></button>
-            <button type="button" class="scc-sessions-sort-th" data-sort="status" onclick="sccSessionsSortByColumn('status')">Status<span class="scc-sessions-sort-arrow"></span></button>
-            <button type="button" class="scc-sessions-sort-th" data-sort="archived" onclick="sccSessionsSortByColumn('archived')">Archived<span class="scc-sessions-sort-arrow"></span></button>
-          </div>
-          <div class="scc-sessions-list" id="scc-sessions-list">
-            <div style="text-align:center;color:var(--dm-text-faint);padding:2rem;font-style:italic;">Loading sessions…</div>
-          </div>
+        <div class="ses-page" id="scc-sessions-list">
+          <div class="scc-empty-state">Loading sessions&#8230;</div>
         </div>
       </div><!-- /form-sessions -->
 
@@ -5668,82 +5649,6 @@ button.qd-person:hover { border-color: var(--blue-100); }
   padding: 2rem;
   text-align: center;
 }
-/* ── Sessions list page (Figma 108:2507) ── */
-.scc-sessions-list-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  margin-top: 1.5rem;
-}
-.scc-sessions-list-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-/* Column header row -- same grid-template-columns as .scc-sessions-list-row
-   below, so header labels line up with their real column regardless of
-   variable-width content (status select, archive button) in the rows
-   underneath. Each header is a real <button>, not just a styled span --
-   click to sort by that column, click the same one again to reverse
-   direction, same pattern as any normal sortable table. */
-.scc-sessions-list-header {
-  display: grid;
-  grid-template-columns: 1fr 90px 200px 150px;
-  gap: 10px;
-  padding: 0 18px;
-}
-.scc-sessions-sort-th {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  background: none;
-  border: none;
-  padding: 0.3rem 0;
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--dm-text-faint);
-  cursor: pointer;
-  text-align: left;
-  transition: var(--dm-transition);
-}
-.scc-sessions-sort-th:hover { color: var(--dm-text-muted); }
-.scc-sessions-sort-th.scc-sessions-sort-th--active { color: var(--dm-gold); }
-.scc-sessions-sort-arrow { font-size: 0.7rem; line-height: 1; }
-.scc-sessions-archive-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
-  color: var(--dm-text-muted);
-  cursor: pointer;
-}
-.scc-sessions-archive-toggle input { cursor: pointer; }
-.scc-sessions-list-row-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
-.scc-sessions-list-archive-btn {
-  background: transparent;
-  border: 1px solid var(--dm-border-mid);
-  border-radius: var(--dm-radius-sm);
-  color: var(--dm-text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  padding: 0.25rem 0.6rem;
-  cursor: pointer;
-  transition: var(--dm-transition);
-}
-.scc-sessions-list-archive-btn:hover { color: var(--dm-gold); border-color: var(--scc-border-gold); }
-.scc-sessions-list-row--archived { opacity: 0.6; }
-.scc-sessions-list-archived-tag {
-  font-family: var(--font-sans);
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--dm-text-faint);
-  border: 1px solid var(--dm-border-mid);
-  border-radius: 8px;
-  padding: 0.1rem 0.4rem;
-  flex-shrink: 0;
-}
 /* Session lifecycle badge -- deliberately distinct in shape/color from the
    Archived tag right next to it (different concept: this is where a
    session sits in its own run, archived is just visibility). */
@@ -5770,40 +5675,6 @@ button.qd-person:hover { border-color: var(--blue-100); }
   font-size: 0.75rem;
   padding: 0.2rem 0.4rem;
 }
-.scc-sessions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-/* Same grid-template-columns as .scc-sessions-list-header above, so every
-   row's 4 real columns (name/date/status/archived) line up under their
-   header regardless of variable-width content within each. */
-.scc-sessions-list-row {
-  display: grid;
-  grid-template-columns: 1fr 90px 200px 150px;
-  align-items: center;
-  gap: 10px;
-  background: var(--blue-700);
-  border-radius: var(--radius);
-  padding: 8px 18px;
-  cursor: pointer;
-  transition: var(--dm-transition);
-}
-.scc-sessions-list-row:hover { background: var(--blue-600); }
-.scc-sessions-list-name {
-  min-width: 0;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  color: var(--dm-gold);
-  text-decoration: underline;
-}
-.scc-sessions-list-date {
-  font-family: var(--font-sans);
-  font-weight: 300;
-  color: var(--dm-text);
-  text-align: right;
-}
-.scc-sessions-list-status-cell { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 /* ── Setup Grid ── */
 .scc-setup-grid {
   display: grid;
@@ -13146,12 +13017,6 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-live-tabs-wrap { padding-left: 0; }
   .scc-fg-doc-inner { padding: 1rem var(--dm-mobile-pad) 2rem; }
   .scc-fg-box { padding: 0.65rem 0.75rem; }
-  /* Sessions list (the "< Back" destination): its 4-column grid
-     (1fr 90px 200px 150px = 567px measured) can't fit a phone; header and
-     rows both become a 2x2 grid (Session/Date over Status/Archived), same
-     auto-placement in both so the sort buttons still line up. */
-  .scc-sessions-list-header, .scc-sessions-list-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
-  .scc-sessions-list-row { padding: 8px var(--dm-mobile-pad); }
   /* 4) type scale */
   .dm-form-title { font-size: var(--text-xl); }
   .scc-fg-doc-title { font-size: 1.4rem; }
@@ -25857,78 +25722,10 @@ function sccRefreshSessionsList() {
     if (el) el.innerHTML = '<div class="scc-empty-state">Could not load sessions.</div>';
   });
 }
-// "Show archived" defaults off (a fresh page load/tab visit always starts
-// hidden, matching the ask) -- this is pure client-side filter state, not
-// persisted, since it's a view preference for this browsing session, not
-// data.
+/* -- All Sessions page: the next session as a large card, past sessions as
+   picture cards. Status and archive live in each card's "..." menu. -- */
 var SCC_SHOW_ARCHIVED = false;
-function sccToggleShowArchived() {
-  var box = document.getElementById('scc-sessions-show-archived');
-  SCC_SHOW_ARCHIVED = !!(box && box.checked);
-  sccRenderSessionsList();
-}
-/* Sort control -- was a "Sort by" <select>, now real clickable column
-   headers (see the .scc-sessions-list-header markup): click a header to
-   sort by that column, click the SAME header again to reverse direction,
-   same pattern as any normal sortable table. Same client-side-only
-   view-preference treatment as SCC_SHOW_ARCHIVED above (not persisted,
-   defaults to the list's natural session_number.desc order on every fresh
-   load). 'status' uses a display priority, not the enum's own declaration
-   order (SCC_SESSION_STATUSES is ordered for the per-row <select>'s option
-   list, not for "what a DM most wants to see first") -- in_progress is the
-   most actionable thing to surface, completed the least; that's the
-   column's own default (dir=1) direction, reversible like any other.
-   'date' puts undated sessions (still-being-planned ones with no
-   session_date set yet) at the end regardless of direction, since a
-   missing date carries no real ordering signal either way. Every branch
-   falls back to session_number desc as a stable secondary sort, so ties
-   (e.g. two sessions sharing a status) don't reorder unpredictably between
-   renders -- that tiebreak is intentionally NOT direction-reversed, so
-   reversing the primary column doesn't also scramble how ties resolve. */
-var SCC_SESSIONS_SORT = 'session_number';
-var SCC_SESSIONS_SORT_DIR = 1; // 1 = this column's own default direction, -1 = reversed
-var SCC_SESSIONS_STATUS_SORT_RANK = { in_progress: 0, next_session: 1, future_session: 2, completed: 3 };
-function sccSessionsSortByColumn(col) {
-  if (SCC_SESSIONS_SORT === col) {
-    SCC_SESSIONS_SORT_DIR = -SCC_SESSIONS_SORT_DIR;
-  } else {
-    SCC_SESSIONS_SORT = col;
-    SCC_SESSIONS_SORT_DIR = 1;
-  }
-  sccRenderSessionsList();
-}
-function sccSortSessions(list) {
-  var sorted = list.slice();
-  var dir = SCC_SESSIONS_SORT_DIR;
-  if (SCC_SESSIONS_SORT === 'status') {
-    sorted.sort(function(a, b) {
-      var ra = SCC_SESSIONS_STATUS_SORT_RANK.hasOwnProperty(a.session_status) ? SCC_SESSIONS_STATUS_SORT_RANK[a.session_status] : 99;
-      var rb = SCC_SESSIONS_STATUS_SORT_RANK.hasOwnProperty(b.session_status) ? SCC_SESSIONS_STATUS_SORT_RANK[b.session_status] : 99;
-      return ra !== rb ? dir * (ra - rb) : b.session_number - a.session_number;
-    });
-  } else if (SCC_SESSIONS_SORT === 'date') {
-    sorted.sort(function(a, b) {
-      if (!a.session_date && !b.session_date) return b.session_number - a.session_number;
-      if (!a.session_date) return 1;
-      if (!b.session_date) return -1;
-      if (a.session_date === b.session_date) return b.session_number - a.session_number;
-      return dir * (a.session_date < b.session_date ? 1 : -1);
-    });
-  } else if (SCC_SESSIONS_SORT === 'archived') {
-    sorted.sort(function(a, b) {
-      var aa = a.archived ? 1 : 0, bb = b.archived ? 1 : 0;
-      return aa !== bb ? dir * (aa - bb) : b.session_number - a.session_number;
-    });
-  } else {
-    sorted.sort(function(a, b) { return dir * (b.session_number - a.session_number); });
-  }
-  return sorted;
-}
-/* The session lifecycle -- distinct from `archived`, which is a separate,
-   orthogonal flag (a session can be e.g. completed AND archived, or
-   in_progress and not archived; the two never interact). Single source
-   for both the per-row <select> options and the badge label/color, so
-   they can't drift apart. */
+var SCC_SESSIONS_OLDEST_FIRST = false;
 var SCC_SESSION_STATUSES = [
   { id: 'next_session',   label: 'Next Session' },
   { id: 'in_progress',    label: 'In Progress' },
@@ -25939,55 +25736,143 @@ function sccSessionStatusLabel(status) {
   var found = SCC_SESSION_STATUSES.filter(function(s) { return s.id === status; })[0];
   return found ? found.label : status;
 }
-// Reflects the current sort column/direction onto the real header buttons --
-// active column gets the gold treatment + an arrow, every other column stays
-// plain with no arrow. Direction is per-column state, not a single global
-// "ascending/descending" flag, so switching columns doesn't carry a
-// confusing leftover arrow from whichever column was active before.
-function sccUpdateSessionsSortHeader() {
-  document.querySelectorAll('.scc-sessions-sort-th').forEach(function(btn) {
-    var isActive = btn.dataset.sort === SCC_SESSIONS_SORT;
-    btn.classList.toggle('scc-sessions-sort-th--active', isActive);
-    var arrow = btn.querySelector('.scc-sessions-sort-arrow');
-    if (arrow) arrow.textContent = isActive ? (SCC_SESSIONS_SORT_DIR === 1 ? '\u25BC' : '\u25B2') : '';
-  });
+function sccToggleShowArchived() {
+  SCC_SHOW_ARCHIVED = !SCC_SHOW_ARCHIVED;
+  sccRenderSessionsList();
+}
+function sccToggleSessionsOrder() {
+  SCC_SESSIONS_OLDEST_FIRST = !SCC_SESSIONS_OLDEST_FIRST;
+  sccRenderSessionsList();
+}
+function sccSessionByNum(num) {
+  return SCC_ALL_SESSIONS.filter(function(s) { return s.session_number === num; })[0] || null;
+}
+function sccSessionDate(s, long) {
+  if (!s.session_date) return 'No date set';
+  var d = new Date(String(s.session_date).slice(0, 10) + 'T00:00:00');
+  return d.toLocaleDateString('en-US', long
+    ? { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }
+    : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function sccSessionCountdown(s) {
+  if (!s.session_date) return '';
+  var d = new Date(String(s.session_date).slice(0, 10) + 'T00:00:00');
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var days = Math.round((d - today) / 86400000);
+  if (days < 0) return '';
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days';
+}
+// What happened in a session is what the following session's recap says.
+// The closing "where you are now" beat is not an event, so it is dropped.
+function sccSessionHighlights(s) {
+  var after = sccSessionByNum(s.session_number + 1);
+  var titles = after && Array.isArray(after.opening_recap_beat_titles) ? after.opening_recap_beat_titles : [];
+  return titles.filter(function(t) { return t && !/^(what now|where they stand)/i.test(t); });
+}
+function sccSessionPlace(ref) {
+  var loc = typeof sccFgRecapLocEntity === 'function' ? sccFgRecapLocEntity(ref) : null;
+  return loc ? loc.e : null;
+}
+function sccSessionArt(place, num, large) {
+  var img = place && place.image
+    ? '<img loading="lazy" decoding="async" src="' + sccEsc(!large && window.anvThumb ? anvThumb(place.image) : place.image) + '" alt="" onerror="this.remove()">'
+    : '';
+  return '<span class="ses-art"><span class="ses-art-num">' + num + '</span>' + img + '</span>';
+}
+function sccSessionMenu(s) {
+  var n = s.session_number;
+  return '<div class="ses-more">'
+    + '<button type="button" class="ses-more-btn" aria-haspopup="true" aria-label="Session ' + n + ' options" onclick="sccToggleSessionMenu(this)">&#8943;</button>'
+    + '<div class="ses-menu" role="menu">'
+      + '<div class="ses-menu-label">Status</div>'
+      + SCC_SESSION_STATUSES.map(function(st) {
+          var on = st.id === s.session_status;
+          return '<button type="button" role="menuitemradio" aria-checked="' + on + '"'
+            + (on ? '' : ' onclick="sccChangeSessionStatus(' + n + ', \'' + st.id + '\')"') + '>'
+            + '<span class="ses-menu-tick">' + (on ? '&#10003;' : '') + '</span>' + sccEsc(st.label) + '</button>';
+        }).join('')
+      + '<hr>'
+      + '<button type="button" role="menuitem" onclick="' + (s.archived ? 'sccUnarchiveSession' : 'sccArchiveSession') + '(' + n + ')">'
+        + '<span class="ses-menu-tick"></span>' + (s.archived ? 'Unarchive' : 'Archive') + '</button>'
+    + '</div>'
+  + '</div>';
+}
+function sccToggleSessionMenu(btn) {
+  var wrap = btn.parentNode, open = !wrap.classList.contains('open');
+  sccCloseSessionMenus();
+  wrap.classList.toggle('open', open);
+}
+function sccCloseSessionMenus() {
+  document.querySelectorAll('.ses-more.open').forEach(function(m) { m.classList.remove('open'); });
+}
+document.addEventListener('click', function(e) { if (!e.target.closest('.ses-more')) sccCloseSessionMenus(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') sccCloseSessionMenus(); });
+function sccStatusChip(s) {
+  return '<span class="scc-session-status-badge scc-session-status-badge--' + sccEsc(s.session_status) + '">'
+    + sccEsc(sccSessionStatusLabel(s.session_status)) + '</span>';
+}
+function sccOpenSessionSetup(num) {
+  sccOpenSessionDetails(num);
+  sccSwitchPanel('setup');
+}
+function sccSessionHero(s) {
+  var n = s.session_number;
+  var place = sccSessionPlace(s.opening_location_ref);
+  var soon = sccSessionCountdown(s);
+  var beats = Array.isArray(s.opening_recap_beat_titles) ? s.opening_recap_beat_titles.filter(Boolean) : [];
+  return '<section class="ses-hero">'
+    + sccSessionArt(place, n, true)
+    + '<div class="ses-hero-body">'
+      + '<div class="ses-hero-top">' + sccStatusChip(s) + (soon ? '<span class="ses-soon">' + soon + '</span>' : '') + sccSessionMenu(s) + '</div>'
+      + '<h2>Session ' + n + '</h2>'
+      + '<div class="ses-meta">' + sccEsc(sccSessionDate(s, true)) + (place ? ' &middot; Starts at ' + sccEsc(place.name) : '') + '</div>'
+      + (beats.length ? '<div class="ses-label">Last time</div><ol class="ses-beats">' + beats.map(function(t) { return '<li>' + sccEsc(t) + '</li>'; }).join('') + '</ol>' : '')
+      + '<div class="ses-actions">'
+        + '<button type="button" class="scc-btn-primary" onclick="sccOpenSessionDetails(' + n + ')">Open Field Guide</button>'
+        + '<button type="button" class="scc-btn-primary" onclick="sccOpenSessionSetup(' + n + ')">Session setup</button>'
+      + '</div>'
+    + '</div>'
+  + '</section>';
+}
+function sccSessionCard(s) {
+  var n = s.session_number;
+  var after = sccSessionByNum(n + 1);
+  var place = sccSessionPlace((after && after.opening_location_ref) || s.opening_location_ref);
+  var beats = sccSessionHighlights(s);
+  return '<article class="ses-card' + (s.archived ? ' ses-card--archived' : '') + '">'
+    + '<button type="button" class="ses-card-open" aria-label="Open Session ' + n + '" onclick="sccOpenSessionDetails(' + n + ')"></button>'
+    + sccSessionArt(place, n)
+    + '<div class="ses-card-body">'
+      + '<div class="ses-card-head"><h3>Session ' + n + '</h3>' + sccSessionMenu(s) + '</div>'
+      + '<div class="ses-meta">' + sccEsc(sccSessionDate(s)) + '</div>'
+      + (s.session_status !== 'completed' || s.archived ? '<div class="ses-chips">' + sccStatusChip(s) + (s.archived ? '<span class="scc-session-status-badge scc-session-status-badge--completed">Archived</span>' : '') + '</div>' : '')
+      + (beats.length ? '<ul class="ses-points">' + beats.map(function(t) { return '<li>' + sccEsc(t) + '</li>'; }).join('') + '</ul>' : '')
+    + '</div>'
+  + '</article>';
 }
 function sccRenderSessionsList() {
   var el = document.getElementById('scc-sessions-list');
   if (!el) return;
-  sccUpdateSessionsSortHeader();
-  var visible = sccSortSessions(SCC_ALL_SESSIONS.filter(function(s) { return SCC_SHOW_ARCHIVED || !s.archived; }));
-  if (!visible.length) {
-    el.innerHTML = '<div class="scc-empty-state">'
-      + (SCC_ALL_SESSIONS.length ? 'No sessions match — try Show archived.' : 'No sessions yet — click + Add Session to start one.')
-    + '</div>';
-    return;
+  var visible = SCC_ALL_SESSIONS.filter(function(s) { return SCC_SHOW_ARCHIVED || !s.archived; })
+    .sort(function(a, b) { return SCC_SESSIONS_OLDEST_FIRST ? a.session_number - b.session_number : b.session_number - a.session_number; });
+  var archivedCount = SCC_ALL_SESSIONS.filter(function(s) { return s.archived; }).length;
+  var live = visible.filter(function(s) { return !s.archived; });
+  var hero = live.filter(function(s) { return s.session_status === 'in_progress'; })[0]
+    || live.filter(function(s) { return s.session_status === 'next_session'; })[0];
+  var rest = visible.filter(function(s) { return s !== hero; });
+  var planned = rest.filter(function(s) { return s.session_status !== 'completed'; });
+  var played = rest.filter(function(s) { return s.session_status === 'completed'; });
+  function group(title, list, tools) {
+    if (!list.length) return '';
+    return '<section><div class="ses-group-head"><h2>' + title + ' <span>' + list.length + '</span></h2>' + (tools || '') + '</div>'
+      + '<div class="ses-grid">' + list.map(sccSessionCard).join('') + '</div></section>';
   }
-  el.innerHTML = visible.map(function(s) {
-    var dateVal = s.session_date ? String(s.session_date).slice(0,10) : null;
-    var dateDisp = dateVal
-      ? new Date(dateVal + 'T00:00:00').toLocaleDateString('en-US', { month:'2-digit', day:'2-digit', year:'2-digit' })
-      : '—';
-    var archiveBtn = s.archived
-      ? '<button class="scc-sessions-list-archive-btn" onclick="event.stopPropagation(); sccUnarchiveSession(' + s.session_number + ')">Unarchive</button>'
-      : '<button class="scc-sessions-list-archive-btn" onclick="event.stopPropagation(); sccArchiveSession(' + s.session_number + ')">Archive</button>';
-    var statusBadge = '<span class="scc-session-status-badge scc-session-status-badge--' + sccEsc(s.session_status) + '">'
-      + sccEsc(sccSessionStatusLabel(s.session_status)) + '</span>';
-    var statusSelect = '<select class="scc-session-status-select" onclick="event.stopPropagation()" onchange="event.stopPropagation(); sccChangeSessionStatus(' + s.session_number + ', this.value)">'
-      + SCC_SESSION_STATUSES.map(function(st) {
-          return '<option value="' + st.id + '"' + (st.id === s.session_status ? ' selected' : '') + '>' + sccEsc(st.label) + '</option>';
-        }).join('')
-    + '</select>';
-    return '<div class="scc-sessions-list-row' + (s.archived ? ' scc-sessions-list-row--archived' : '') + '" onclick="sccOpenSessionDetails(' + s.session_number + ')">'
-      + '<span class="scc-sessions-list-name">Session ' + s.session_number + '</span>'
-      + '<span class="scc-sessions-list-date">' + sccEsc(dateDisp) + '</span>'
-      + '<span class="scc-sessions-list-status-cell">' + statusBadge + statusSelect + '</span>'
-      + '<span class="scc-sessions-list-row-actions">'
-        + (s.archived ? '<span class="scc-sessions-list-archived-tag">Archived</span>' : '')
-        + archiveBtn
-      + '</span>'
-    + '</div>';
-  }).join('');
+  var order = played.length > 1
+    ? '<button type="button" class="ses-textbtn" onclick="sccToggleSessionsOrder()">' + (SCC_SESSIONS_OLDEST_FIRST ? 'Oldest first &#9650;' : 'Newest first &#9660;') + '</button>' : '';
+  var html = (hero ? sccSessionHero(hero) : '') + group('Planned', planned) + group('Played', played, order);
+  if (!visible.length) html = '<div class="scc-empty-state">' + (SCC_ALL_SESSIONS.length ? 'Every session is archived.' : 'No sessions yet. Add one to start.') + '</div>';
+  if (archivedCount) html += '<button type="button" class="ses-textbtn ses-archived-toggle" onclick="sccToggleShowArchived()">' + (SCC_SHOW_ARCHIVED ? 'Hide archived' : 'Show archived (' + archivedCount + ')') + '</button>';
+  el.innerHTML = html;
 }
 /* Explicit, DM-driven status change -- same "no automatic trigger, don't
    infer it from navigation" precedent as Archive. No confirm() gate here
@@ -33864,6 +33749,6 @@ function sccHandleUrlRouting() {
 <!-- After the page script: it wraps functions defined there. -->
 <script src="js/dm-motion.js?v=20261231e"></script>
 <script src="js/motion.js?v=20261230n"></script>
-<script src="js/dm-header.js?v=20261230a"></script>
+<script src="js/dm-header.js?v=20261230b"></script>
 </body>
 </html>
