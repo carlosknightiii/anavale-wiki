@@ -92,6 +92,35 @@
     { key: 'mark_done', name: 'Status menu', group: 'Page controls', kind: 'page', use: 'Mark a box, card or question as done.', terms: /mark-completed|status storage/i }
   ];
 
+  // How the page is laid out: uses in order of importance, each container with
+  // the ones related to it underneath. Anything not named here lands in "Other".
+  var TREE = [
+    ['Scenes and sections', 'How a guide is divided.', [['h1', ['h1_quest']], ['h2', ['h2_banner', 'h2_featured']], ['h3', []]]],
+    ['Read out loud', 'What the players hear.', [['read_aloud', []], ['spoken_dialogue', ['tone', 'stage_direction']], ['comedy', ['comedy_inline']]]],
+    ['Players act', 'Choices, rolls and fights.', [['scenario_cards', ['player_decision', 'gate']], ['skill_check', ['ticks']], ['interrogation', []], ['combat_start', ['combat_button', 'combat_outcomes']]]],
+    ['For your eyes only', 'Warnings and rulings.', [['dont_blow_this', []], ['dm_only', ['background', 'why_this_works', 'if_they_ask', 'aside']], ['gigglegloom_effect', []]]],
+    ['Questions and lookups', 'Answers you need quickly.', [['question_panel', ['question_ref']], ['scene_cast', []], ['entity_link', ['block_link']]]],
+    ['Rewards and tracking', 'What the party earns.', [['quest_beats', []], ['loot_table', ['loot_shop', 'take_items', 'wanderkeep_report']], ['quick_attach', []]]],
+    ['Plain text', 'Everything that needs no box.', [['p', ['staging', 'italic', 'list', 'table', 'footer']]]],
+    ['Extras on any box', 'Add-ons that are not containers themselves.', [['featured', []], ['collapsed', []]]]
+  ];
+
+  // Text styles of the guide: [name, component to sample, element inside it].
+  // Sizes are read from the drawn example, so they follow the guide's styles.
+  var TYPE = [
+    ['Scene heading', 'h2', '.scc-fg-doc-h2'],
+    ['Section heading', 'h1', '.scc-fg-doc-h1'],
+    ['Subheading', 'h3', '.scc-fg-doc-h3'],
+    ['Card title', 'scenario_cards', '.scc-fg-sc-page-title'],
+    ['Box title', 'read_aloud', '.scc-fg-box-label'],
+    ['Read aloud text', 'read_aloud', 'p'],
+    ['Spoken line', 'spoken_dialogue', '.scc-fg-say, p'],
+    ['DM note', 'dm_only', 'p'],
+    ['Paragraph', 'p', 'p'],
+    ['Box tag', 'read_aloud', '.scc-fg-box-cat-badge'],
+    ['Footer', 'footer', '.scc-fg-doc-footer']
+  ];
+
   // Walk a guide's blocks, including those nested in cards, questions and outcomes.
   function walk(blocks, visit) {
     var scene = '';
@@ -140,7 +169,7 @@
     return { found: found, unlisted: Object.keys(unlisted).map(function (k) { return unlisted[k]; }) };
   }
 
-  root.SccFgLibrary = { COMPONENTS: COMPONENTS, audit: audit };
+  root.SccFgLibrary = { COMPONENTS: COMPONENTS, TREE: TREE, audit: audit };
   if (typeof document === 'undefined') return;
 
   // ── Screen ──
@@ -218,7 +247,7 @@
   }
 
   function find(key) { return COMPONENTS.filter(function (x) { return x.key === key; })[0]; }
-  function inUse(c) { return !c.hidden && c.kind !== 'page' && state.result.found[c.key].length > 0; }
+  function listed(c) { return !c.hidden && c.kind !== 'page'; }
   function times(n) { return n === 1 ? 'Used once' : 'Used ' + n + ' times'; }
 
   function render() {
@@ -233,7 +262,7 @@
   }
 
   function progress() {
-    var live = COMPONENTS.filter(inUse);
+    var live = COMPONENTS.filter(listed);
     return live.filter(function (c) { return statusOf(c.key) !== 'unreviewed'; }).length + ' of ' + live.length + ' decided';
   }
   function verdicts(key) {
@@ -243,34 +272,83 @@
     }).join('') + '</div>';
   }
 
+  function row(c, child) {
+    var n = state.result.found[c.key].length;
+    return '<div class="fgl-row' + (child ? ' fgl-row--child' : '') + '" data-card="' + c.key + '">'
+      + '<div class="fgl-open-card" role="button" tabindex="0" data-act="select" data-key="' + c.key + '" aria-label="See ' + esc(c.name) + ' full size">'
+      + '<div class="fgl-thumb scc-fg-doc" inert aria-hidden="true">' + (n ? '<div class="scc-fg-doc-inner" data-thumb="' + c.key + '"></div>' : '<span class="fgl-muted fgl-none">No example yet</span>') + '</div>'
+      + '<div class="fgl-row-text"><strong>' + esc(c.name) + '</strong><span class="fgl-muted">' + esc(c.use) + '</span>'
+      + '<span class="fgl-muted">' + (n ? times(n) : 'Not used yet') + (changedSince(c.key) ? ' · changed since you said Keep' : '') + '</span></div></div>'
+      + verdicts(c.key) + '</div>';
+  }
+
   function renderGallery() {
-    var live = COMPONENTS.filter(inUse);
-    var idle = COMPONENTS.filter(function (c) { return !c.hidden && c.kind !== 'page' && !state.result.found[c.key].length; });
-    
+    var q = state.query.toLowerCase(), shown = 0, placed = {};
+    function wanted(c) {
+      if (q && (c.name + ' ' + c.use).toLowerCase().indexOf(q) < 0) return false;
+      return !state.filter || statusOf(c.key) === state.filter;
+    }
+    TREE.forEach(function (t) { t[2].forEach(function (g) { placed[g[0]] = 1; g[1].forEach(function (k) { placed[k] = 1; }); }); });
+    var other = COMPONENTS.filter(function (c) { return listed(c) && !placed[c.key]; }).map(function (c) { return [c.key, []]; });
     var html = '<div class="fgl-tools"><input type="search" class="fgl-search" id="fgl-search" placeholder="Search" aria-label="Search" autocomplete="off" value="' + esc(state.query) + '">'
       + '<div class="fgl-chips" role="group" aria-label="Show">'
       + [['', 'All'], ['unreviewed', 'Not decided'], ['approved', 'Keep'], ['needs_work', 'Change'], ['retire', 'Remove']].map(function (f) {
           return '<button type="button" class="fgl-status' + (state.filter === f[0] ? ' fgl-status--on' : '') + '" data-act="filter" data-status="' + f[0] + '">' + f[1] + '</button>';
         }).join('')
       + '</div><strong id="fgl-progress">' + progress() + '</strong></div>';
-    var q = state.query.toLowerCase(), group = '', shown = 0;
-    live.forEach(function (c) {
-      if (q && (c.name + ' ' + c.use).toLowerCase().indexOf(q) < 0) return;
-      if (state.filter && statusOf(c.key) !== state.filter) return;
-      if (c.group !== group) { html += (group ? '</div>' : '') + '<h2 class="fgl-h3">' + esc(c.group) + '</h2><div class="fgl-grid">'; group = c.group; }
-      shown++;
-      html += '<div class="fgl-card" data-card="' + c.key + '">'
-        + '<div class="fgl-open-card" role="button" tabindex="0" data-act="select" data-key="' + c.key + '" aria-label="See ' + esc(c.name) + ' full size">'
-        + '<div class="fgl-thumb scc-fg-doc" inert aria-hidden="true"><div class="scc-fg-doc-inner" data-thumb="' + c.key + '"></div></div>'
-        + '<div class="fgl-card-text"><strong>' + esc(c.name) + '</strong><span class="fgl-muted">' + esc(c.use) + '</span>'
-        + '<span class="fgl-muted">' + times(state.result.found[c.key].length) + (changedSince(c.key) ? ' · changed since you said Keep' : '') + '</span></div></div>'
-        + verdicts(c.key) + '</div>';
+    if (!q && !state.filter) html += '<h2 class="fgl-h2">1. Text sizes</h2><p class="fgl-muted">Every text style in the guide, largest first.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Containers</h2>';
+    TREE.concat(other.length ? [['Other', 'Not sorted yet.', other]] : []).forEach(function (t) {
+      var body = '';
+      t[2].forEach(function (g) {
+        var parent = find(g[0]);
+        var kids = g[1].map(find).filter(wanted);
+        if (!wanted(parent) && !kids.length) return;
+        shown++;
+        body += '<div class="fgl-family">' + row(parent, false) + kids.map(function (c) { return row(c, true); }).join('') + '</div>';
+      });
+      if (body) html += '<h3 class="fgl-h3">' + esc(t[0]) + ' <span class="fgl-muted fgl-sub">' + esc(t[1]) + '</span></h3>' + body;
     });
-    if (group) html += '</div>';
     if (!shown) html += '<p class="fgl-muted">Nothing matches.</p>';
-    if (idle.length && !q && !state.filter) html += '<h2 class="fgl-h3">Not used in any guide</h2><p class="fgl-muted">' + idle.map(function (c) { return esc(c.name); }).join(', ') + '</p>';
-    if (state.result.unlisted.length) html += '<h2 class="fgl-h3">Missing from this page</h2><p>' + state.result.unlisted.map(function (u) { return esc(u.label); }).join(', ') + '</p>';
+    if (state.result.unlisted.length) html += '<h3 class="fgl-h3">Missing from this page</h3><p>' + state.result.unlisted.map(function (u) { return esc(u.label); }).join(', ') + '</p>';
     return html;
+  }
+
+  function renderType() {
+    var box = document.getElementById('fgl-type');
+    if (!box) return;
+    var probe = document.createElement('div');
+    probe.className = 'fgl-probe scc-fg-doc fgl-preview';
+    probe.setAttribute('inert', '');
+    probe.innerHTML = '<div class="scc-fg-doc-inner"></div>';
+    box.parentNode.appendChild(probe);
+    var styles = [];
+    TYPE.forEach(function (t) {
+      var list = state.result.found[t[1]];
+      if (!list.length) return;
+      // The first example that has this kind of text.
+      for (var i = 0; i < Math.min(list.length, 8); i++) {
+        draw(probe.firstChild, list[i], t[1]);
+        var el = probe.querySelector(t[2]);
+        if (!el) continue;
+        var s = getComputedStyle(el);
+        styles.push({ name: t[0], size: parseFloat(s.fontSize), font: s.fontFamily, weight: s.fontWeight, italic: s.fontStyle });
+        break;
+      }
+    });
+    probe.remove();
+    styles.sort(function (a, b) { return b.size - a.size; });
+    box.innerHTML = '';
+    styles.forEach(function (s) {
+      var line = document.createElement('div');
+      line.className = 'fgl-type-row';
+      line.innerHTML = '<span class="fgl-type-sample">' + esc(s.name) + '</span><span class="fgl-muted">' + Math.round(s.size) + ' px · ' + esc(s.font.split(',')[0].replace(/["']/g, '')) + '</span>';
+      var sample = line.firstChild.style;
+      sample.fontSize = s.size + 'px';
+      sample.fontFamily = s.font;
+      sample.fontWeight = s.weight;
+      sample.fontStyle = s.italic;
+      box.appendChild(line);
+    });
   }
 
   function renderMain() {
@@ -278,6 +356,7 @@
     var c = find(state.selected);
     if (!c) {
       main.innerHTML = renderGallery();
+      renderType();
       Array.prototype.forEach.call(main.querySelectorAll('[data-thumb]'), function (t) {
         var key = t.getAttribute('data-thumb');
         draw(t, state.result.found[key][0], key);
