@@ -161,7 +161,18 @@
     // Phones: the pinned bar keeps Days/Hours/Add behind "+ Time".
     var more = host.querySelector('.tb-more');
     var setAdding = function(on) {
-      host.classList.toggle('tb-wrap--adding', on);
+      // On phones the panel eases in and out instead of blinking.
+      var add = host.querySelector('.tb-add');
+      var glide = add && add.animate && on !== host.classList.contains('tb-wrap--adding')
+        && window.matchMedia('(max-width: 600px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var shut = { opacity: 0, transform: 'translateY(-8px) scale(0.96)' }, shown = { opacity: 1, transform: 'none' };
+      var timing = { duration: on ? 380 : 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+      if (glide && !on) {
+        add.animate([shown, shut], timing).onfinish = function() { host.classList.remove('tb-wrap--adding'); };
+      } else {
+        host.classList.toggle('tb-wrap--adding', on);
+        if (glide) add.animate([shut, shown], timing);
+      }
       more.setAttribute('aria-expanded', on ? 'true' : 'false');
     };
     more.addEventListener('click', function() { setAdding(!host.classList.contains('tb-wrap--adding')); });

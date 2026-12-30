@@ -4152,7 +4152,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="js/anavale-calendar.js"></script>
 <script src="js/nation-extra.js"></script>
 <script src="js/npc-icons.js?v=3"></script>
-<script src="js/dm-calendar.js?v=20261231b"></script>
+<script src="js/dm-calendar.js?v=20261231c"></script>
 <script src="js/dm-party-location.js?v=20261227a"></script>
 <script src="js/dm-xp.js?v=20261229a"></script>
 <script src="sheet/next/v2/dc.js?v=20261229"></script>
@@ -13320,6 +13320,11 @@ html.dm-solo .scc-phone-bar, body.anv-combat-open .scc-phone-bar { display: none
 @media (max-width: 360px) {
   .scc-fg-doc .scc-fg-box > .scc-fg-status--box.scc-fg-status--box { position: static; float: none; display: block; margin: 0 0 6px auto; }
 }
+/* Phone motion (js/dm-motion.js does the opening and closing). */
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .scc-phone-bar button, .scc-fg-board button, .scc-fg-sc-tile, .scc-fg-qp-btn, .scc-live-sidebar-btn, .tb-more { transition: scale 0.25s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.25s ease, border-color 0.25s ease; }
+  .scc-phone-bar button:active, .scc-fg-board button:active, .scc-fg-sc-tile:active, .scc-fg-qp-btn:active, .scc-live-sidebar-btn:active, .tb-more:active { scale: 0.97; }
+}
 </style>
 
 <script>
@@ -13869,6 +13874,15 @@ function sccJumpScrollTo(targetEl, extra, behavior) {
   window.scrollTo({ top: y, behavior: behavior || 'auto' });
   SCC_HEADER_SCROLL_LAST = y;
 }
+// Phones (DM 2026-12-30): a tap on a tab or box can move the page up by itself,
+// which must not pull the header back. Only a finger scroll after it does.
+var SCC_HEADER_TAP_HOLD = false;
+document.addEventListener('click', function(e) {
+  if (window.matchMedia('(max-width: 600px)').matches && e.target.closest && e.target.closest('#scc-fg-doc, .scc-fg-board, .scc-fg-now')) SCC_HEADER_TAP_HOLD = true;
+}, true);
+['touchmove', 'wheel'].forEach(function(type) {
+  window.addEventListener(type, function() { SCC_HEADER_TAP_HOLD = false; }, { passive: true });
+});
 function sccUpdateHeaderScrollState() {
   var header = document.querySelector('.dm-shell-header');
   if (!header) return;
@@ -13877,7 +13891,7 @@ function sccUpdateHeaderScrollState() {
   var goingDown = y > SCC_HEADER_SCROLL_LAST;
   if (goingDown && y > SCC_HEADER_HIDE_THRESHOLD) {
     header.classList.add('dm-shell-header--hidden');
-  } else if (!goingDown) {
+  } else if (!goingDown && !SCC_HEADER_TAP_HOLD) {
     header.classList.remove('dm-shell-header--hidden');
   }
   SCC_HEADER_SCROLL_LAST = y;
@@ -24355,10 +24369,15 @@ document.addEventListener('click', function(e) {
   if (!window.matchMedia('(max-width: 600px)').matches) return;
   var tile = e.target.closest('#scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile');
   var row = tile && tile.closest('.scc-fg-scenario-cards-row');
-  document.querySelectorAll('.scc-fg-row--open').forEach(function(r) { if (r !== row) r.classList.remove('scc-fg-row--open'); });
+  document.querySelectorAll('.scc-fg-row--open').forEach(function(r) {
+    if (r === row) return;
+    if (window.sccMotionRow) window.sccMotionRow(r, false); else r.classList.remove('scc-fg-row--open');
+  });
   if (!row || row.querySelectorAll('.scc-fg-sc-tile').length < 2) return;
-  var wasOpen = row.classList.contains('scc-fg-row--open');
-  row.classList.toggle('scc-fg-row--open', !wasOpen);
+  var wasOpen = row.classList.contains('scc-fg-row--open') && !row.classList.contains('scc-fg-row--closing');
+  row.classList.remove('scc-fg-row--closing');
+  if (window.sccMotionRow) window.sccMotionRow(row, !wasOpen);
+  else row.classList.toggle('scc-fg-row--open', !wasOpen);
   if (!wasOpen || tile.classList.contains('scc-fg-sc-tile--active')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 (function() {
@@ -33622,5 +33641,7 @@ function sccHandleUrlRouting() {
 
 </script>
 <script src="js/combat-setup/setup.js?v=20261230r"></script>
+<!-- After the page script: it wraps functions defined there. -->
+<script src="js/dm-motion.js?v=20261231c"></script>
 </body>
 </html>
