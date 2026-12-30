@@ -9714,8 +9714,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-sc-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
 .scc-fg-scenario-cards .scc-fg-scenario-cards-row {
   display: flex; flex-direction: column; gap: 4px; padding: 0.7rem 0.6rem;
-  position: sticky; top: calc(var(--dm-env-banner-h, 0px) + var(--dm-header-visible-h, 0px) + var(--scc-fg-tb-h, 0px) + 8px);
-  max-height: calc(100vh - var(--dm-env-banner-h, 0px) - var(--dm-header-visible-h, 0px) - var(--scc-fg-tb-h, 0px) - 24px);
+  position: sticky; top: calc(var(--dm-env-banner-h, 0px) + var(--dm-header-visible-h, 0px) + var(--scc-fg-tb-h, 0px) + var(--scc-fg-now-h, 0px) + 8px);
+  max-height: calc(100vh - var(--dm-env-banner-h, 0px) - var(--dm-header-visible-h, 0px) - var(--scc-fg-tb-h, 0px) - var(--scc-fg-now-h, 0px) - 24px);
   overflow-y: auto; z-index: 5;
   background: var(--dm-surface); border-right: 1px solid var(--scc-border); border-radius: 0 0 0 8px;
 }
@@ -9792,6 +9792,19 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 @media (max-width: 720px) {
   .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-scenario-cards-row { position: static; }
 }
+/* Current section strip under the pinned time bar. Absolute, so showing it
+   never moves the document. */
+.scc-fg-now {
+  position: absolute; top: 100%; left: 0; right: 0; height: 32px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0 12px; cursor: pointer;
+  text-align: left; color: var(--dm-text); background: var(--dm-surface-high);
+  border: 0; border-left: 6px solid var(--dm-gold); border-bottom: 1px solid var(--scc-border-mid);
+  border-radius: 0 0 8px 8px; box-shadow: var(--cal-shadow-pop);
+}
+.scc-fg-now[hidden] { display: none; }
+.scc-fg-now:focus-visible { outline: 2px solid var(--dm-gold); outline-offset: -2px; }
+.scc-fg-now-act { flex: none; font: 700 0.66rem var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dm-text-muted); }
+.scc-fg-now-name { min-width: 0; font: 700 0.9rem var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* S3 audit note 9: tiny edge buttons on the Field Guide. */
 .scc-fg-edge-btn {
   position: fixed; top: 68%; z-index: 455; width: 26px; height: 44px; padding: 0;
@@ -23394,6 +23407,54 @@ function sccFgBuildScrollIndicator() {
   SCC_FG_BOARD = { entries: entries, scenes: scenes, current: -1, open: -1, hit: 0, jumped: null };
   var btn = document.getElementById('scc-fg-edge-rail');
   if (btn) btn.hidden = !scenes.length;
+  sccFgNowBind();
+  sccFgNowUpdate(true);
+}
+
+// ── Current section strip (DM 2026-12-29): hangs under the pinned time bar
+// and names the scene being read, with the same names as the scene board.
+var SCC_FG_NOW_H = 32; // keep in step with .scc-fg-now's height
+var SCC_FG_NOW_TIMER = null;
+function sccFgNowUpdate(rebuilt) {
+  var bar = document.getElementById('scc-time-bar');
+  if (!bar || document.getElementById('scc-fg-board')) return;
+  var strip = bar.querySelector('.scc-fg-now');
+  var n = -1;
+  if (bar.offsetParent && bar.classList.contains('tb-wrap--stuck') && SCC_FG_BOARD.scenes.length) {
+    // Switching scenario cards redraws content, so headings can go stale.
+    if (SCC_FG_BOARD.entries.some(function(e) { return !e.el.isConnected; })) { sccFgBuildScrollIndicator(); return; }
+    n = sccFgBoardCurrent();
+    var doc = document.getElementById('scc-fg-doc-inner');
+    if (!doc || doc.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom + SCC_FG_NOW_H) n = -1;
+  }
+  document.documentElement.style.setProperty('--scc-fg-now-h', (n < 0 ? 0 : SCC_FG_NOW_H) + 'px');
+  if (n < 0) { if (strip) strip.hidden = true; return; }
+  if (!strip) {
+    strip = document.createElement('button');
+    strip.type = 'button';
+    strip.className = 'scc-fg-now';
+    strip.onclick = sccFgOpenBoard;
+    bar.appendChild(strip);
+    rebuilt = true;
+  }
+  strip.hidden = false;
+  if (rebuilt !== true && strip.dataset.scene === String(n)) return;
+  strip.dataset.scene = String(n);
+  var act = sccFgBoardMeta(n, 'act');
+  strip.innerHTML = (act ? '<span class="scc-fg-now-act">' + sccEsc(act) + '</span>' : '')
+    + '<span class="scc-fg-now-name">' + sccFgBoardIcon(n) + ' ' + sccEsc(sccFgBoardName(SCC_FG_BOARD.scenes[n].idx)) + '</span>';
+}
+// A short delay, so it reads the time bar after it has pinned or unpinned.
+function sccFgNowQueue() {
+  if (SCC_FG_NOW_TIMER) return;
+  SCC_FG_NOW_TIMER = setTimeout(function() { SCC_FG_NOW_TIMER = null; sccFgNowUpdate(); }, 60);
+}
+var SCC_FG_NOW_BOUND = false;
+function sccFgNowBind() {
+  if (SCC_FG_NOW_BOUND) return;
+  SCC_FG_NOW_BOUND = true;
+  window.addEventListener('scroll', sccFgNowQueue, { passive: true });
+  window.addEventListener('resize', sccFgNowQueue);
 }
 
 function sccFgBoardName(i) {
@@ -23766,7 +23827,11 @@ var SCC_FG_BACK_STACK = [];
 function sccFgStickyTopOffset() {
   var cs = getComputedStyle(document.documentElement);
   var off = (parseFloat(cs.getPropertyValue('--dm-env-banner-h')) || 0) + (parseFloat(cs.getPropertyValue('--dm-header-visible-h')) || 0);
-  if (window.DmClock && DmClock.stuckHeight) off += DmClock.stuckHeight();
+  if (window.DmClock && DmClock.stuckHeight) {
+    var bar = DmClock.stuckHeight();
+    off += bar;
+    if (bar && SCC_FG_BOARD.scenes.length) off += SCC_FG_NOW_H;
+  }
   return off;
 }
 var SCC_FG_BACK_LANDING_Y = null;
