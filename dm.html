@@ -16,7 +16,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[n
 <link rel="stylesheet" href="css/wiki.css">
 <link rel="stylesheet" href="css/calendar.css?v=20261231i">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261231a">
-<link rel="stylesheet" href="css/fg-interrogation.css?v=20261230a">
+<link rel="stylesheet" href="css/fg-interrogation.css?v=20261230b">
 <style>
 /* ══════════════════════════════════════════════
    ANAVALE DM TOOLS — dm.html
@@ -13884,6 +13884,10 @@ function sccPhoneBarSections() {
 var SCC_HEADER_SCROLL_LAST = 0;
 var SCC_HEADER_SCROLL_LAST_CHECK_MS = 0;
 var SCC_HEADER_HIDE_THRESHOLD = 80;
+// DM 2026-12-30: scrolling up a little to reread must not bring the header back
+// over the text. It returns after this much upward scroll, or at the top.
+var SCC_HEADER_REVEAL_PX = 320;
+var SCC_HEADER_UP = 0;
 var SCC_HEADER_SCROLL_THROTTLE_MS = 50;
 // A programmatic in-document jump (jump rail, [[block:]] links) hides the
 // header first and pauses this listener briefly, so the header can't slide
@@ -13914,9 +13918,10 @@ function sccUpdateHeaderScrollState() {
   var y = window.scrollY || window.pageYOffset || 0;
   if (Date.now() < SCC_HEADER_SUPPRESS_UNTIL) { SCC_HEADER_SCROLL_LAST = y; return; }
   var goingDown = y > SCC_HEADER_SCROLL_LAST;
+  SCC_HEADER_UP = goingDown || SCC_HEADER_TAP_HOLD ? 0 : SCC_HEADER_UP + (SCC_HEADER_SCROLL_LAST - y);
   if (goingDown && y > SCC_HEADER_HIDE_THRESHOLD) {
     header.classList.add('dm-shell-header--hidden');
-  } else if (!goingDown && !SCC_HEADER_TAP_HOLD) {
+  } else if (!SCC_HEADER_TAP_HOLD && (y <= SCC_HEADER_HIDE_THRESHOLD || SCC_HEADER_UP >= SCC_HEADER_REVEAL_PX)) {
     header.classList.remove('dm-shell-header--hidden');
   }
   SCC_HEADER_SCROLL_LAST = y;
