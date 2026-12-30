@@ -121,7 +121,7 @@
 
   function loadTemplate() {
     if (tpl) return Promise.resolve();
-    return fetch(window.R6ROOT + 'js/loot/popup.tpl.html?v=2').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }).then(function (html) {
+    return fetch(window.R6ROOT + 'js/loot/popup.tpl.html?v=3').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }).then(function (html) {
       var parsed = new DOMParser().parseFromString(html, 'text/html');
       var xdc = parsed.querySelector('x-dc'), helmet = xdc.querySelector('helmet');
       css = helmet.querySelector('style').textContent;
