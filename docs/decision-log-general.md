@@ -6,6 +6,10 @@
 
 ---
 
+**2026-12-30 (project thread "Design the time advance control", PRs 185, 228, 229) - One day ribbon control for all time advancing, DM approved.**
+- Picked from four mockups (night sky, day ribbon, clock dial, hour candles): now, how long, after, over a 24 hour strip centered on the passing stretch, so any start time and length reads the same.
+- Used by scenario card time costs, the time bar's + Time, and the card's Add time pill (Days, Hours, Minutes fields). The pill was missed at first: check every entry point when a control is replaced. Dragging the time bar marker still sets the time directly.
+
 **2026-12-27 (project thread, Supabase egress) - Egress investigation written up in docs/egress.md;** prevention rules added to CLAUDE.md section 9.
 
 **2026-12-27 (project thread, Supabase egress) - Test browsers use placeholder pictures.** The free plan went to 12.9 of 5 GB cached egress. Daily spikes on the Supabase usage page followed the days of heavy build and browser testing (6.84 GB on Dec 23). Per-file records were not retained, so this is the most likely cause, not a proven one. Rule added to CLAUDE.md section 9.
