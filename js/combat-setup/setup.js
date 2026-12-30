@@ -436,7 +436,7 @@
   /* ── view: saved list ────────────────────────────────────── */
   function stacks(enc) {
     return (enc.combatants || []).filter(function (r) { return !r.isPC && !isAlly(r); }).map(function (r) {
-      var c = creature(r.id), q = Math.max(1, r.qty || 1), img = c && c.image, back = '';
+      var c = creature(r.id), q = Math.max(1, r.qty || 1), person = r.as && character(r.as), img = (person && person.image) || (c && c.image), back = '';
       for (var i = Math.min(3, q) - 1; i > 0; i--) back += '<span class="acs-stack-card" style="--n:' + i + '">' + pic(img, 'acs-stack-img', shortName(r)) + '</span>';
       return '<span class="acs-stack" style="--depth:' + (Math.min(3, q) - 1) + '" title="' + esc(shortName(r)) + '">' + back + '<span class="acs-stack-card" style="--n:0">' + pic(img, 'acs-stack-img', shortName(r)) + '</span><b>\u00d7' + q + '</b></span>';
     }).join('');
@@ -750,7 +750,7 @@
   function summaryPanel(f) {
     var sc = score(f.rows);
     var foes = f.rows.filter(function (r) { return !r.isPC && !isAlly(r); });
-    var faces = foes.slice(0, 3).map(function (r) { return pic((creature(r.id) || {}).image, 'acs-face', shortName(r)); }).join('') + (foes.length > 3 ? '<span class="acs-face acs-noimg">+' + (foes.length - 3) + '</span>' : '');
+    var faces = foes.slice(0, 3).map(function (r) { return pic(((r.as && character(r.as)) || creature(r.id) || {}).image, 'acs-face', shortName(r)); }).join('') + (foes.length > 3 ? '<span class="acs-face acs-noimg">+' + (foes.length - 3) + '</span>' : '');
     var pcs = f.rows.filter(function (r) { return r.isPC; });
     var each = pcs.length ? Math.round(sc.xp / pcs.length) : 0;
     return '<div class="acs-tally"><div class="acs-tally-foe"><span class="acs-faces">' + faces + '</span><b>' + sc.xp + ' XP</b><i>in total</i></div>'
