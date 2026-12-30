@@ -18,6 +18,7 @@ Written 2026-12-17 by the source audit (requests ad6a0ec5). Every stored file wa
 | An NPC, place, creature, item, org, religion, nation, region | The entity row in Supabase, including `dm_notes` | World_Lore.md descriptions where they differ (see stale list) |
 | World concepts: Gigglegloom, Dimming, calendar | `world_concepts` rows (`gigglegloom`, `anavale-calendar`) and canon f17b48f5 | World_Lore.md Dimming section until dm-docs PR #2 merges |
 | When something happened or happens, who was there, who knows it and since when | Supabase `campaign_timeline` (DM-only day tracker kept by Claude; Day 1 = Julisun 1, 312 AA) | Dates remembered from chat or old Field Guide prose |
+| Which Field Guide components exist, how they look, where each is used, review status | DM Tools component library (`dm.html?components`, `js/fg-library.js`, table `fg_component_reviews`); writing rules stay in `field_guide_content_rules` | Hand-written component lists, `field-guide-render-rules.md` line numbers |
 | What happens in a session, who hosts what | `field_guide_sessions.blocks` (plus `session_notes`, `quest_progress`) | dm-docs `sessions/archive/*` (superseded), any planning doc |
 | What has actually been played | `quest_progress`, `session_note_entries` box/check status rows | The existence of prepared Field Guide content |
 | Quest facts and status | `quests` (and `quest_progress`) | CLAUDE.md Current Focus (frozen Sep 18) |
