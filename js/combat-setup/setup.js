@@ -46,7 +46,7 @@
     fight: null, fromFg: false,
     lsort: 'recent', ldir: -1, tab: 'creatures', search: '', filters: {}, open: null, sort: 'name', dir: 1,
     itemQ: '', lootOpen: false, locOpen: false, locQ: '', locF: { continent: '', region: '', nation: '', type: '' }, locMore: false,
-    adder: null, adderQ: '', who: null, editPlans: false
+    adder: null, adderQ: '', who: null, doc: null, editPlans: false
   };
 
   /* ── helpers ─────────────────────────────────────────────── */
@@ -444,8 +444,15 @@
       + '<input type="number" min="0" max="999" value="' + n + '" data-ch="' + scope + '-qty" data-id="' + esc(id) + '" aria-label="How many">'
       + '<button type="button" data-act="' + scope + '-more" data-id="' + esc(id) + '" aria-label="One more">+</button></span>';
   }
+  /* The exact words written on a loot item (items.document_text). */
+  function reader(it) {
+    return '<div class="acs-pop-back" data-act="pop-close"></div><div class="acs-pop acs-pop-doc" role="dialog" aria-label="' + esc(it.name) + '"><div class="acs-pop-head"><b>' + esc(it.name) + '</b><button type="button" class="acs-link" data-act="pop-close">Done</button></div>'
+      + '<div class="acs-pop-list"><div class="scc-doc-handout"><div class="scc-doc-handout-text">' + esc(it.document_text) + '</div></div></div></div>';
+  }
   function popup() {
     var f = S.fight;
+    var doc = S.doc && item(S.doc);
+    if (doc && f) return reader(doc);
     if (S.who != null && f && f.events[S.who]) {
       var e = f.events[S.who];
       var each = e.action === 'flee' ? '<div class="acs-pick"><span class="acs-pick-img acs-noimg">*</span><span><b>Each enemy</b></span><button type="button" class="acs-gold" data-act="pick-add" data-id="*">Add</button></div>' : '';
@@ -776,7 +783,8 @@
       + '<div class="acs-itemsearch"><input class="acs-input" id="acs-item-q" type="text" placeholder="Type an item to add it" value="' + esc(S.itemQ) + '" data-in="item-q" autocomplete="off"><div class="acs-itemres" id="acs-itemres">' + itemResults() + '</div></div>'
       + f.loot.items.map(function (i) {
         var it = item(i.id) || {};
-        return '<div class="acs-lootcard" tabindex="0">' + pic(it.image, 'acs-loot-img', i.name) + '<b>' + esc(i.name) + '</b>' + stepper(i.quantity, 'loot', i.id)
+        return '<div class="acs-lootcard" tabindex="0">' + pic(it.image, 'acs-loot-img', i.name) + '<b>' + esc(i.name) + '</b>'
+          + (it.document_text ? '<button type="button" class="acs-gold acs-read" data-act="read-doc" data-id="' + esc(i.id) + '" aria-label="Read ' + esc(i.name) + '">Read</button>' : '') + stepper(i.quantity, 'loot', i.id)
           + '<div class="acs-tip">' + (it.image ? pic(it.image, 'acs-tip-img') : '') + '<span><b>' + esc(i.name) + '</b><span>' + esc(it.summary || it.read_aloud || i.summary || '') + '</span><i>' + esc(it.rarity || '') + '</i></span></div></div>';
       }).join('') + '</section>';
   }
@@ -905,7 +913,8 @@
     }
     else if (act === 'save') { save(f); return; }
     else if (act === 'adder') { S.adder = v; S.adderQ = ''; }
-    else if (act === 'pop-close') { S.adder = null; S.who = null; S.person = null; }
+    else if (act === 'read-doc') S.doc = id;
+    else if (act === 'pop-close') { S.adder = null; S.who = null; S.person = null; S.doc = null; }
     else if (act === 'pc-add') { var p = player(id); if (p) { f.rows.push({ id: p.id, name: p.name, isPC: true, qty: 1, inits: [], loot: { gp: 0, sp: 0, cp: 0, items: [] } }); f.dirty = true; } }
     else if (act === 'pick-add' || act === 'pick-more' || act === 'pick-less') {
       var d = act === 'pick-less' ? -1 : 1;
@@ -1018,8 +1027,8 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || !(S.menu || S.open || S.locOpen || S.who != null || S.adder || S.person)) return;
-    S.menu = S.open = S.who = S.adder = S.person = null; S.locOpen = false; render();
+    if (e.key !== 'Escape' || !(S.menu || S.open || S.locOpen || S.who != null || S.adder || S.person || S.doc)) return;
+    S.menu = S.open = S.who = S.adder = S.person = S.doc = null; S.locOpen = false; render();
   });
   document.addEventListener('click', function (e) {
     var el = document.getElementById('acs-root');
