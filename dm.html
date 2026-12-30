@@ -9681,12 +9681,19 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-now-name { flex: 0 1 auto; min-width: 0; font: 700 1.1rem var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dm-gold); background: none; border: 0; padding: 0.35rem 0; cursor: pointer; text-align: left; }
 .scc-fg-now-name:hover { text-decoration: underline; text-underline-offset: 4px; }
 .scc-fg-now-name:focus-visible { outline: 2px solid var(--dm-text); outline-offset: 2px; }
+/* The scene's banner at the far right, fading in from its left (DM 2026-12-30).
+   Same picture file as the banner, so nothing extra is downloaded. */
+.scc-fg-now-art { position: absolute; top: 0; right: 0; width: 45%; max-width: 36rem; height: 100%; object-fit: cover; object-position: var(--banner-focus, 50%) 35%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--surface-0) 60%); mask-image: linear-gradient(to right, transparent, var(--surface-0) 60%); }
+.scc-fg-now-art[hidden] { display: none; }
+.scc-fg-now-act, .scc-fg-now-name { position: relative; z-index: 1; }
+.scc-fg-now .scc-fg-now-name { max-width: 55%; }
 @media (max-width: 640px) {
   /* Phone: the tag sits above the name so neither is squeezed. */
   .scc-fg-now { height: 60px; padding: 0 12px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
   .scc-fg-now[hidden] { display: none; }
   .scc-fg-now-act { font-size: 0.6rem; padding: 2px 0; }
-  .scc-fg-now-name { max-width: 100%; font-size: 0.78rem; line-height: 1.2; padding: 0; }
+  .scc-fg-now .scc-fg-now-name { max-width: 62%; font-size: 0.78rem; line-height: 1.2; padding: 0; }
 }
 /* S3 audit note 9: tiny edge buttons on the Field Guide. */
 .scc-fg-edge-btn {
@@ -24009,7 +24016,7 @@ function sccFgNowUpdate(rebuilt) {
   if (!strip) {
     strip = document.createElement('div');
     strip.className = 'scc-fg-now';
-    strip.innerHTML = '<button type="button" class="scc-fg-now-act" title="Show all scenes"></button><button type="button" class="scc-fg-now-name"></button>';
+    strip.innerHTML = '<button type="button" class="scc-fg-now-act" title="Show all scenes"></button><button type="button" class="scc-fg-now-name"></button><img class="scc-fg-now-art" alt="" hidden>';
     strip.querySelector('.scc-fg-now-act').onclick = sccFgOpenBoard;
     strip.querySelector('.scc-fg-now-name').onclick = function() {
       var scene = SCC_FG_BOARD.scenes[Number(strip.dataset.scene)];
@@ -24021,10 +24028,26 @@ function sccFgNowUpdate(rebuilt) {
   strip.hidden = false;
   if (rebuilt !== true && strip.dataset.scene === String(n)) return;
   strip.dataset.scene = String(n);
+  var banner = sccFgNowBanner(n), art = strip.querySelector('.scc-fg-now-art');
+  art.hidden = !banner;
+  if (banner) {
+    var src = banner.querySelector('.scc-fg-banner-img').getAttribute('src');
+    if (art.getAttribute('src') !== src) art.src = src;
+    art.style.setProperty('--banner-focus', banner.style.getPropertyValue('--banner-focus') || '50%');
+  }
   var act = sccFgBoardMeta(n, 'act');
   strip.querySelector('.scc-fg-now-act').textContent = act;
   strip.querySelector('.scc-fg-now-act').hidden = !act;
   strip.querySelector('.scc-fg-now-name').innerHTML = '<span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span> ' + sccEsc(sccFgBoardName(SCC_FG_BOARD.scenes[n].idx));
+}
+// The banner that heads the stretch of the guide this scene sits in.
+function sccFgNowBanner(n) {
+  var el = SCC_FG_BOARD.entries[SCC_FG_BOARD.scenes[n].idx].el, found = null;
+  Array.prototype.forEach.call(document.querySelectorAll('#scc-fg-doc-inner .scc-fg-banner'), function(b) {
+    // 4 = the scene comes after this banner; b === el covers the heading itself.
+    if (b === el || b.contains(el) || (b.compareDocumentPosition(el) & 4)) found = b;
+  });
+  return found;
 }
 // A short delay, so it reads the time bar after it has pinned or unpinned.
 function sccFgNowQueue() {
