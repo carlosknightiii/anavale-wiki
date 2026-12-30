@@ -127,16 +127,29 @@
       + '</div></div>'
       + '<div class="tb-info"><div class="tb-info-left"><span class="tb-period" id="tb-period"></span><span class="tb-clock" id="tb-clock"></span><span id="tb-date"></span><span class="tb-temp" id="tb-temp"></span><span class="tb-status" id="tb-status" role="status"></span></div>'
       + '<button type="button" class="tb-more" aria-expanded="false">+ Time</button>'
-      + '<div class="tb-add">'
-      + '<label><input type="number" class="tb-num tb-num--d" id="tb-add-d" value="0" step="1" aria-label="Days to add">Days</label>'
-      + '<label><input type="number" class="tb-num tb-num--h" id="tb-add-h" value="1" step="0.25" aria-label="Hours to add">Hours</label>'
-      + '<button type="button" class="tb-btn" id="tb-add-btn">Add</button></div></div>';
+      + '<div class="tb-add sct-box"><div class="sct-title">Time passes</div>'
+      + '<div class="tb-add-fields"><label><input type="number" class="tb-num tb-num--d" id="tb-add-d" value="0" step="1" aria-label="Days to add">Days</label>'
+      + '<label><input type="number" class="tb-num tb-num--h" id="tb-add-h" value="1" step="0.25" aria-label="Hours to add">Hours</label></div>'
+      + '<div class="sct-when-block" id="tb-add-ribbon"></div>'
+      + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" id="tb-add-btn"></button></div></div></div>';
     barEls = {
       host: host, bar: host.querySelector('#tb-bar'), icon: host.querySelector('#tb-icon'), inner: host.querySelector('#tb-icon-inner'),
       slider: host.querySelector('#tb-slider'), period: host.querySelector('#tb-period'), clock: host.querySelector('#tb-clock'),
       date: host.querySelector('#tb-date'), temp: host.querySelector('#tb-temp'), status: host.querySelector('#tb-status'),
-      d: host.querySelector('#tb-add-d'), h: host.querySelector('#tb-add-h'), btn: host.querySelector('#tb-add-btn')
+      d: host.querySelector('#tb-add-d'), h: host.querySelector('#tb-add-h'), btn: host.querySelector('#tb-add-btn'),
+      ribbon: host.querySelector('#tb-add-ribbon')
     };
+    var addMinutes = function() { return Math.round((Number(barEls.d.value) || 0) * 1440 + (Number(barEls.h.value) || 0) * 60); };
+    // Same day ribbon as the scenario cards, previewing what was typed.
+    var preview = function() {
+      var m = addMinutes();
+      barEls.ribbon.setAttribute('data-sct-minutes', m);
+      barEls.ribbon.innerHTML = ribbonHtml(m);
+      barEls.btn.textContent = m < 0 ? 'Go back ' + Cal.durStr(-m) : 'Advance ' + Cal.durStr(m);
+      barEls.btn.disabled = !m;
+    };
+    barEls.d.addEventListener('input', preview);
+    barEls.h.addEventListener('input', preview);
     // Dragging previews live; releasing writes (same day, 10-minute steps).
     barEls.slider.addEventListener('input', function() {
       var p = Cal.parts(Clock.minutes());
@@ -154,13 +167,13 @@
     });
     barEls.btn.addEventListener('click', function() {
       if (locked()) { toast('This session is locked for audit, the clock can’t change here'); return; }
-      var d = Number(barEls.d.value) || 0, h = Number(barEls.h.value) || 0;
-      Clock.set(Clock.minutes() + Math.round(d * 1440 + h * 60));
+      Clock.set(Clock.minutes() + addMinutes());
       setAdding(false);
     });
-    // Phones: the pinned bar keeps Days/Hours/Add behind "+ Time".
+    // "+ Time" opens the time control under the bar.
     var more = host.querySelector('.tb-more');
     var setAdding = function(on) {
+      if (on) preview();
       // On phones the panel eases in and out instead of blinking.
       var add = host.querySelector('.tb-add');
       var glide = add && add.animate && on !== host.classList.contains('tb-wrap--adding')
@@ -374,8 +387,9 @@
   function ribbonHtml(d) {
     var a = Cal.parts(Clock.minutes()), z = Cal.parts(Clock.minutes() + d);
     var days = z.day - a.day;
-    var later = days === 1 ? ', next day' : days > 1 ? ', ' + days + ' days on' : '';
-    var span = Math.min(d, 1440), from = (1440 - span) / 2 / 1440 * 100, width = span / 1440 * 100;
+    var later = days === 1 ? ', next day' : days > 1 ? ', ' + days + ' days on'
+      : days === -1 ? ', day before' : days < -1 ? ', ' + -days + ' days before' : '';
+    var span = Math.min(Math.abs(d), 1440), from = (1440 - span) / 2 / 1440 * 100, width = span / 1440 * 100;
     var winStart = (((a.minOfDay + d / 2 - 720) % 1440) + 1440) % 1440;
     var ticks = '';
     for (var h = Math.ceil(winStart / 60); h * 60 <= winStart + 1440; h++) {
@@ -387,11 +401,11 @@
       at = Math.min(92, Math.max(8, at));
       labels += '<span style="left:' + pct(at) + '">' + esc(Cal.periods[i].name) + '</span>';
     });
-    return '<div class="sct-ends">' + ribbonEnd('Now', a, '', '') + '<span class="sct-span">+' + esc(Cal.durStr(d)) + '</span>'
+    return '<div class="sct-ends">' + ribbonEnd('Now', a, '', '') + '<span class="sct-span">' + (d < 0 ? '-' : '+') + esc(Cal.durStr(Math.abs(d))) + '</span>'
       + ribbonEnd('After', z, later, ' sct-end--to') + '</div>'
       + '<div class="sct-ribbon" aria-hidden="true"><div class="sct-strip"><div class="sct-sky" style="left:' + pct(-winStart / 1440 * 100) + '"></div>' + ticks + '</div>'
       + '<div class="sct-sel" style="left:' + pct(from) + ';width:' + pct(width) + '"></div>'
-      + '<span class="sct-pin" style="left:' + pct(from) + '"></span><span class="sct-pin sct-pin--to" style="left:' + pct(from + width) + '"></span></div>'
+      + '<span class="sct-pin" style="left:' + pct(d < 0 ? from + width : from) + '"></span><span class="sct-pin sct-pin--to" style="left:' + pct(d < 0 ? from : from + width) + '"></span></div>'
       + '<div class="sct-labels" aria-hidden="true">' + labels + '</div>';
   }
   // Now and After follow the clock while a card is open.
