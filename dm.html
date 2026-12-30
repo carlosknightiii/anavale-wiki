@@ -13170,7 +13170,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   html:root { font-size: 75%; --text-scale: 0.75; --dm-mobile-pad: 4px; }
   .dm-main .scc-panel-inner, .dm-main .scc-live-strip-wrap { padding-left: var(--dm-mobile-pad); padding-right: var(--dm-mobile-pad); }
   .scc-fg-doc .scc-fg-doc-inner { padding-left: 0; padding-right: 0; }
-  .scc-fg-doc .scc-fg-scenario-cards.scc-fg-scenario-cards { padding-left: 0; padding-right: 0; }
+  .scc-fg-doc .scc-fg-scenario-cards.scc-fg-scenario-cards { padding-left: 6px; padding-right: 6px; } /* clears the 3px gold ring */
   .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-body.scc-fg-scenario-cards-body { padding-left: 0.25rem; padding-right: 0.25rem; }
   .scc-fg-doc .scc-fg-box { padding-left: 0.5rem; padding-right: 0.5rem; }
   .scc-fg-doc .scc-fg-text--spoken-dialogue .scc-fg-say { margin-left: 0; max-width: 100%; padding-left: 0.6rem; padding-right: 0.6rem; }
@@ -13196,6 +13196,18 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-title { font-size: 15px; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-thumb, html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-portrait, html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-fallback { width: 32px; height: 32px; }
   html .scc-fg-doc .scc-fg-sc-tile-meta > * { font-size: 12px; padding: 4px 9px; }
+  /* Card tabs are a tap-to-open list: closed, only the current choice shows
+     (full width, with how many there are); open, every choice has its own row. */
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-scenario-cards-row { overflow-x: hidden; padding-left: 0; padding-right: 0; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile.scc-fg-sc-tile { flex: 1 1 auto; width: 100%; min-width: 0; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-sc-tile.scc-fg-sc-tile:not(.scc-fg-sc-tile--active) { display: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-sc-tile--active[data-choices]::after { content: attr(data-choices) ' \25BE'; flex: none; margin-left: auto; color: var(--dm-gold); font-size: 14px; font-weight: 700; white-space: nowrap; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open { flex-direction: column; max-height: 55vh; overflow-y: auto; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open .scc-fg-sc-tile.scc-fg-sc-tile { flex: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile-text { justify-content: space-between; min-width: 0; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile .scc-fg-sc-tile-title { white-space: normal; line-height: 1.2; text-align: left; }
+  /* two portraits leave no room beside them for the pill and status menu */
+  .scc-fg-doc .scc-fg-box > .scc-fg-featured-row:has(> :nth-child(2)) ~ .scc-fg-box-cat-badge { display: block; width: fit-content; clear: left; }
   /* Tools sheet: a 3-across grid of large tiles */
   html #scc-panel-live.scc-live-tools-open .scc-live-sidebar { display: block; padding: 10px 8px; }
   html #scc-panel-live.scc-live-tools-open .scc-live-sidebar-drawer { width: 100%; }
@@ -24314,8 +24326,26 @@ function sccFgStackStrips() {
     var top = s.sum + 'px', z = String(Math.max(1, 6 - s.depth));
     if (row.style.getPropertyValue('--scc-fg-sc-stack') !== top) row.style.setProperty('--scc-fg-sc-stack', top);
     if (row.style.zIndex !== z) row.style.zIndex = z;
+    // Phones: how many choices the closed row holds.
+    var tiles = row.querySelectorAll('.scc-fg-sc-tile');
+    Array.prototype.forEach.call(tiles, function(t) {
+      if (tiles.length > 1 && t.dataset.choices !== String(tiles.length)) t.dataset.choices = String(tiles.length);
+    });
   });
 }
+// Phones: the card tab row is a tap-to-open list. The first tap on the current
+// choice opens it; picking a choice (or tapping elsewhere) closes it. Caught
+// before the tile's own handler so opening never re-selects anything.
+document.addEventListener('click', function(e) {
+  if (!window.matchMedia('(max-width: 600px)').matches) return;
+  var tile = e.target.closest('#scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile');
+  var row = tile && tile.closest('.scc-fg-scenario-cards-row');
+  document.querySelectorAll('.scc-fg-row--open').forEach(function(r) { if (r !== row) r.classList.remove('scc-fg-row--open'); });
+  if (!row || row.querySelectorAll('.scc-fg-sc-tile').length < 2) return;
+  var wasOpen = row.classList.contains('scc-fg-row--open');
+  row.classList.toggle('scc-fg-row--open', !wasOpen);
+  if (!wasOpen || tile.classList.contains('scc-fg-sc-tile--active')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 (function() {
   var doc = document.getElementById('scc-fg-doc'), t = null;
   if (!doc) return;
