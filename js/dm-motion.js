@@ -50,7 +50,7 @@
     var after = el.getBoundingClientRect().height;
     var was = el.style.overflow;
     el.style.overflow = 'hidden';
-    run(el, [{ height: before + 'px', opacity: 0 }, { height: after + 'px', opacity: 1 }], IN, function() { el.style.overflow = was; });
+    run(el, [{ height: before + 'px', opacity: 0.35 }, { height: after + 'px', opacity: 1 }], IN, function() { el.style.overflow = was; });
     return out;
   }
 

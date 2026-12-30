@@ -127,9 +127,18 @@
     return true;
   }
 
+  // The page is already moving its own layout (dm-motion.js, a CSS height
+  // transition). Gliding the neighbours too would replay the move as a jump.
+  function pageMoving() {
+    return !!document.getAnimations && document.getAnimations().some(function(a) {
+      if (/^anv/.test(a.id) || !a.effect || !a.effect.getKeyframes) return false;
+      return a.effect.getKeyframes().some(function(k) { return 'height' in k || 'maxHeight' in k || 'gridTemplateRows' in k; });
+    });
+  }
   function settle() {
     var w = watch;
     if (!w) return;
+    if (w.near.length && pageMoving()) w.near = [];
     var fresh = [];
     w.hidden = w.hidden.filter(function(el) {
       if (!el.isConnected || !el.getClientRects().length) return true;
