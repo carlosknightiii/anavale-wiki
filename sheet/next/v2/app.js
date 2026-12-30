@@ -81,6 +81,18 @@
     if(!hidAt||Date.now()-hidAt<60000||cur!=='home'||!host||document.getElementById('r6-rn'))return;hidAt=0;
     window.R6refresh().catch(function(e){console.error(e)});
   });
+  // Exhaustion changes numbers all over the sheet, so an open sheet checks for a new level (one small read)
+  // and rebuilds the current page when the DM has added or removed one.
+  var exBusy=false;
+  function checkExhaustion(){
+    if(exBusy||document.hidden||!D||!D.ch||!host)return;exBusy=true;
+    R6M.client().from('character_sheet').select('exhaustion').eq('character_id',D.ch.id).maybeSingle().then(function(r){
+      if(!r.data||(r.data.exhaustion||0)===(D.sh.exhaustion||0))return;
+      return R6M.load(TOKEN).then(function(d){D=d;window.R6D=d;M=window.R6Mdl=R6M.buildModel(D);var y=window.scrollY;return mount(cur).then(function(){window.scrollTo(0,y)})});
+    }).then(function(){exBusy=false},function(e){exBusy=false;console.error(e)});
+  }
+  setInterval(checkExhaustion,30000);
+  document.addEventListener('visibilitychange',checkExhaustion);
   function sendView(){var f=document.querySelector('iframe[title="Your inventory"]');if(!f||!f.contentWindow)return;f.contentWindow.postMessage({r6view:{top:Math.max(0,Math.round(-f.getBoundingClientRect().top)),h:Math.max(300,window.innerHeight-Math.max(0,Math.round(f.getBoundingClientRect().top)))}},'*')}
   // Keep the page from jumping when the top bar shrinks: hold its full height as a spacer while it is shrunk.
   // Top bar shrink: hold its full height as a spacer and release it in step with the scroll position (not a timer),
