@@ -6,6 +6,10 @@
 
 ---
 
+**2026-12-30 (project thread "Redesign the All Sessions page") - All Sessions is cards, DM approved from screenshots.**
+- The next (or in progress) session is a large card with countdown, "Last time" list and buttons for the Field Guide and Session setup. Other sessions are picture cards. Status and Archive moved into each card's options menu; column sorting became one newest/oldest toggle.
+- A past session's highlight list is the FOLLOWING session's `opening_recap_beat_titles`; pictures are the recap location's art. No schema change. Code: `sccRenderSessionsList` in `dm.html`, `css/sessions.css`.
+
 **2026-12-30 (project thread "Redesign the DM Tools header") - Compact one-bar DM Tools header, DM approved.**
 - Picked from three mockups (option C), then refined on a clickable prototype: logo plus "DM Manager", centered Sessions / Manage / View Character Sheets menus and Wiki link, search on the right. Below 1040px the menus fold into a hamburger. Breadcrumbs and one shared page title style on every page. Code: `css/dm-header.css`, `js/dm-header.js`.
 - Removed on request: Setup / Flow Chart / Live / Combat / Notes sub-tabs, the NPCs / Locations / Quests / Field Guide buttons, the colour key, the quick note button, the search filter button. The hidden panels are still in `dm.html`, unlinked. Session setup is handled by Claude in threads; notes go straight to Claude.
