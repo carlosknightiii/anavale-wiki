@@ -83,13 +83,15 @@
   });
   // The DM adds and removes conditions at any time, so an open sheet checks for a change (one small read)
   // and rebuilds the current page when there is one.
+  function reload(){return R6M.load(TOKEN).then(function(d){D=d;window.R6D=d;M=window.R6Mdl=R6M.buildModel(D);var y=window.scrollY;return mount(cur).then(function(){window.scrollTo(0,y)})})}
+  window.R6reload=reload;window.R6condName=function(k){return condNames([k])[0]};
   var exBusy=false;
   function condSig(s){return (s.exhaustion||0)+'|'+(s.conditions||[]).slice().sort().join(',')}
   function checkExhaustion(){
     if(exBusy||document.hidden||!D||!D.ch||!host)return;exBusy=true;
     R6M.client().from('character_sheet').select('exhaustion,conditions').eq('character_id',D.ch.id).maybeSingle().then(function(r){
       if(!r.data||condSig(r.data)===condSig(D.sh))return;
-      return R6M.load(TOKEN).then(function(d){D=d;window.R6D=d;M=window.R6Mdl=R6M.buildModel(D);var y=window.scrollY;return mount(cur).then(function(){window.scrollTo(0,y)})});
+      return reload();
     }).then(function(){exBusy=false},function(e){exBusy=false;console.error(e)});
   }
   setInterval(checkExhaustion,20000);
