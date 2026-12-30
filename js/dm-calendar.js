@@ -126,6 +126,7 @@
       + '<input type="range" class="tb-slider" id="tb-slider" min="0" max="1430" step="10" value="0" aria-label="Time of day, drag to change">'
       + '</div></div>'
       + '<div class="tb-info"><div class="tb-info-left"><span class="tb-period" id="tb-period"></span><span class="tb-clock" id="tb-clock"></span><span id="tb-date"></span><span class="tb-temp" id="tb-temp"></span><span class="tb-status" id="tb-status" role="status"></span></div>'
+      + '<button type="button" class="tb-more" aria-expanded="false">+ Time</button>'
       + '<div class="tb-add">'
       + '<label><input type="number" class="tb-num tb-num--d" id="tb-add-d" value="0" step="1" aria-label="Days to add">Days</label>'
       + '<label><input type="number" class="tb-num tb-num--h" id="tb-add-h" value="1" step="0.25" aria-label="Hours to add">Hours</label>'
@@ -155,6 +156,17 @@
       if (locked()) { toast('This session is locked for audit, the clock can’t change here'); return; }
       var d = Number(barEls.d.value) || 0, h = Number(barEls.h.value) || 0;
       Clock.set(Clock.minutes() + Math.round(d * 1440 + h * 60));
+      setAdding(false);
+    });
+    // Phones: the pinned bar keeps Days/Hours/Add behind "+ Time".
+    var more = host.querySelector('.tb-more');
+    var setAdding = function(on) {
+      host.classList.toggle('tb-wrap--adding', on);
+      more.setAttribute('aria-expanded', on ? 'true' : 'false');
+    };
+    more.addEventListener('click', function() { setAdding(!host.classList.contains('tb-wrap--adding')); });
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.tb-add, .tb-more')) setAdding(false);
     });
     updateBar();
     if (root.DmPartyLocation) root.DmPartyLocation.render();
