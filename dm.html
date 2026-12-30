@@ -9650,7 +9650,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-sc-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
 .scc-fg-scenario-cards .scc-fg-scenario-cards-row {
   display: flex; flex-direction: column; gap: 4px; padding: 0.7rem 0.6rem;
-  position: sticky; top: calc(var(--dm-env-banner-h, 0px) + var(--dm-header-visible-h, 0px) + var(--scc-fg-tb-h, 0px) + var(--scc-fg-now-h, 0px) + 8px);
+  position: sticky; top: calc(var(--dm-env-banner-h, 0px) + var(--dm-header-visible-h, 0px) + var(--scc-fg-tb-h, 0px) + var(--scc-fg-now-h, 0px) + var(--scc-fg-sc-stack, 0px) + 8px);
   max-height: calc(100vh - var(--dm-env-banner-h, 0px) - var(--dm-header-visible-h, 0px) - var(--scc-fg-tb-h, 0px) - var(--scc-fg-now-h, 0px) - 24px);
   overflow-y: auto; z-index: 5;
   background: var(--dm-surface); border-right: 1px solid var(--scc-border); border-radius: 0 0 0 8px;
@@ -9722,13 +9722,6 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-tile { flex: none; max-width: 280px; }
   .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-tile--active { box-shadow: inset 0 -3px 0 var(--dm-gold), inset 0 0 0 1px var(--dm-gold); }
   .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-tile-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* A strip inside a strip would stick on top of it: only one level sticks. */
-  .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-scenario-cards-row { position: static; }
-}
-/* Two stacked sticky strips would cover each other on a phone: only the
-   outermost strip sticks there. */
-@media (max-width: 720px) {
-  .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-scenario-cards-row { position: static; }
 }
 /* Current section strip under the pinned time bar. Absolute, so showing it
    never moves the document. */
@@ -13183,6 +13176,11 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-fg-doc .scc-fg-box { padding-left: 0.5rem; padding-right: 0.5rem; }
   .scc-fg-doc .scc-fg-text--spoken-dialogue .scc-fg-say { margin-left: 0; max-width: 100%; padding-left: 0.6rem; padding-right: 0.6rem; }
   .scc-fg-doc .scc-fg-beside { gap: 0.4rem; }
+  /* compact strips, so several stacked levels leave room to read */
+  .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-scenario-cards-row { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile.scc-fg-sc-tile { padding: 0.25rem 0.5rem; gap: 0.35rem; }
+  .scc-fg-doc .scc-fg-sc-tile-text { flex-direction: row; align-items: center; }
+  .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-thumb, .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-portrait, .scc-fg-doc .scc-fg-scenario-cards .scc-fg-sc-tile .scc-fg-sc-tile-fallback { width: 24px; height: 24px; }
   /* Nested containers go flat: no side frames or insets at any depth. A
      colored top and bottom rule marks where a nested set starts and ends. */
   .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards.scc-fg-scenario-cards { box-shadow: none; background: transparent; border-radius: 0; border-top: 2px solid var(--scc-border-gold); border-bottom: 2px solid var(--scc-border-gold); }
@@ -13762,7 +13760,7 @@ function sccJumpScrollTo(targetEl, extra, behavior) {
   if (window.DmClock) DmClock.syncHeaderOffset();
   SCC_HEADER_SUPPRESS_UNTIL = Date.now() + 700;
   var top = targetEl.getBoundingClientRect().top + window.scrollY;
-  var y = Math.max(0, top - sccFgStickyTopOffset() - (extra || 12));
+  var y = Math.max(0, top - sccFgStickyTopOffset(targetEl) - (extra || 12));
   window.scrollTo({ top: y, behavior: behavior || 'auto' });
   SCC_HEADER_SCROLL_LAST = y;
 }
@@ -21944,7 +21942,7 @@ function sccFgSwitchScenarioCard(domId, cardIdx, el) {
   var wrapEl = document.getElementById(domId);
   if (bodyEl && wrapEl) {
     var r = bodyEl.getBoundingClientRect();
-    var off = (typeof sccFgStickyTopOffset === 'function' ? sccFgStickyTopOffset() : 0);
+    var off = (typeof sccFgStickyTopOffset === 'function' ? sccFgStickyTopOffset(bodyEl) : 0);
     var rowR = rowEl ? rowEl.getBoundingClientRect() : null;
     var narrow = rowR && bodyEl.getBoundingClientRect().top >= rowR.bottom - 1;
     if (narrow) off += rowR.height;
@@ -24205,7 +24203,38 @@ function sccFgOpenFromUrl(id) {
 // clicking it scrolls back to the exact origin. Several jumps in a row go
 // back one step each. The pill clears once the DM scrolls far away.
 var SCC_FG_BACK_STACK = [];
-function sccFgStickyTopOffset() {
+// Nested card strips stay pinned, each under its parents' strips. Each strip
+// gets the height of the horizontal strips above it as --scc-fg-sc-stack (a
+// parent shown as a side menu adds nothing, it sits beside the child).
+function sccFgStripStackBelow(card) {
+  var sum = 0, depth = 0;
+  for (var c = card; c; c = c.parentElement && c.parentElement.closest('.scc-fg-scenario-cards')) {
+    var row = c.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row');
+    if (!row) continue;
+    depth++;
+    if (getComputedStyle(row).flexDirection === 'row') sum += row.offsetHeight;
+  }
+  return { sum: sum, depth: depth };
+}
+function sccFgStackStrips() {
+  document.querySelectorAll('#scc-fg-doc .scc-fg-scenario-cards-row').forEach(function(row) {
+    var card = row.closest('.scc-fg-scenario-cards');
+    var above = card.parentElement.closest('.scc-fg-scenario-cards');
+    var s = above ? sccFgStripStackBelow(above) : { sum: 0, depth: 0 };
+    var top = s.sum + 'px', z = String(Math.max(1, 6 - s.depth));
+    if (row.style.getPropertyValue('--scc-fg-sc-stack') !== top) row.style.setProperty('--scc-fg-sc-stack', top);
+    if (row.style.zIndex !== z) row.style.zIndex = z;
+  });
+}
+(function() {
+  var doc = document.getElementById('scc-fg-doc'), t = null;
+  if (!doc) return;
+  var queue = function() { if (!t) t = setTimeout(function() { t = null; sccFgStackStrips(); }, 80); };
+  new MutationObserver(queue).observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'data-state'] });
+  if ('ResizeObserver' in window) new ResizeObserver(queue).observe(doc);
+})();
+// Pass the target element to also clear the card strips pinned above it.
+function sccFgStickyTopOffset(target) {
   var cs = getComputedStyle(document.documentElement);
   var off = (parseFloat(cs.getPropertyValue('--dm-env-banner-h')) || 0) + (parseFloat(cs.getPropertyValue('--dm-header-visible-h')) || 0);
   if (window.DmClock && DmClock.stuckHeight) {
@@ -24213,6 +24242,8 @@ function sccFgStickyTopOffset() {
     off += bar;
     if (bar && SCC_FG_BOARD.scenes.length) off += SCC_FG_NOW_H;
   }
+  var inCards = target && target.parentElement && target.parentElement.closest('.scc-fg-scenario-cards');
+  if (inCards) off += sccFgStripStackBelow(inCards).sum;
   return off;
 }
 var SCC_FG_BACK_LANDING_Y = null;
