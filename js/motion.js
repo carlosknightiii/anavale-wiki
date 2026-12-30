@@ -145,7 +145,7 @@
       fresh.push(el);
       return false;
     });
-    var added = w.added.splice(0);
+    var added = w.added.splice(0), all = w.all.splice(0);
     added.forEach(function(el) { fresh.push(el); });
     var taken = 0;
     for (var i = 0; i < fresh.length && taken < 14; i++) {
@@ -175,16 +175,39 @@
         return true;
       }
       // A redraw that put the same popup back is not a close.
-      if (!f.own && !added.some(function(a) { return a.className === f.el.className; })) ghost(f);
+      if (!f.own && !all.some(function(a) { return a.className === f.el.className || f.el.classList.length && a.getElementsByClassName(f.el.classList[0]).length; })) ghost(f);
       return false;
     });
   }
 
+  // A redraw throws a block away and builds it again. Only the parts that were
+  // not there before are new; fading the whole block in again reads as a blink.
+  function kind(n) { return n.tagName + '#' + n.id + '.' + ((n.getAttribute('class') || '').trim().split(/\s+/)[0]); }
+  function unmatched(olds, news, out) {
+    var pool = {};
+    Array.prototype.forEach.call(olds, function(o) { var k = kind(o); (pool[k] || (pool[k] = [])).push(o); });
+    Array.prototype.forEach.call(news, function(n) {
+      var k = kind(n), o = pool[k] && pool[k].shift();
+      if (o) unmatched(o.children, n.children, out);
+      else out.push(n);
+    });
+    return out;
+  }
   var seen = new MutationObserver(function(list) {
     if (!watch) return;
+    var swaps = new Map();
+    function element(n) { return n.nodeType === 1 && !n.hasAttribute('aria-hidden'); }
     list.forEach(function(m) {
-      Array.prototype.forEach.call(m.removedNodes, function(n) { if (n.nodeType === 1) watch.gone.add(n.tagName + n.textContent); });
-      Array.prototype.forEach.call(m.addedNodes, function(n) { if (n.nodeType === 1 && !n.hasAttribute('aria-hidden')) watch.added.push(n); });
+      if (m.type !== 'childList') return;
+      var s = swaps.get(m.target) || { out: [], in: [] };
+      swaps.set(m.target, s);
+      Array.prototype.forEach.call(m.removedNodes, function(n) { if (n.nodeType === 1) { s.out.push(n); watch.gone.add(n.tagName + n.textContent); } });
+      Array.prototype.forEach.call(m.addedNodes, function(n) { if (element(n)) { s.in.push(n); watch.all.push(n); } });
+    });
+    // A new address means a new page, which arrives whole even if it is built alike.
+    var samePage = location.href === watch.href;
+    swaps.forEach(function(s) {
+      (samePage ? unmatched(s.out, s.in, []) : s.in).forEach(function(n) { watch.added.push(n); });
     });
     queue();
   });
@@ -198,7 +221,7 @@
   function begin(e) {
     if (calm.matches || !document.body) return;
     var target = e && e.target && e.target.nodeType === 1 ? e.target : document.body;
-    watch = { hidden: hiddenNow(), near: neighbours(target), floats: floating(), added: [], gone: new Set(), done: new WeakSet() };
+    watch = { hidden: hiddenNow(), near: neighbours(target), floats: floating(), href: location.href, added: [], all: [], gone: new Set(), done: new WeakSet() };
     seen.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
     clearTimeout(stop);
     // Long enough for a screen that loads its data first.
