@@ -25,10 +25,10 @@
     // ── Headings and text ──
     // Largest text first, by desktop size in the guide.
     { key: 'h2_banner', name: 'Scene banner', group: 'Headings and text', kind: 'block', match: type('h2', has('banner')), use: 'Scene heading over a wide picture, for a major change of scene.' },
-    { key: 'h2', name: 'Scene heading', group: 'Headings and text', kind: 'block', match: type('h2', function (b) { return !b.banner && !(b.featured || []).length; }), use: 'Starts a scene. Gets a jump board entry.' },
+    { key: 'h2', name: 'Scene heading', group: 'Headings and text', kind: 'block', match: type('h2', function (b) { return !b.banner && !(b.featured || []).length; }), use: 'A scene inside a section.' },
     { key: 'h2_featured', name: 'Scene heading with portraits', group: 'Headings and text', kind: 'block', match: type('h2', function (b) { return !b.banner && (b.featured || []).length > 0; }), use: 'Scene heading with the people or places in it pictured beside it.' },
-    { key: 'h1', name: 'Section heading', group: 'Headings and text', kind: 'block', match: type('h1', function (b) { return !b.quest_id; }), use: 'Starts a major section. Gets a jump board entry.' },
-    { key: 'h3', name: 'Subheading', group: 'Headings and text', kind: 'block', match: type('h3'), use: 'A subhead inside a scene. Not on the jump board.' },
+    { key: 'h1', name: 'Section heading', group: 'Headings and text', kind: 'block', match: type('h1', function (b) { return !b.quest_id; }), use: 'A chapter of the guide. It holds scenes.' },
+    { key: 'h3', name: 'Subheading', group: 'Headings and text', kind: 'block', match: type('h3'), use: 'A smaller title inside a scene.' },
     { key: 'h1_quest', name: 'Quest heading', group: 'Headings and text', kind: 'block', match: type('h1', function (b) { return !!b.quest_id; }), use: 'Section heading tied to a quest. Adds the quest badge and gold banding until the next section heading.' },
     { key: 'p', name: 'Paragraph', group: 'Headings and text', kind: 'block', match: type('p', function (b) { return b.category !== 'staging'; }), use: 'Plain guide text. Skill checks are usually written as paragraphs.' },
     { key: 'staging', name: 'Staging cue', group: 'Headings and text', kind: 'block', match: type('p', function (b) { return b.category === 'staging'; }), use: 'A pinned cue about where people are or what to set up.' },
@@ -95,7 +95,7 @@
   // How the page is laid out: uses in order of importance, each container with
   // the ones related to it underneath. Anything not named here lands in "Other".
   var TREE = [
-    ['Scenes and sections', 'How a guide is divided.', [['h1', ['h1_quest']], ['h2', ['h2_banner', 'h2_featured']], ['h3', []]]],
+    ['Scenes and sections', 'A section holds scenes. A scene can have subheadings.', [['h1', ['h1_quest', ['h2', ['h2_banner', 'h2_featured', 'h3']]]]]],
     ['Read out loud', 'What the players hear.', [['read_aloud', []], ['spoken_dialogue', ['tone', 'stage_direction']], ['comedy', ['comedy_inline']]]],
     ['Players act', 'Choices, rolls and fights.', [['scenario_cards', ['player_decision', 'gate']], ['skill_check', ['ticks']], ['interrogation', []], ['combat_start', ['combat_button', 'combat_outcomes']]]],
     ['For your eyes only', 'Warnings and rulings.', [['dont_blow_this', []], ['dm_only', ['background', 'why_this_works', 'if_they_ask', 'aside']], ['gigglegloom_effect', []]]],
@@ -110,8 +110,8 @@
   // The guide's text styles: [token in css/tokens.css (--fg-type-*), name,
   // where it is used, heading font].
   var TYPE = [
-    ['scene', 'Scene heading', 'Scene headings', true],
     ['section', 'Section heading', 'Section headings', true],
+    ['scene', 'Scene heading', 'Scene headings', true],
     ['sub', 'Subheading', 'Subheadings', true],
     ['minor', 'Minor heading', 'Card group names, the initial on a missing portrait', true],
     ['card', 'Card title', 'Card and quest titles, the clock', true],
@@ -275,9 +275,9 @@
     }).join('') + '</div>';
   }
 
-  function row(c, child) {
+  function row(c, depth) {
     var n = state.result.found[c.key].length;
-    return '<div class="fgl-row' + (child ? ' fgl-row--child' : '') + '" data-card="' + c.key + '">'
+    return '<div class="fgl-row' + (depth ? ' fgl-row--child' : '') + (depth > 1 ? ' fgl-row--grandchild' : '') + '" data-card="' + c.key + '">'
       + '<div class="fgl-open-card" role="button" tabindex="0" data-act="select" data-key="' + c.key + '" aria-label="See ' + esc(c.name) + ' full size">'
       + '<div class="fgl-thumb scc-fg-doc" inert aria-hidden="true">' + (n ? '<div class="scc-fg-doc-inner" data-thumb="' + c.key + '"></div>' : '<span class="fgl-muted fgl-none">No example yet</span>') + '</div>'
       + '<div class="fgl-row-text"><strong>' + esc(c.name) + '</strong><span class="fgl-muted">' + esc(c.use) + '</span>'
@@ -291,7 +291,14 @@
       if (q && (c.name + ' ' + c.use).toLowerCase().indexOf(q) < 0) return false;
       return !state.filter || statusOf(c.key) === state.filter;
     }
-    TREE.forEach(function (t) { t[2].forEach(function (g) { placed[g[0]] = 1; g[1].forEach(function (k) { placed[k] = 1; }); }); });
+    // A node is a component key, or [key, its children].
+    function place(n) { if (typeof n === 'string') { placed[n] = 1; return; } placed[n[0]] = 1; n[1].forEach(place); }
+    function rows(n, depth) {
+      var key = typeof n === 'string' ? n : n[0], c = find(key);
+      var kids = (typeof n === 'string' ? [] : n[1]).map(function (k) { return rows(k, depth + 1); }).join('');
+      return wanted(c) || kids ? row(c, depth) + kids : '';
+    }
+    TREE.forEach(function (t) { t[2].forEach(place); });
     var other = COMPONENTS.filter(function (c) { return listed(c) && !placed[c.key]; }).map(function (c) { return [c.key, []]; });
     var html = '<div class="fgl-tools"><input type="search" class="fgl-search" id="fgl-search" placeholder="Search" aria-label="Search" autocomplete="off" value="' + esc(state.query) + '">'
       + '<div class="fgl-chips" role="group" aria-label="Show">'
@@ -303,11 +310,10 @@
     TREE.concat(other.length ? [['Other', 'Not sorted yet.', other]] : []).forEach(function (t) {
       var body = '';
       t[2].forEach(function (g) {
-        var parent = find(g[0]);
-        var kids = g[1].map(find).filter(wanted);
-        if (!wanted(parent) && !kids.length) return;
+        var family = rows(g, 0);
+        if (!family) return;
         shown++;
-        body += '<div class="fgl-family">' + row(parent, false) + kids.map(function (c) { return row(c, true); }).join('') + '</div>';
+        body += '<div class="fgl-family">' + family + '</div>';
       });
       if (body) html += '<h3 class="fgl-h3" data-fgl-tab="' + esc(t[0].replace(' on any box', '')) + '">' + esc(t[0]) + ' <span class="fgl-muted fgl-sub">' + esc(t[1]) + '</span></h3>' + body;
     });
@@ -329,7 +335,7 @@
       b.className = 'fgl-tab';
       b.textContent = h.getAttribute('data-fgl-tab');
       b.addEventListener('click', function () {
-        main.scrollTo({ top: main.scrollTop + h.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 8, behavior: 'smooth' });
+        main.scrollTo({ top: main.scrollTop + h.getBoundingClientRect().top - main.getBoundingClientRect().top - bar.offsetHeight - 8, behavior: 'smooth' });
       });
       bar.appendChild(b);
     });
@@ -341,7 +347,7 @@
   function markTab(main) {
     var bar = main.querySelector('.fgl-tabs');
     if (!bar) return;
-    var line = bar.getBoundingClientRect().bottom + 40, on = 0;
+    var line = main.getBoundingClientRect().top + bar.offsetHeight + 40, on = 0;
     Array.prototype.forEach.call(main.querySelectorAll('[data-fgl-tab]'), function (h, i) { if (h.getBoundingClientRect().top <= line) on = i; });
     if (main.scrollTop + main.clientHeight >= main.scrollHeight - 4) on = bar.children.length - 1;
     Array.prototype.forEach.call(bar.children, function (b, i) {
