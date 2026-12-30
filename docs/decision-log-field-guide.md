@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30: Field Guide component library
+
+The DM asked for one place to see, audit and manage every component the guide uses. `dm.html?components` (Manage > Field Guide Components, `js/fg-library.js`) draws real guide blocks with the guide's own renderer, counts where each is used, and stores status and notes in `fg_component_reviews`. It is the source of truth for guide components; they are not copied into the Figma Design System. A new block type, box category or inline class gets an entry in `COMPONENTS`; `node scripts/fg-component-check.mjs` fails if one is missing. `field_guide_content_rules` got an anon read policy so rules show beside each component (DM approved).
+
 ## 2026-12-30: Interrogation / persuasion container (Wrenna first)
 
 The DM found the "prove she is lying" order and options clunky: questions hard to reach, progress not visible, responses not at hand, too much scrolling. A new box category `interrogation` (mockup approved the same day) puts proofs, questions, a three-part progress bar, the matching check and her reply in one panel. It is meant to be reused for accusations and for convincing NPCs. State reuses the Check Status rows, so no schema change. On a phone it takes the full screen with a Close button, because the guide's sticky headers leave too little room. Checklist: `docs/design/interrogation-container.md`.
