@@ -296,7 +296,7 @@
           return '<button type="button" class="fgl-status' + (state.filter === f[0] ? ' fgl-status--on' : '') + '" data-act="filter" data-status="' + f[0] + '">' + f[1] + '</button>';
         }).join('')
       + '</div><strong id="fgl-progress">' + progress() + '</strong></div>';
-    if (!q && !state.filter) html += '<h2 class="fgl-h2">1. Text sizes</h2><p class="fgl-muted">Every text style in the guide, largest first.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Containers</h2>';
+    if (!q && !state.filter) html += '<h2 class="fgl-h2" data-fgl-tab="Text sizes">1. Text sizes</h2><p class="fgl-muted">Every text style in the guide, largest first.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Containers</h2>';
     TREE.concat(other.length ? [['Other', 'Not sorted yet.', other]] : []).forEach(function (t) {
       var body = '';
       t[2].forEach(function (g) {
@@ -306,11 +306,47 @@
         shown++;
         body += '<div class="fgl-family">' + row(parent, false) + kids.map(function (c) { return row(c, true); }).join('') + '</div>';
       });
-      if (body) html += '<h3 class="fgl-h3">' + esc(t[0]) + ' <span class="fgl-muted fgl-sub">' + esc(t[1]) + '</span></h3>' + body;
+      if (body) html += '<h3 class="fgl-h3" data-fgl-tab="' + esc(t[0].replace(' on any box', '')) + '">' + esc(t[0]) + ' <span class="fgl-muted fgl-sub">' + esc(t[1]) + '</span></h3>' + body;
     });
     if (!shown) html += '<p class="fgl-muted">Nothing matches.</p>';
     if (state.result.unlisted.length) html += '<h3 class="fgl-h3">Missing from this page</h3><p>' + state.result.unlisted.map(function (u) { return esc(u.label); }).join(', ') + '</p>';
     return html;
+  }
+
+  // Category tabs, pinned at the top of the list, built from the headings shown.
+  function renderTabs(main) {
+    var heads = main.querySelectorAll('[data-fgl-tab]');
+    if (heads.length < 2) return;
+    var bar = document.createElement('nav');
+    bar.className = 'fgl-tabs';
+    bar.setAttribute('aria-label', 'Jump to a category');
+    Array.prototype.forEach.call(heads, function (h, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fgl-tab';
+      b.textContent = h.getAttribute('data-fgl-tab');
+      b.addEventListener('click', function () {
+        main.scrollTo({ top: main.scrollTop + h.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 8, behavior: 'smooth' });
+      });
+      bar.appendChild(b);
+    });
+    main.insertBefore(bar, main.querySelector('.fgl-tools').nextSibling);
+    main.onscroll = function () { markTab(main); };
+    markTab(main);
+  }
+  // Gold underline on the category at the top of the screen.
+  function markTab(main) {
+    var bar = main.querySelector('.fgl-tabs');
+    if (!bar) return;
+    var line = bar.getBoundingClientRect().bottom + 40, on = 0;
+    Array.prototype.forEach.call(main.querySelectorAll('[data-fgl-tab]'), function (h, i) { if (h.getBoundingClientRect().top <= line) on = i; });
+    if (main.scrollTop + main.clientHeight >= main.scrollHeight - 4) on = bar.children.length - 1;
+    Array.prototype.forEach.call(bar.children, function (b, i) {
+      var is = i === on;
+      if (is && !b.classList.contains('fgl-tab--on')) bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2 });
+      b.classList.toggle('fgl-tab--on', is);
+      if (is) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
   }
 
   function renderType() {
@@ -354,9 +390,11 @@
   function renderMain() {
     var main = document.getElementById('fgl-main');
     var c = find(state.selected);
+    main.onscroll = null;
     if (!c) {
       main.innerHTML = renderGallery();
       renderType();
+      renderTabs(main);
       Array.prototype.forEach.call(main.querySelectorAll('[data-thumb]'), function (t) {
         var key = t.getAttribute('data-thumb');
         draw(t, state.result.found[key][0], key);
