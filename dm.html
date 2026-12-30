@@ -14,7 +14,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[n
 <link rel="stylesheet" href="css/tokens.css?v=20261231d">
 <link rel="stylesheet" href="css/combat-setup.css?v=20261231a">
 <link rel="stylesheet" href="css/wiki.css">
-<link rel="stylesheet" href="css/calendar.css?v=20261231b">
+<link rel="stylesheet" href="css/calendar.css?v=20261231e">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261231a">
 <style>
 /* ══════════════════════════════════════════════
@@ -4152,7 +4152,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="js/anavale-calendar.js"></script>
 <script src="js/nation-extra.js"></script>
 <script src="js/npc-icons.js?v=3"></script>
-<script src="js/dm-calendar.js?v=20261231c"></script>
+<script src="js/dm-calendar.js?v=20261231e"></script>
 <script src="js/dm-party-location.js?v=20261227a"></script>
 <script src="js/dm-xp.js?v=20261229a"></script>
 <script src="sheet/next/v2/dc.js?v=20261229"></script>
@@ -10488,14 +10488,22 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-scenario-cards-body .scc-fg-box:last-child,
 .scc-fg-scenario-cards-body p:last-child { margin-bottom: 0; }
 .scc-fg-sc-empty { font-style: italic; color: var(--dm-text-muted); font-size: 0.8rem; }
+.scc-fg-sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.85rem; padding-top: 0.6rem; border-top: 1px solid var(--scc-border-mid); }
+.scc-fg-sc-foot .sct-edit-wrap { margin: 0; min-width: 0; }
+.scc-fg-sc-foot .sct-edit-wrap[open] { flex-basis: 100%; }
+.scc-fg-sc-foot .sct-edit-wrap > summary::before { content: none; }
+.scc-fg-sc-foot .sct-edit-wrap > summary,
 .scc-fg-sc-back-btn {
-  display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;
-  margin-top: 0.85rem; padding: 0.4rem 0.75rem; border-radius: var(--dm-radius-sm);
-  background: var(--dm-surface-high); border: 1px solid var(--scc-border-mid);
-  font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; color: var(--dm-text-muted);
-  transition: border-color 0.1s, color 0.1s;
+  display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; min-height: 34px; padding: 0.25rem 0.75rem; box-sizing: border-box;
+  border-radius: var(--dm-radius-sm); border: 1px solid var(--scc-border-mid); background: var(--dm-surface-high);
+  font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; color: var(--dm-text);
 }
-.scc-fg-sc-back-btn:hover { border-color: var(--scc-border-gold); color: var(--dm-gold); }
+.scc-fg-sc-back-btn { margin-left: auto; max-width: 100%; min-width: 0; }
+.scc-fg-sc-back-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; }
+.scc-fg-sc-foot .sct-edit-wrap > summary:hover, .scc-fg-sc-back-btn:hover { border-color: var(--scc-border-gold); color: var(--dm-gold); }
+/* A set inside a set keeps only its time button; the outer set has the way up. */
+.scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-back-btn { display: none; }
+.scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-foot:not(:has(.sct-edit-wrap)) { display: none; }
 .scc-fg-sc-decision-affects { font-weight: 400; color: var(--dm-text-muted); font-size: 0.78rem; display: block; margin-top: 0.2rem; }
 /* ── Sticky Question Panel module (box.category === 'question_panel',
    2026-09-18) -- for a scene with several branching "If Asked" questions
@@ -13331,6 +13339,14 @@ html.dm-solo .scc-phone-bar, body.anv-combat-open .scc-phone-bar { display: none
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
   .scc-phone-bar button, .scc-fg-board button, .scc-fg-sc-tile, .scc-fg-qp-btn, .scc-live-sidebar-btn, .tb-more { transition: scale 0.25s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.25s ease, border-color 0.25s ease; }
   .scc-phone-bar button:active, .scc-fg-board button:active, .scc-fg-sc-tile:active, .scc-fg-qp-btn:active, .scc-live-sidebar-btn:active, .tb-more:active { scale: 0.97; }
+}
+@media (max-width: 600px) {
+  html .scc-fg-doc .scc-fg-sc-foot { flex-wrap: nowrap; gap: 8px; }
+  html .scc-fg-doc .scc-fg-sc-foot:has(.sct-edit-wrap[open]) { flex-wrap: wrap; }
+  html .scc-fg-doc .scc-fg-sc-foot .sct-edit-wrap { flex: 1 1 0; }
+  html .scc-fg-doc .scc-fg-sc-foot .sct-edit-wrap[open] { flex-basis: 100%; }
+  html .scc-fg-doc .scc-fg-sc-foot .sct-edit-wrap > summary, html .scc-fg-doc .scc-fg-sc-back-btn { width: 100%; justify-content: center; min-height: 44px; padding: 4px 8px; font-size: 13px; line-height: 1.25; }
+  html .scc-fg-doc .scc-fg-sc-back-btn { flex: 0 1 45%; margin-left: auto; }
 }
 </style>
 
@@ -21907,7 +21923,7 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
   var combatBtnHtml = card.combat_encounter_id ? sccFgCombatCardHtml(card.combat_encounter_id) : '';
   var contentHtml = sccFgRenderDoc(card.blocks || [], { scenarioCardsDomId: domId, cardIdx: cardIdx });
   if (!contentHtml && !decisionHtml && !combatBtnHtml) contentHtml = '<div class="scc-fg-sc-empty">No content yet.</div>';
-  var backBtn = '<div class="scc-fg-sc-back-btn" onclick="sccFgBackToScenarioCards(\'' + sccEsc(domId) + '\')">&#8593; Back to Scenario Cards</div>';
+  var backBtn = '<button type="button" class="scc-fg-sc-back-btn" onclick="sccFgBackToScenarioCards(\'' + sccEsc(domId) + '\')"><span aria-hidden="true">&#8593;</span><span class="scc-fg-sc-back-name">' + sccEsc(b.label || 'Choices') + '</span></button>';
   // ANV-43: optional time cost (card.duration_minutes) -- "They do this" ->
   // confirm -> Advance / Keep the time -> Undo, plus the DM's own field for
   // setting it. See js/dm-calendar.js; nothing moves the clock unprompted.
@@ -21919,11 +21935,11 @@ function sccFgScenarioCardBodyHtml(b, card, domId, cardIdx) {
       + '<div class="scc-fg-sc-crumb">' + sccEsc(b.label || 'Scenario Cards') + ' &#8250; ' + sccEsc(card.title || '') + '</div>'
       + '<div class="scc-fg-sc-page-title">' + sccEsc(card.title || '') + '</div>'
     + '</div>';
-  var inner = timeHtml + decisionHtml + combatBtnHtml + contentHtml + timeEditHtml;
+  var inner = timeHtml + decisionHtml + combatBtnHtml + contentHtml;
   // card.gate locks a whole tab until the DM answers, with the same shape and
   // shared gate.group as a gated box, so one answer can open several tabs.
   if (card.gate && card.gate.q) inner = sccFgGateWrap({ gate: card.gate }, inner);
-  return pageHead + inner + backBtn;
+  return pageHead + inner + '<div class="scc-fg-sc-foot">' + timeEditHtml + backBtn + '</div>';
 }
 
 // Each tile below carries data-fg-rail-child-label, so every card shows in the
