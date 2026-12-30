@@ -143,6 +143,10 @@ Shape: `{ type:'box', category:'combat_outcomes', label, html?, outcomes: [{ lab
 
 ---
 
+### Box category `interrogation` (accusing or convincing an NPC)
+
+`{type:'box', category:'interrogation', id}`; drawn by `js/fg-interrogation.js` (the block shape is documented at the top of that file). `group` shares saved progress between copies. A proof with a `check` saves through the guide's own Check Status row; one without is marked with "Counts as proof". Needs one `tiers` entry per proof required. Not on the jump rail.
+
 ## 3. Structural assumptions based on document shape
 
 This is the section that matters most for avoiding "looks fine in Supabase, renders wrong (or breaks a feature) live." Everything here depends on *where* a block sits, *what wraps it*, or *how many* of something exist — not on the block's own content in isolation.

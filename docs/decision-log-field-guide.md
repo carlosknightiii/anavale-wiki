@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30: Interrogation / persuasion container (Wrenna first)
+
+The DM found the "prove she is lying" order and options clunky: questions hard to reach, progress not visible, responses not at hand, too much scrolling. A new box category `interrogation` (mockup approved the same day) puts proofs, questions, a three-part progress bar, the matching check and her reply in one panel. It is meant to be reused for accusations and for convincing NPCs. State reuses the Check Status rows, so no schema change. On a phone it takes the full screen with a Close button, because the guide's sticky headers leave too little room. Checklist: `docs/design/interrogation-container.md`.
+
 ## 2026-12-29: Common Questions tabs say who is being asked
 
 The DM could not tell whether a tab named "Ansel" held Ansel's lines or questions about Ansel. Session 5 group names now say the direction ("Ask Ansel", "Ask the Captain", "Press Ansel", "Ansel to Kael", "Ansel reacts"), and each tab shows the face of the person the DM voices. The captain's "Leave him" line moved from Ansel's group to the captain's.
