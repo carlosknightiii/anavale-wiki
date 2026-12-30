@@ -25,7 +25,7 @@
      +'<dt>Armor</dt><dd>'+esc(cls.armor||'None')+'</dd>'
      +'<dt>Weapons <span class="c7-q r4-tipwrap" aria-label="More info">?<span class="r4-tip r4-left" style="text-transform: none; letter-spacing: 0; font-weight: 400">'+esc(cls.weapons_tip||'')+'</span></span></dt><dd>'+esc(cls.weapons||'')+'</dd>'
      +'<dt>Tools</dt><dd>'+esc(cls.tools||'None')+'</dd><dt>Class skills</dt><dd>'+esc(skills)+'</dd>'
-     +(ab?'<dt>Spellcasting</dt><dd>'+ABN[ab]+'. Save DC '+(8+pb+amod)+', spell attack '+(pb+amod>=0?'+':'')+(pb+amod)+'. <a href="#spells" style="color: #f0b429; font-weight: 700">Open Spells</a></dd>':'');
+     +(ab?'<dt>Spellcasting</dt><dd>'+ABN[ab]+'. Save DC '+(8+pb+amod)+', spell attack '+(pb+amod-M.pen>=0?'+':'')+(pb+amod-M.pen)+'. <a href="#spells" style="color: #f0b429; font-weight: 700">Open Spells</a></dd>':'');
     var LU=Array.isArray(cls.limited_use_features)?cls.limited_use_features:[],lus=sh.limited_use_spent||{};
     // Fighting Style: show the style the character actually picked (saved as a feat in player_characters.feats)
     var fsPick=(Array.isArray(ch.feats)?ch.feats:[]).filter(function(x){return H.FS[x]})[0];

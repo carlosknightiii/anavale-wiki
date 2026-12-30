@@ -34,7 +34,7 @@
         rows+='<div class="r6-sk r4-tipwrap'+(s.p?' p':'')+'" aria-label="'+esc(s.name)+' '+s.val+'">'+mark+'<span class="nm">'+esc(nm)+'</span><b>'+s.val+'</b><span class="r4-tip '+side+'">'+stip(s.icon,a.col,s.name,s.val,s.p,s.what,s.extra,s.basis)+'</span></div>';
       });
       cells+='<div class="r6-ab" style="--c: '+a.col+'; box-shadow: inset 0 3px 0 '+a.col+'"><div class="r6-embw"><img src="/_blob/'+a.emb+'" alt=""></div>'
-       +'<div class="r6-abhd r4-tipwrap"><span class="r6-abbr" style="color: '+a.col+'">'+a.ab+'</span><span class="r6-score">'+a.score+'</span><span class="r6-mod">'+a.mod+'</span><span class="r4-tip '+side+'"><b>'+a.name+' '+a.score+'</b><br>Add <b>'+a.mod+'</b> to anything that uses '+a.name+'.<br>'+C.ABTIP[a.key]+'</span></div>'
+       +'<div class="r6-abhd r4-tipwrap"><span class="r6-abbr" style="color: '+a.col+'">'+a.ab+'</span><span class="r6-score">'+a.score+'</span><span class="r6-mod">'+a.mod+'</span><span class="r4-tip '+side+'"><b>'+a.name+' '+a.score+'</b><br>Add <b>'+a.mod+'</b> to anything that uses '+a.name+'.<br>'+C.ABTIP[a.key]+(M.pen?'<br><b style="color: #f59e0b">Exhausted: -'+M.pen+' on d20 rolls, already counted in the lines below.</b>':'')+'</span></div>'
        +'<div class="r6-sks">'+rows+'</div></div>';
     });
     var leg='<div class="r6-legend"><span><i style="background: #e8e8f0"></i>Proficient: your +'+M.pb+' is already added</span><span><b style="color: #e8e8f0">&#9733;</b> Expertise: +'+(M.pb*2)+' added</span><span><i style="border: 1.5px solid #5a6890"></i>Not proficient: just the ability bonus</span><span>Hover any line for what it is for</span></div>';
@@ -44,13 +44,13 @@
   function tile(img,num,label,tip,cls){return '<div class="r4-stat r4-tipwrap" aria-label="'+label+' '+num+'"><img src="/_blob/'+img+'" alt=""><span class="n">'+num+'</span><span class="l">'+label+'</span><span class="r4-tip '+(cls||'')+'">'+tip+'</span></div>'}
   var MUT='#9aa5c2';
   // Death saves: shown under the HP box only while current HP is 0. Values and clicks come from app.js (renderVals hook).
-  function deathSaves(){
+  function deathSaves(M){
     var pip=function(k,i){return '<button type="button" class="r6-dsp r6-dsp-'+k+' {{ds'+k+i+'}}" onClick="{{dsT'+k+i+'}}" aria-label="Death save '+(k==='s'?'success':'failure')+' '+i+'"></button>'};
     return '<sc-if value="{{dsDown}}" hint-placeholder-val="{{ false }}"><div class="r6-ds" role="group" aria-label="Death saves">'
      +'<div class="r6-dsh"><span>DEATH SAVES</span><span class="r6-dsst">{{dsStatus}}</span></div>'
      +'<div class="r6-dsr"><span class="r6-dsl">Success</span>'+pip('s',1)+pip('s',2)+pip('s',3)+'</div>'
      +'<div class="r6-dsr"><span class="r6-dsl">Failure</span>'+pip('f',1)+pip('f',2)+pip('f',3)+'</div>'
-     +'<div class="r6-dsx">Each turn roll a d20: 10 or higher is a success. A 1 counts as two failures, a 20 brings you back with 1 HP.</div></div></sc-if>'}
+     +'<div class="r6-dsx">Each turn roll a d20: 10 or higher is a success. A 1 counts as two failures, a 20 brings you back with 1 HP.'+(M.pen?' <b style="color: #f59e0b">Exhaustion: subtract '+M.pen+' from the roll.</b>':'')+'</div></div></sc-if>'}
   function hpPop(){
     return '<sc-if value="{{hpOpen}}" hint-placeholder-val="{{ false }}"><div class="r5-pop" role="dialog" aria-label="Adjust hit points">'
     +'<div class="r5-step"><b>1</b>WHAT HAPPENED?</div><div style="display: flex; gap: 8px">'
@@ -90,7 +90,7 @@
     +'<div class="r5-hpwrap r6-hp"><button onClick="{{toggleHp}}" class="r4-hp" aria-label="Hit points {{hpCur}} of {{hpMax}}. Tap to adjust" style="box-shadow: {{hpRing}}">'
     +'<div class="r6-hplbl"><span class="r4-eyebrow" style="font-size: 11px; color: '+MUT+'">HIT POINTS</span><span style="font-size: 12px; color: #f0b429; display: inline-flex; align-items: center; gap: 4px">'+svg(C.I.pencil,12)+'Adjust</span></div>'
     +'<div class="r6-hpn"><span class="big">{{hpCur}}</span><span style="color: '+MUT+'">/ {{hpMax}}</span><sc-if value="{{hasTemp}}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; padding: 1px 8px; border-radius: 999px; background: #1e3a5f; color: #93c5fd; font-size: 12px; font-weight: 700">+{{temp}} temp</span></sc-if></div>'
-    +'<div style="height: 10px; width: 100%; border-radius: 999px; background: #371212; overflow: hidden; display: flex"><div style="width: {{hpPct}}; height: 100%; background: #d62b2b; transition: width .4s"></div><div style="width: {{tempPct}}; background: #60a5fa"></div></div></button>'+deathSaves()+hpPop()+'</div>'
+    +'<div style="height: 10px; width: 100%; border-radius: 999px; background: #371212; overflow: hidden; display: flex"><div style="width: {{hpPct}}; height: 100%; background: #d62b2b; transition: width .4s"></div><div style="width: {{tempPct}}; background: #60a5fa"></div></div></button>'+deathSaves(M)+hpPop()+'</div>'
     +'<div class="r6-stats" style="display: flex; gap: 8px">'+tile(M.img.shield,M.ac.n,'AC',M.ac.tip)+tile(M.img.legs,M.speed.n,'SPEED',M.speed.tip)+tile(M.img.init,M.init.n,'INIT',M.init.tip,'r4-right')+'</div></div>'
     +strip(M)+'</div></div>';
   };
