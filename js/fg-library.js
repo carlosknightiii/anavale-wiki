@@ -66,9 +66,9 @@
     { key: 'wanderkeep_report', name: 'Wanderkeep report', group: 'Interactive', kind: 'box', match: box('wanderkeep_report'), use: 'Pay prompt for reporting to a town keeper.' },
 
     // ── Add-ons on any block ──
-    { key: 'skill_check', name: 'Skill check', group: 'Add-ons', kind: 'addon', match: htmlHas(/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i), use: 'A die line with the check and DC, then Pass and Fail.', terms: /DC check/i },
+    { key: 'skill_check', name: 'Skill check', group: 'Add-ons', kind: 'addon', match: htmlHas(/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i), use: 'A die line with the check and DC, then Pass and Fail, side by side on desktop.', terms: /DC check/i },
     { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && (b.featured || []).length > 0; }, use: 'A picture of each person, place or item, beside the sentence that mentions it, with the name underneath. All one size.', terms: /featured array/i },
-    { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line: trait chips and three voice sliders.', terms: /tone_glance|\[Voice/i },
+    { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line: trait chips and three voice sliders. On desktop it sits beside the speaker it describes.', terms: /tone_glance|\[Voice/i },
     { key: 'collapsed', name: 'Collapsed box', group: 'Add-ons', kind: 'addon', match: has('collapsed'), use: 'A header row that opens on tap, for rarely used content.' },
     { key: 'gate', name: 'Only-if lock', group: 'Add-ons', kind: 'addon', match: has('gate'), use: 'Content locked until you answer a question about what happened.', terms: /only-if|gate/i },
     { key: 'ticks', name: 'Tick list', group: 'Add-ons', kind: 'addon', match: has('ticks'), use: 'Count points earned, with what to read at each total.' },
@@ -85,7 +85,7 @@
     // ── Page controls (not stored in the guide) ──
     { key: 'recap', name: 'Session Recap opening', group: 'Page controls', kind: 'page', use: 'Top of every guide: location, recap to read and DM notes. Built from the session record.' },
     { key: 'time_bar', name: 'Time of day bar', group: 'Page controls', kind: 'page', use: 'Pinned in-world time and weather.' },
-    { key: 'section_strip', name: 'Current scene strip', group: 'Page controls', kind: 'page', use: 'Pinned black bar naming the scene you are in. The gold scene name jumps to the top of that scene.' },
+    { key: 'section_strip', name: 'Current scene strip', group: 'Page controls', kind: 'page', use: 'Pinned black bar naming the scene you are in. The gold act label opens the scenes overview; the gold scene name jumps to the top of that scene. The scene banner fades in at the far right.' },
     { key: 'scene_board', name: 'Scene board', group: 'Page controls', kind: 'page', use: 'Picture tiles for jumping to any scene. Opens with "/".' },
     { key: 'back_pill', name: 'Back button after a jump', group: 'Page controls', kind: 'page', use: 'Returns you to where you were.' },
     { key: 'image_view', name: 'Full screen picture', group: 'Page controls', kind: 'page', use: 'Opens when you click a portrait.' },

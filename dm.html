@@ -14,7 +14,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[n
 <link rel="stylesheet" href="css/tokens.css?v=20261231j">
 <link rel="stylesheet" href="css/combat-setup.css?v=20261231a">
 <link rel="stylesheet" href="css/wiki.css">
-<link rel="stylesheet" href="css/calendar.css?v=20261231k">
+<link rel="stylesheet" href="css/calendar.css?v=20261231l">
 <link rel="stylesheet" href="css/dm-xp.css?v=20261231a">
 <link rel="stylesheet" href="css/fg-interrogation.css?v=20261230d">
 <link rel="stylesheet" href="css/fg-library.css?v=20261230f">
@@ -9352,6 +9352,13 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-tone-full summary { cursor: pointer; margin-top: 0.4rem; font-size: var(--fg-type-label); color: var(--dm-text-muted); }
 .scc-fg-tone-full div { margin-top: 0.25rem; font-size: var(--fg-type-small); font-style: italic; color: var(--dm-text); }
 @media (max-width: 700px) { .scc-fg-tone { clear: both; } .scc-fg-tone-voice { grid-template-columns: 1fr; } }
+/* Desktop: the tone bar sits beside the speaker it describes (DM 2026-12-30). */
+.scc-fg-spoken-row { display: contents; }
+@media (min-width: 900px) {
+  .scc-fg-spoken-row { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.6rem; }
+  .scc-fg-spoken-row > .scc-fg-spoken-header { flex: none; max-width: 16rem; margin-bottom: 0; }
+  .scc-fg-spoken-row > .scc-fg-tone, .scc-fg-spoken-row > .scc-fg-spoken-tone { flex: 1; min-width: 0; margin-bottom: 0; }
+}
 /* ── Inline DM-only aside, generalized (item 11, 2026-08-26) -- marks a
    note that isn't part of the container's own real content (a stage
    direction, a branching instruction, a parenthetical like "He does not."
@@ -9666,17 +9673,27 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
    down to the pinned tabs) so nothing peeks through (DM 2026-12-30). */
 .scc-fg-now::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -14px; bottom: -9px; background: var(--surface-0); }
 .scc-fg-now[hidden], .scc-fg-now-act[hidden] { display: none; }
-.scc-fg-now-act { flex: none; font: 700 var(--fg-type-tag) var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; color: var(--dm-text-muted); }
+/* The act label is a link to the scenes overview (DM 2026-12-30). */
+.scc-fg-now-act { flex: none; font: 700 var(--fg-type-tag) var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; color: var(--dm-gold); background: none; border: 0; padding: 0.5rem 0; cursor: pointer; }
+.scc-fg-now-act:hover { text-decoration: underline; text-underline-offset: 4px; }
+.scc-fg-now-act:focus-visible { outline: 2px solid var(--dm-text); outline-offset: 2px; }
 /* The scene name is a link to the top of that scene (DM 2026-12-30). */
 .scc-fg-now-name { flex: 0 1 auto; min-width: 0; font: 700 var(--fg-type-text) var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dm-gold); background: none; border: 0; padding: 0.35rem 0; cursor: pointer; text-align: left; }
 .scc-fg-now-name:hover { text-decoration: underline; text-underline-offset: 4px; }
 .scc-fg-now-name:focus-visible { outline: 2px solid var(--dm-text); outline-offset: 2px; }
+/* The scene's banner at the far right, fading in from its left (DM 2026-12-30).
+   Same picture file as the banner, so nothing extra is downloaded. */
+.scc-fg-now-art { position: absolute; top: 0; right: 0; width: 45%; max-width: 36rem; height: 100%; object-fit: cover; object-position: var(--banner-focus, 50%) 35%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--surface-0) 60%); mask-image: linear-gradient(to right, transparent, var(--surface-0) 60%); }
+.scc-fg-now-art[hidden] { display: none; }
+.scc-fg-now-act, .scc-fg-now-name { position: relative; z-index: 1; }
+.scc-fg-now .scc-fg-now-name { max-width: 55%; }
 @media (max-width: 640px) {
   /* Phone: the tag sits above the name so neither is squeezed. */
   .scc-fg-now { height: 60px; padding: 0 12px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
   .scc-fg-now[hidden] { display: none; }
-  .scc-fg-now-act { font-size: var(--fg-type-tag); }
-  .scc-fg-now-name { max-width: 100%; font-size: var(--fg-type-label); line-height: 1.2; padding: 0; }
+  .scc-fg-now-act { font-size: var(--fg-type-tag); padding: 2px 0; }
+  .scc-fg-now .scc-fg-now-name { max-width: 62%; font-size: var(--fg-type-label); line-height: 1.2; padding: 0; }
 }
 /* S3 audit note 9: tiny edge buttons on the Field Guide. */
 .scc-fg-edge-btn {
@@ -9758,6 +9775,13 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-check--failed .scc-fg-check-row--pass { opacity: 0.4; }
 @media (max-width: 600px) {
   .scc-fg-check-row { flex-direction: column; gap: 0.35rem; }
+}
+/* Desktop: Pass and Fail side by side (DM 2026-12-30). Other lines, or a lone
+   Pass or Fail, keep the full width. */
+@media (min-width: 900px) {
+  .scc-fg-check-body:has(> .scc-fg-check-row--pass):has(> .scc-fg-check-row--fail) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  .scc-fg-check-body:has(> .scc-fg-check-row--pass):has(> .scc-fg-check-row--fail) > * { margin: 0; }
+  .scc-fg-check-body:has(> .scc-fg-check-row--pass):has(> .scc-fg-check-row--fail) > p { grid-column: 1 / -1; }
 }
 /* ── Entity-mention inline thumbnail — first/genuinely significant mention
    of a linked entity only, tracked per render pass (sccFgLinkify's seen set). */
@@ -21277,8 +21301,7 @@ function sccFgRenderSpokenDialogue(b) {
     + spokenBadgeHtml
     + spokenCompleteToggleHtml
     + labelHeaderHtml
-    + speakerHeaderHtml
-    + toneHtml
+    + (speakerHeaderHtml && toneHtml ? '<div class="scc-fg-spoken-row">' + speakerHeaderHtml + toneHtml + '</div>' : speakerHeaderHtml + toneHtml)
     + featuredHtml
     + beside.body
   + '</div>';
@@ -24012,7 +24035,8 @@ function sccFgNowUpdate(rebuilt) {
   if (!strip) {
     strip = document.createElement('div');
     strip.className = 'scc-fg-now';
-    strip.innerHTML = '<span class="scc-fg-now-act"></span><button type="button" class="scc-fg-now-name"></button>';
+    strip.innerHTML = '<button type="button" class="scc-fg-now-act" title="Show all scenes"></button><button type="button" class="scc-fg-now-name"></button><img class="scc-fg-now-art" alt="" hidden>';
+    strip.querySelector('.scc-fg-now-act').onclick = sccFgOpenBoard;
     strip.querySelector('.scc-fg-now-name').onclick = function() {
       var scene = SCC_FG_BOARD.scenes[Number(strip.dataset.scene)];
       if (scene) sccFgScrollIndicatorJump(scene.idx);
@@ -24023,10 +24047,26 @@ function sccFgNowUpdate(rebuilt) {
   strip.hidden = false;
   if (rebuilt !== true && strip.dataset.scene === String(n)) return;
   strip.dataset.scene = String(n);
+  var banner = sccFgNowBanner(n), art = strip.querySelector('.scc-fg-now-art');
+  art.hidden = !banner;
+  if (banner) {
+    var src = banner.querySelector('.scc-fg-banner-img').getAttribute('src');
+    if (art.getAttribute('src') !== src) art.src = src;
+    art.style.setProperty('--banner-focus', banner.style.getPropertyValue('--banner-focus') || '50%');
+  }
   var act = sccFgBoardMeta(n, 'act');
   strip.querySelector('.scc-fg-now-act').textContent = act;
   strip.querySelector('.scc-fg-now-act').hidden = !act;
   strip.querySelector('.scc-fg-now-name').innerHTML = '<span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span> ' + sccEsc(sccFgBoardName(SCC_FG_BOARD.scenes[n].idx));
+}
+// The banner that heads the stretch of the guide this scene sits in.
+function sccFgNowBanner(n) {
+  var el = SCC_FG_BOARD.entries[SCC_FG_BOARD.scenes[n].idx].el, found = null;
+  Array.prototype.forEach.call(document.querySelectorAll('#scc-fg-doc-inner .scc-fg-banner'), function(b) {
+    // 4 = the scene comes after this banner; b === el covers the heading itself.
+    if (b === el || b.contains(el) || (b.compareDocumentPosition(el) & 4)) found = b;
+  });
+  return found;
 }
 // A short delay, so it reads the time bar after it has pinned or unpinned.
 function sccFgNowQueue() {
