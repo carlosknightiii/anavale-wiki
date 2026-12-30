@@ -26,6 +26,14 @@ function sccIntState(dom) {
   return SCC_INT.state[dom] || (SCC_INT.state[dom] = { tab: 'proof', sel: null, asked: {}, fresh: 0, back: false, winQ: null, timers: [] });
 }
 
+// The opening line is read once: after any pick it stays hidden (also after a
+// reload, and in every copy) until Reset.
+function sccIntSeenKey(b) { return 'scc-int-seen-' + (SCC_SESSION ? SCC_SESSION.session_number : '') + '-' + (b.group || b.id); }
+function sccIntSeen(b) { try { return !!localStorage.getItem(sccIntSeenKey(b)); } catch (e) { return false; } }
+function sccIntSetSeen(b, on) {
+  try { if (on) localStorage.setItem(sccIntSeenKey(b), '1'); else localStorage.removeItem(sccIntSeenKey(b)); } catch (e) {}
+}
+
 function sccIntProofKey(b, p) {
   if (p.check) return sccFgCheckStatusKey(p.check.title, p.check.skill, String(p.check.dc));
   return sccFgCheckStatusKey('proof', (b.group || b.id) + '|' + p.id, '');
@@ -117,7 +125,7 @@ function sccIntPaint(root, animate) {
   if (!done) { s.back = false; s.winQ = null; }
   s.painted = n; // what is on screen, so a change can be told from a repaint
   var asks = done && b.after_questions && b.after_questions.length ? b.after_questions : (b.questions || []);
-  var openShown = !s.sel && n === 0;
+  var openShown = !s.sel && n === 0 && !sccIntSeen(b);
 
   root.classList.toggle('is-open', !!s.open);
   root.classList.toggle('is-picked', !openShown);
@@ -197,7 +205,7 @@ function sccIntPaint(root, animate) {
     say = sccIntSay(b, { stage: question.stage, say: question.say });
     sayKey = 'q:' + question.id;
   } else if (!openShown && (s.tab !== 'ask' || s.fresh)) {
-    say = s.fresh ? crackHtml() : sccIntSay(b, n ? b.tiers[n - 1] : b.opening);
+    say = s.fresh ? crackHtml() : (n ? sccIntSay(b, b.tiers[n - 1]) : '');
     sayKey = 'tier:' + n + ':' + s.fresh;
   }
   // The check card is painted once per proof; its own dropdown restyles it.
@@ -299,6 +307,7 @@ function sccIntTab(btn) {
 function sccIntPick(row) {
   var root = sccIntRoot(row), s = sccIntState(root.getAttribute('data-int')), id = row.getAttribute('data-id');
   s.sel = id; s.fresh = 0; s.open = true;
+  sccIntSetSeen(SCC_INT.blocks[root.getAttribute('data-int')], true);
   if (s.tab === 'ask') s.asked[id] = true;
   sccIntPaint(root, true);
 }
@@ -380,6 +389,7 @@ function sccIntReset(btn) {
   sccIntWrite((b.proofs || []).map(function(p) { return sccIntProofKey(b, p); }), null).then(function(ok) {
     if (!ok) return;
     sccIntStopWin(s);
+    sccIntSetSeen(b, false);
     s.tab = 'proof'; s.sel = null; s.asked = {}; s.fresh = 0; s.back = false; s.winQ = null;
     sccIntRefreshAll(root);
   });
