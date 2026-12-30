@@ -6,6 +6,11 @@
 
 ---
 
+**2026-12-29 (later) - Saved Encounters: finished fights leave the list - `js/combat-setup/`, `css/combat-setup.css`, `dm.html`.**
+The DM: once a fight is won and the loot is given out it can be removed. `combat_encounters.completed_at` is set when the loot is finalized and the list hides those rows (not deleted: the Field Guide still opens them by id). The three played fights from Sessions 2 and 3 were marked the same way. Also: Sort is a dropdown in the header, the description is capped at 120 characters and is never cut out of the DM notes, the saved descriptions were rewritten, and the row art is blurred 2px so the text reads.
+
+---
+
 **2026-12-29 - Saved Encounters: sorting, sharper place art - `js/combat-setup/setup.js`, `dm.html`.**
 The DM asked for sort options and said the pictures were blurry. A Sort row (Last changed, Name, Difficulty, XP, Location, Session; tap again to reverse) is remembered in the browser. The wide place art on each row was the 400px list copy stretched to about 2.5 times, so rows now use the 1200px picture. Creature portraits are small enough to keep the list copy.
 

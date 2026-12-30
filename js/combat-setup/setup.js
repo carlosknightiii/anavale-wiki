@@ -258,6 +258,21 @@
     }).catch(function () { toast('Delete failed.', 'error'); });
   }
 
+  /* A fight that is won with its loot handed out leaves the list. The row stays, so the Field Guide can still open it. */
+  function open_() { return SCC_SAVED_ENCOUNTERS.filter(function (e) { return !e.completed_at; }); }
+  function markDone(id) {
+    var enc = SCC_SAVED_ENCOUNTERS.filter(function (e) { return e.id === id; })[0];
+    if (S.fight && (S.fight.id === id || S.fight.quickId === id)) { S.fight = null; S.view = 'list'; }
+    if (!enc) return;
+    var now = new Date().toISOString();
+    enc.completed_at = now; render();
+    fetch(SCC_URL + '/rest/v1/combat_encounters?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', apikey: SCC_ANON, Authorization: 'Bearer ' + SCC_ANON }, body: JSON.stringify({ completed_at: now })
+    }).then(function (r) { if (!r.ok) throw new Error('done'); }).catch(function () {
+      enc.completed_at = null; render(); toast('The finished fight could not be taken off Saved Encounters. Delete it from the list.', 'error');
+    });
+  }
+
   /* ── starting the fight ──────────────────────────────────── */
   function start(f) {
     if (locked()) return;
@@ -442,24 +457,22 @@
     }).join('');
   }
   function ownSummary(events) { var e = (events || []).filter(function (x) { return x.kind === 'summary'; })[0]; return e ? e.text : ''; }
-  /* One sentence about the fight: the one the DM wrote, else the first sentence of the notes. */
-  function summary(enc) {
-    var own = ownSummary(enc.events);
-    if (own) return own;
-    var t = String(enc.notes || '').replace(/^PROPOSED[^.]*\.\s*/i, '').replace(/^Session \d+[^.]*\.\s*/i, '');
-    var m = t.match(/^[^.!?]+[.!?]/);
-    return m ? m[0] : '';
-  }
-  /* Sort choices: label, and the direction a first tap gives (1 = low to high, -1 = high to low). */
-  var SORTS = { recent: ['Last changed', -1], name: ['Name', 1], diff: ['Difficulty', 1], xp: ['XP', 1], place: ['Location', 1], session: ['Session', -1] };
+  /* One sentence about the fight. Only what was written as a description: cutting one out of the DM notes gave fragments. */
+  var DESC_MAX = 120;
+  function summary(enc) { return ownSummary(enc.events); }
+  /* Sort choices: field, direction (1 = low to high, -1 = high to low), label. */
+  var SORTS = [['recent', -1, 'Last changed'], ['name', 1, 'Name A to Z'], ['name', -1, 'Name Z to A'], ['diff', 1, 'Easiest first'], ['diff', -1, 'Hardest first'],
+    ['xp', 1, 'Lowest XP'], ['xp', -1, 'Highest XP'], ['place', 1, 'Location'], ['session', -1, 'Newest session'], ['session', 1, 'Oldest session']];
   var SORT_KEY = 'anv-combat-sort';
+  function sortKnown(by, dir) { return SORTS.some(function (o) { return o[0] === by && o[1] === dir; }); }
   (function () {
-    try { var v = JSON.parse(localStorage.getItem(SORT_KEY)); if (v && SORTS[v.by]) { S.lsort = v.by; S.ldir = v.dir === -1 ? -1 : 1; } } catch (e) {}
+    try { var v = JSON.parse(localStorage.getItem(SORT_KEY)); if (v && sortKnown(v.by, v.dir)) { S.lsort = v.by; S.ldir = v.dir; } } catch (e) {}
   })();
-  function setSort(by) {
-    if (!SORTS[by]) return;
-    S.ldir = S.lsort === by ? -S.ldir : SORTS[by][1]; S.lsort = by;
-    try { localStorage.setItem(SORT_KEY, JSON.stringify({ by: by, dir: S.ldir })); } catch (e) {}
+  function setSort(value) {
+    var p = String(value).split(':'), dir = +p[1];
+    if (!sortKnown(p[0], dir)) return;
+    S.lsort = p[0]; S.ldir = dir;
+    try { localStorage.setItem(SORT_KEY, JSON.stringify({ by: p[0], dir: dir })); } catch (e) {}
   }
   function sortValue(enc) {
     if (S.lsort === 'name') return String(enc.name || '').toLowerCase();
@@ -487,23 +500,19 @@
       return String(a.enc.name || '').localeCompare(String(b.enc.name || ''));
     }).map(function (x) { return x.enc; });
   }
-  function sortBar() {
-    return '<div class="acs-filters acs-sortbar"><b>Sort</b><span class="acs-sep"></span>' + Object.keys(SORTS).map(function (k) {
-      var on = S.lsort === k;
-      return '<button type="button" class="acs-chip' + (on ? ' on' : '') + '" data-act="sort" data-v="' + k + '" aria-pressed="' + on + '">' + SORTS[k][0]
-        + (on ? ' <span aria-label="' + (S.ldir === 1 ? 'low to high' : 'high to low') + '">' + (S.ldir === 1 ? '\u2191' : '\u2193') + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
+  function sortMenu() {
+    return '<label class="acs-sort">Sort by <select data-ch="sort">' + SORTS.map(function (o) { return opt(o[0] + ':' + o[1], o[2], S.lsort + ':' + S.ldir); }).join('') + '</select></label>';
   }
   function listRows() {
     var t = S.q.toLowerCase();
-    var rows = SCC_SAVED_ENCOUNTERS.filter(function (enc) {
+    var rows = open_().filter(function (enc) {
       if (t && (enc.name + ' ' + (enc.location || '')).toLowerCase().indexOf(t) < 0) return false;
       var hit = placeOf(enc.location);
       if (S.region && (!hit || hit.p.region !== S.region)) return false;
       if (S.diff && score(enc.combatants || []).diff !== S.diff) return false;
       return true;
     });
-    if (!rows.length) return '<p class="acs-empty">' + (SCC_SAVED_ENCOUNTERS.length ? 'No saved fight matches.' : 'No saved fights yet. Press + Create Fight.') + '</p>';
+    if (!rows.length) return '<p class="acs-empty">' + (open_().length ? 'No saved fight matches.' : 'No saved fights yet. Press + Create Fight.') + '</p>';
     return sorted(rows).map(function (enc) {
       var sc = score(enc.combatants || []), hit = placeOf(enc.location), id = esc(enc.id);
       /* The full picture: the art is wide, and the 400px list copy looked blurry stretched across it. */
@@ -524,17 +533,17 @@
   function chip(label, on, act, v, icon, cls) { return '<button type="button" class="acs-chip' + (on ? ' on' : '') + (cls ? ' ' + cls : '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + (icon ? ic(icon, 16) : '') + esc(label) + '</button>'; }
   function viewList() {
     var regions = [];
-    SCC_SAVED_ENCOUNTERS.forEach(function (e) { var h = placeOf(e.location); if (h && h.p.region && regions.indexOf(h.p.region) < 0) regions.push(h.p.region); });
+    open_().forEach(function (e) { var h = placeOf(e.location); if (h && h.p.region && regions.indexOf(h.p.region) < 0) regions.push(h.p.region); });
     arr('REGIONS').forEach(function (r) { if (regions.indexOf(r.id) < 0) regions.push(r.id); });
     regions.sort();
     return '<header class="acs-head"><h2>Saved Encounters</h2><span class="acs-grow"></span>'
       + '<input class="acs-input acs-search" id="acs-q" type="search" placeholder="Search saved fights" value="' + esc(S.q) + '" data-in="q">'
+      + sortMenu()
       + '<button type="button" class="acs-gold acs-big" data-act="create">+ Create Fight</button></header>'
       + '<div class="acs-filters"><b>Filter</b><span class="acs-sep"></span><i>Region</i>' + chip('All', !S.region, 'region', '')
       + regions.map(function (r) { return chip(regionName(r), S.region === r, 'region', r); }).join('')
       + '<span class="acs-sep"></span><i>Difficulty</i>' + chip('All', !S.diff, 'diff', '')
       + LEVELS.map(function (l) { return chip(l[0], S.diff === l[0], 'diff', l[0], l[1], 'acs-d-' + l[0].toLowerCase()); }).join('') + '</div>'
-      + sortBar()
       + '<div class="acs-list" id="acs-list">' + listRows() + '</div>';
   }
 
@@ -795,7 +804,8 @@
       + '<div class="acs-tbody" id="acs-tbody">' + tableBody() + '</div></div></div>'
       + '<aside class="acs-create-right"><section class="acs-infight"><h3>In this fight</h3>'
       + '<label class="acs-label" for="acs-name">Fight name</label><input class="acs-input" id="acs-name" type="text" maxlength="120" placeholder="Name this fight" value="' + esc(f.name) + '" data-in="name">'
-      + '<label class="acs-label" for="acs-desc">One-sentence description</label><input class="acs-input" id="acs-desc" type="text" maxlength="160" placeholder="What this fight is about" value="' + esc(ownSummary(f.events)) + '" data-in="desc">'
+      + '<label class="acs-label" for="acs-desc">One-sentence description</label><textarea class="acs-input acs-desc" id="acs-desc" rows="3" maxlength="' + DESC_MAX + '" placeholder="What this fight is about" data-in="desc">' + esc(ownSummary(f.events)) + '</textarea>'
+      + '<span class="acs-count" id="acs-desc-count">' + ownSummary(f.events).length + ' of ' + DESC_MAX + '</span>'
       + '<label class="acs-label" for="acs-loc">Location</label><div class="acs-locwrap"><input class="acs-input" id="acs-loc" type="text" maxlength="120" placeholder="' + (S.locOpen ? 'Search a city or place' : 'Add a location') + '" value="' + esc(f.location) + '" data-in="loc" autocomplete="off">' + locationPop() + '</div>'
       + '<div id="acs-summary">' + summaryPanel(f) + '</div><div class="acs-pickedlist">' + picked(f) + '</div></section>'
       + lootBox(f)
@@ -860,7 +870,6 @@
     else if (act === 'ready') { openReady(id, false); return; }
     else if (act === 'region') S.region = v;
     else if (act === 'diff') S.diff = v;
-    else if (act === 'sort') setSort(v);
     else if (act === 'back') { goList(); return; }
     else if (act === 'guide') { var enc = f.id; S.view = 'list'; S.fight = null; render(); sccBackToFightCard(enc); return; }
     else if (act === 'start') { start(f); return; }
@@ -932,7 +941,9 @@
     else if (k === 'name') { f.name = t.value; f.dirty = true; }
     else if (k === 'desc') {
       f.events = f.events.filter(function (x) { return x.kind !== 'summary'; });
-      if (t.value.trim()) f.events.push({ id: 'summary', kind: 'summary', text: t.value });
+      var text = t.value.replace(/\s*\n\s*/g, ' ').slice(0, DESC_MAX);
+      if (text.trim()) f.events.push({ id: 'summary', kind: 'summary', text: text });
+      patch('acs-desc-count', text.length + ' of ' + DESC_MAX);
       f.dirty = true;
     }
     else if (k === 'loc') { f.location = t.value; f.dirty = true; S.locQ = t.value; if (!S.locOpen) { S.locOpen = true; render(); } else patch('acs-places', locationResults()); }
@@ -952,7 +963,8 @@
     var t = ev.target, k = t.getAttribute('data-ch'), f = S.fight;
     if (!k) return;
     var id = t.getAttribute('data-id'), i = +t.getAttribute('data-i');
-    if (k === 'rule-trigger') { var e = f.events[i]; e.trigger = t.value; if (e.trigger === 'if' && !e.cond) e.cond = 'half'; if (e.trigger === 'round' && !e.round) e.round = 2; f.dirty = true; }
+    if (k === 'sort') setSort(t.value);
+    else if (k === 'rule-trigger') { var e = f.events[i]; e.trigger = t.value; if (e.trigger === 'if' && !e.cond) e.cond = 'half'; if (e.trigger === 'round' && !e.round) e.round = 2; f.dirty = true; }
     else if (k === 'rule-cond') { f.events[i].cond = t.value; f.dirty = true; }
     else if (k === 'rule-action') { f.events[i].action = t.value; f.dirty = true; }
     else if (k === 'filter') {
@@ -997,6 +1009,6 @@
   var after = window.sccAfterCombat;
   window.sccAfterCombat = function (encId, staged) { S.view = 'list'; S.fight = null; render(); return after(encId, staged); };
 
-  window.CombatSetup = { state: S, render: render, score: score, payloadRows: payloadRows, fromRow: fromRow, cleanEvents: cleanEvents, open: openReady };
+  window.CombatSetup = { state: S, render: render, score: score, payloadRows: payloadRows, fromRow: fromRow, cleanEvents: cleanEvents, open: openReady, markDone: markDone };
   if (document.getElementById('scc-panel-combat')) render();
 })();
