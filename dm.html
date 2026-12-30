@@ -9699,8 +9699,15 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-doc, #scc-fg-doc { --fg-pin-h: 32px; }
 /* Zero height, so showing it never moves the page. */
 .scc-fg-sc-pin { position: sticky; top: calc(var(--dm-env-banner-h, 0px) + var(--dm-header-visible-h, 0px) + var(--scc-fg-tb-h, 0px) + var(--scc-fg-now-h, 0px) + var(--scc-fg-sc-stack, 0px) + 8px); height: 0; z-index: 7; pointer-events: none; }
-.scc-fg-sc-pin > div { height: var(--fg-pin-h); box-sizing: border-box; padding: 0 10px; font: 700 0.85rem/32px var(--font-display); color: var(--dm-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-2); border-bottom: 1px solid var(--scc-border-gold); box-shadow: 0 -9px 0 var(--surface-0); opacity: 0; visibility: hidden; transition: opacity 0.18s; }
-.scc-fg-sc-pin.is-on > div { opacity: 1; visibility: visible; }
+.scc-fg-sc-pin > div { height: var(--fg-pin-h); box-sizing: border-box; padding: 0 10px; font: 700 0.85rem/32px var(--font-display); color: var(--dm-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-2); border-bottom: 1px solid var(--scc-border-gold); box-shadow: 0 -9px 0 var(--surface-0); }
+/* The big title shrinks into the pinned one instead of popping in (DM 2026-12-30). */
+.scc-fg-sc-pin > div { opacity: 0; visibility: hidden; font-size: 1.5rem; padding-left: 3.2rem; transform: translateY(14px);
+  transition: opacity 0.22s ease, font-size 0.42s cubic-bezier(0.32, 0.72, 0, 1), padding 0.42s cubic-bezier(0.32, 0.72, 0, 1), transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.42s; }
+.scc-fg-sc-pin.is-on > div { pointer-events: auto; cursor: pointer; opacity: 1; visibility: visible; font-size: 0.85rem; padding-left: 10px; transform: none;
+  transition: opacity 0.22s ease, font-size 0.42s cubic-bezier(0.32, 0.72, 0, 1), padding 0.42s cubic-bezier(0.32, 0.72, 0, 1), transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+.scc-fg-now:not([hidden]) { animation: scc-fg-stick 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes scc-fg-stick { from { opacity: 0; transform: translateY(-14px) scale(0.985); } }
+@media (prefers-reduced-motion: reduce) { .scc-fg-sc-pin > div, .scc-fg-sc-pin.is-on > div { transition: none; } .scc-fg-now:not([hidden]) { animation: none; } }
 .scc-fg-sc-pin[hidden] { display: none; }
 .scc-fg-sc-menu-head { font: 700 0.66rem var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dm-text-muted); padding: 0.2rem 0.4rem 0.4rem; }
 .scc-fg-scenario-cards .scc-fg-sc-tile {
@@ -22100,7 +22107,7 @@ function sccFgOneScenarioCardsHtml(b, idx, activeIdx) {
   var bodyHtml = sccFgScenarioCardBodyHtml(b, cards[active], domId, active);
   return '<div class="scc-fg-scenario-cards" id="' + domId + '" data-block-idx="' + idx + '">'
     // Small title that stays on screen once the big header has scrolled away.
-    + '<div class="scc-fg-sc-pin" aria-hidden="true"><div>' + sccEsc(b.label || 'Scenario Cards') + '</div></div>'
+    + '<div class="scc-fg-sc-pin"><div role="button" tabindex="0" onclick="sccFgBackToScenarioCards(\'' + domId + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">' + sccEsc(b.label || 'Scenario Cards') + ' <span aria-hidden="true">&#8593;</span></div></div>'
     + '<div class="scc-fg-scenario-cards-header">'
       + '<span class="scc-fg-scenario-cards-header-icon">&#128203;</span>'
       + '<span class="scc-fg-scenario-cards-header-text">'
@@ -24549,15 +24556,17 @@ function sccFgStackStrips() {
     var parentTab = above && above.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row .scc-fg-sc-tile--active .scc-fg-sc-tile-title');
     var name = head && head.querySelector('.scc-fg-scenario-cards-header-name');
     var dup = !!name && !!parentTab && parentTab.textContent.trim().toLowerCase() === name.textContent.trim().toLowerCase();
+    var parentRow = parentTab && parentTab.closest('.scc-fg-scenario-cards-row');
+    var pinDup = dup && getComputedStyle(parentRow).flexDirection === 'row';
     if (name) head.classList.toggle('scc-fg-head--dup', dup);
     // Its pinned title would repeat the pinned tab above it.
     var pin = card.querySelector(':scope > .scc-fg-sc-pin');
     if (pin) {
-      if (pin.hidden !== dup) pin.hidden = dup;
+      if (pin.hidden !== pinDup) pin.hidden = pinDup;
       if (pin.style.getPropertyValue('--scc-fg-sc-stack') !== top) pin.style.setProperty('--scc-fg-sc-stack', top);
       var pz = String(Number(z) + 1); // over its own side menu
       if (pin.style.zIndex !== pz) pin.style.zIndex = pz;
-      var ph = dup ? '0px' : '';
+      var ph = pinDup ? '0px' : '';
       if (row.style.getPropertyValue('--scc-fg-sc-pin') !== ph) row.style.setProperty('--scc-fg-sc-pin', ph);
     }
     // Phones: how many choices the closed row holds.
