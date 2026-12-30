@@ -10488,6 +10488,13 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-scenario-cards-body .scc-fg-box:last-child,
 .scc-fg-scenario-cards-body p:last-child { margin-bottom: 0; }
 .scc-fg-sc-empty { font-style: italic; color: var(--dm-text-muted); font-size: 0.8rem; }
+.scc-fg-ticks { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.6rem; clear: both; position: relative; z-index: 1; }
+.scc-fg-tick { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 44px; padding: 0.4rem 0.7rem; cursor: pointer; text-align: left; font: 700 0.85rem var(--font-sans); color: var(--dm-text); background: var(--dm-surface-high); border: 1px solid var(--scc-border-mid); border-radius: var(--dm-radius-sm); }
+.scc-fg-tick-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border: 2px solid var(--dm-gold); border-radius: var(--dm-radius-sm); }
+.scc-fg-tick--on { border-color: var(--dm-gold); }
+.scc-fg-tick--on .scc-fg-tick-mark { background: var(--dm-gold); color: var(--dm-gold-text-on); }
+.scc-fg-tick-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; font: 700 0.85rem var(--font-sans); color: var(--dm-text-muted); }
+.scc-fg-tick-total strong { color: var(--dm-text); }
 .scc-fg-sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.85rem; padding-top: 0.6rem; border-top: 1px solid var(--scc-border-mid); }
 .scc-fg-sc-foot .sct-edit-wrap { margin: 0; min-width: 0; }
 .scc-fg-sc-foot .sct-edit-wrap[open] { flex-basis: 100%; }
@@ -21039,8 +21046,10 @@ function sccFgLinkify(html) {
   html = sccFgStyleSkillChecks(html);
   return (html || '').replace(/\[\[([a-z_]+):([\w.-]+)(?:\|([^\]]*))?\]\]/g, function(m, type, id, label) {
     var text = label != null ? label : id;
+    // The label is already HTML, so an entity such as &#8594; stays one.
+    var shown = sccEsc(text).replace(/&amp;(#\d+|#x[\da-f]+|[a-z]+);/gi, '&$1;');
     if (type === 'block') {
-      return '<span class="scc-fg-link" onclick="sccFgJumpToBlock(\'' + id.replace(/'/g, "\\'") + '\', this)">' + sccEsc(text) + '</span>';
+      return '<span class="scc-fg-link" onclick="sccFgJumpToBlock(\'' + id.replace(/'/g, "\\'") + '\', this)">' + shown + '</span>';
     }
     var key = type + ':' + id;
     var thumb = '';
@@ -21048,7 +21057,7 @@ function sccFgLinkify(html) {
       SCC_FG_LINK_SEEN[key] = true;
       thumb = sccFgEntityThumbHtml(type, id);
     }
-    return thumb + '<span class="scc-fg-link" onclick="sccOpenLookup(\'' + type.replace(/'/g, "\\'") + '\',\'' + id.replace(/'/g, "\\'") + '\')">' + sccEsc(text) + '</span>';
+    return thumb + '<span class="scc-fg-link" onclick="sccOpenLookup(\'' + type.replace(/'/g, "\\'") + '\',\'' + id.replace(/'/g, "\\'") + '\')">' + shown + '</span>';
   });
 }
 
@@ -23562,12 +23571,42 @@ function sccFgRenderBlockRaw(b, idx, ctx) {
         + artHtml
         + headerHtml
         + beside.body
+        + sccFgTicksHtml(b)
         + (b.table ? sccFgRenderTableBlock(b.table) : '')
         + sccFgRenderQuickAttach(b.quick_attach)
       + '</div>' + combatCardHtml;
     default: return '';
   }
 }
+
+// Tally (box.ticks: [labels], box.tick_group, box.tick_reads: [what to read at
+// 0, 1, 2... ticks]) -- DM 2026-12-30. Each tick is a session log row, so it
+// survives reloads, and every box with the same group shows the same ticks.
+function sccFgTicksHtml(b) {
+  if (!Array.isArray(b.ticks) || !b.ticks.length) return '';
+  var group = String(b.tick_group || b.id || b.label || '');
+  var log = SCC_FG_COMBAT_OUTCOME_LOG_CACHE[sccFgActiveSessionNum()] || [];
+  var count = 0;
+  var rows = b.ticks.map(function(label) {
+    var title = 'Tick \u2014 ' + group + ' \u2014 ' + label;
+    var on = log.some(function(n) { return n.title === title; });
+    if (on) count++;
+    return '<button type="button" class="scc-fg-tick' + (on ? ' scc-fg-tick--on' : '') + '" aria-pressed="' + on + '" onclick="sccFgToggleLoggedEntry(this)"'
+      + ' data-log-title="' + sccEsc(title) + '" data-outcome-label="' + sccEsc(label) + '" data-log-rerender="ticks" data-log-rerender-key="' + sccEsc(group) + '">'
+      + '<span class="scc-fg-tick-mark" aria-hidden="true">' + (on ? '&#10003;' : '') + '</span><span>' + sccEsc(label) + '</span></button>';
+  }).join('');
+  var reads = Array.isArray(b.tick_reads) ? b.tick_reads : [];
+  var read = reads.length ? reads[Math.min(count, reads.length - 1)] : '';
+  return '<div class="scc-fg-ticks" data-tick-group="' + sccEsc(group) + '" data-tick-block="' + sccEsc(encodeURIComponent(JSON.stringify({ ticks: b.ticks, tick_group: group, tick_reads: reads }))) + '">'
+    + rows
+    + '<div class="scc-fg-tick-total" role="status">' + count + ' of ' + b.ticks.length + ' ticks' + (read ? '<strong>Read: ' + sccEsc(read) + '</strong>' : '') + '</div>'
+  + '</div>';
+}
+SCC_FG_LOG_RERENDER.ticks = function(group) {
+  Array.prototype.forEach.call(document.querySelectorAll('.scc-fg-ticks'), function(el) {
+    if (el.getAttribute('data-tick-group') === group) el.outerHTML = sccFgTicksHtml(JSON.parse(decodeURIComponent(el.getAttribute('data-tick-block'))));
+  });
+};
 
 var SCC_FG_BOX_OPEN = {}; // collapse key -> open (per view, not persisted)
 function sccFgToggleBoxCollapse(head) {
