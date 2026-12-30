@@ -77,6 +77,7 @@
     { key: 'combat_button', name: 'Box with Start Combat', group: 'Add-ons', kind: 'addon', match: function (b) { return b.category !== 'combat_start' && !!b.combat_encounter_id; }, use: 'A box that also opens a saved fight.' },
 
     // ── Inline text styles ──
+    { key: 'doc_paper', name: 'Document paper', group: 'Inline styles', kind: 'text', cls: 'scc-fg-doc-paper', match: htmlHas(/scc-fg-doc-paper/), use: 'The exact words written on a letter, note or card, shown as one sheet of paper inside Read Aloud.', terms: /document|paper|letter/i },
     { key: 'stage_direction', name: 'Stage direction', group: 'Inline styles', kind: 'text', cls: 'scc-fg-stage-direction', match: htmlHas(/scc-fg-stage-direction/), use: 'What is happening right now, inside a quote or narration.', terms: /stage.direction/i },
     { key: 'aside', name: 'DM aside', group: 'Inline styles', kind: 'text', cls: 'scc-fg-aside', match: htmlHas(/scc-fg-aside/), use: 'A DM-only remark inside another box.' },
     { key: 'entity_link', name: 'Entity link', group: 'Inline styles', kind: 'text', match: htmlHas(/\[\[(?!block:)[a-z_]+:/), use: 'A named person, place or thing that opens its card.', terms: /wiki-linked|Entity links/i },
@@ -96,7 +97,7 @@
   // the ones related to it underneath. Anything not named here lands in "Other".
   var TREE = [
     ['Scenes and sections', 'A section holds scenes. A scene can have subheadings.', [['h1', ['h1_quest', ['h2', ['h2_banner', 'h2_featured', 'h3']]]]]],
-    ['Read out loud', 'What the players hear.', [['read_aloud', []], ['spoken_dialogue', ['tone', 'stage_direction']], ['comedy', ['comedy_inline']]]],
+    ['Read out loud', 'What the players hear.', [['read_aloud', ['doc_paper']], ['spoken_dialogue', ['tone', 'stage_direction']], ['comedy', ['comedy_inline']]]],
     ['Players act', 'Choices, rolls and fights.', [['scenario_cards', ['player_decision', 'gate']], ['skill_check', ['ticks']], ['interrogation', []], ['combat_start', ['combat_button', 'combat_outcomes']]]],
     ['For your eyes only', 'Warnings and rulings.', [['dont_blow_this', []], ['dm_only', ['background', 'why_this_works', 'if_they_ask', 'aside']], ['gigglegloom_effect', []]]],
     ['Questions and lookups', 'Answers you need quickly.', [['question_panel', ['question_ref']], ['scene_cast', []], ['entity_link', ['block_link']]]],
