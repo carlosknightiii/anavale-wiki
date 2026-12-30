@@ -85,7 +85,7 @@
     // ── Page controls (not stored in the guide) ──
     { key: 'recap', name: 'Session Recap opening', group: 'Page controls', kind: 'page', use: 'Top of every guide: location, recap to read and DM notes. Built from the session record.' },
     { key: 'time_bar', name: 'Time of day bar', group: 'Page controls', kind: 'page', use: 'Pinned in-world time and weather.' },
-    { key: 'section_strip', name: 'Current scene strip', group: 'Page controls', kind: 'page', use: 'Pinned bar naming the scene you are in.' },
+    { key: 'section_strip', name: 'Current scene strip', group: 'Page controls', kind: 'page', use: 'Pinned black bar naming the scene you are in. The gold scene name jumps to the top of that scene.' },
     { key: 'scene_board', name: 'Scene board', group: 'Page controls', kind: 'page', use: 'Picture tiles for jumping to any scene. Opens with "/".' },
     { key: 'back_pill', name: 'Back button after a jump', group: 'Page controls', kind: 'page', use: 'Returns you to where you were.' },
     { key: 'image_view', name: 'Full screen picture', group: 'Page controls', kind: 'page', use: 'Opens when you click a portrait.' },
