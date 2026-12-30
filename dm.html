@@ -9615,6 +9615,49 @@ html .scc-fg-sc-pin.is-on:not([hidden]) ~ .scc-fg-sc-layout > .scc-fg-scenario-c
 .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-scenario-cards-header-name { font-size: var(--fg-type-lead); }
 .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-page-title { font-size: var(--fg-type-body); }
 .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-layout { grid-template-columns: 210px minmax(0, 1fr); }
+/* One side menu for every level (DM 2026-12-30): a set nested in a card opens
+   as an accordion under that card's tab, so only one sidebar takes width.
+   Phones do the same inside their one tap-to-open list; closed, it shows
+   just the current path. */
+.scc-fg-acc { display: none; }
+@media (min-width: 769px) {
+  html .scc-fg-doc .scc-fg-scenario-cards-header-kind, html .scc-fg-doc .scc-fg-sc-menu-head { display: none; }
+  html .scc-fg-sc--acc > .scc-fg-sc-layout { grid-template-columns: 280px minmax(0, 1fr); }
+  html :is(#scc-fg-doc, .fgl-preview, .fgl-thumb) .scc-fg-sc--acc .scc-fg-scenario-cards .scc-fg-sc-page-title { font-size: var(--fg-type-lead); }
+  html :is(#scc-fg-doc, .fgl-preview, .fgl-thumb) .scc-fg-sc--acc .scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-page-title { font-size: var(--fg-type-text); }
+  .scc-fg-sc--acc .scc-fg-sc-tile[data-has-sub]::after { content: '\25B8'; flex: none; margin-left: auto; color: var(--dm-text-muted); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+  .scc-fg-sc--acc .scc-fg-sc-tile--active[data-has-sub]::after { transform: rotate(90deg); color: var(--dm-gold); }
+}
+/* Desktop side menu and phone list. In between, the tab strips stay. */
+@media (min-width: 769px), (max-width: 600px) {
+  html .scc-fg-doc .scc-fg-sc--acc .scc-fg-scenario-cards { padding: 0; background: transparent; box-shadow: none; border: 0; margin-left: 0; margin-right: 0; }
+  html .scc-fg-doc .scc-fg-sc--acc .scc-fg-scenario-cards > .scc-fg-scenario-cards-header,
+  html .scc-fg-doc .scc-fg-sc--acc .scc-fg-scenario-cards > .scc-fg-sc-pin,
+  html .scc-fg-doc .scc-fg-sc--acc .scc-fg-scenario-cards > .scc-fg-sc-layout > .scc-fg-scenario-cards-row { display: none; }
+  html .scc-fg-doc .scc-fg-sc--acc .scc-fg-scenario-cards > .scc-fg-sc-layout { grid-template-columns: minmax(0, 1fr); }
+  html .scc-fg-doc .scc-fg-sc--acc .scc-fg-scenario-cards > .scc-fg-sc-layout > .scc-fg-scenario-cards-body { padding: 0; border: 0; }
+  .scc-fg-acc { display: flex; flex-direction: column; gap: 2px; flex: none; margin: 0 0 4px 0.9rem; padding-left: 0.5rem; border-left: 2px solid var(--scc-border-gold); animation: scc-fg-acc-open 0.36s cubic-bezier(0.32, 0.72, 0, 1); }
+  .scc-fg-acc .scc-fg-acc { margin-left: 0.6rem; }
+}
+@media (max-width: 600px) {
+  html .scc-fg-doc .scc-fg-sc--acc > .scc-fg-sc-layout > .scc-fg-scenario-cards-row { flex-direction: column; align-items: stretch; }
+  .scc-fg-acc { margin-left: 0.5rem; }
+  .scc-fg-acc-item { min-height: 40px; font-size: var(--fg-type-body); }
+  .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-acc-item { min-height: 32px; padding-top: 0.15rem; padding-bottom: 0.15rem; font-size: var(--fg-type-small); }
+  .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-acc-head,
+  .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-acc-item:not(.scc-fg-acc-item--on) { display: none; }
+}
+@keyframes scc-fg-acc-open { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .scc-fg-acc { animation: none; } }
+.scc-fg-acc-head { font: 700 var(--fg-type-tag) var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); padding: 0.45rem 0.4rem 0.2rem; }
+.scc-fg-acc-item { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; padding: 0.3rem 0.45rem; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font: 600 var(--fg-type-small)/1.25 var(--font-sans); color: var(--dm-text-muted); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.scc-fg-acc-item:hover { background: var(--dm-surface-high); }
+.scc-fg-acc-item:focus-visible { outline: 2px solid var(--dm-gold); outline-offset: 1px; }
+.scc-fg-acc-item--on { background: var(--dm-surface-high); color: var(--dm-text); font-weight: 700; box-shadow: inset 3px 0 0 var(--dm-gold); }
+.scc-fg-acc-item .scc-fg-sc-tile-thumb, .scc-fg-acc-item .scc-fg-sc-tile-portrait, .scc-fg-acc-item .scc-fg-sc-tile-fallback { width: 26px; height: 26px; border-radius: 6px; flex: none; }
+.scc-fg-acc-item .scc-fg-sc-tile-portrait { object-fit: cover; }
+.scc-fg-acc-item .scc-fg-sc-tile-fallback { display: flex; align-items: center; justify-content: center; background: var(--dm-surface-high); font-size: var(--fg-type-label); }
+.scc-fg-acc-item .scc-fg-sc-tile-check { margin-left: auto; }
 /* Narrow module (phone, or a nested module in a narrow page): the menu
    becomes a sticky horizontal strip above the page. */
 @container (max-width: 620px) {
@@ -21956,7 +21999,8 @@ function sccFgOneScenarioCardsHtml(b, idx, activeIdx) {
     var rangeTxt = sccFgScenarioRollRange(card.title);
     if (!portrait && rangeTxt) portrait = '<span class="scc-fg-sc-tile-fallback scc-fg-sc-tile-fallback--range">' + sccEsc(rangeTxt) + '</span>';
     if (!portrait) portrait = '<span class="scc-fg-sc-tile-fallback scc-fg-sc-tile-fallback--letter">' + sccEsc((card.title || '?').replace(/^(they|the|a|an)\s+/i, '').charAt(0).toUpperCase()) + '</span>';
-    return '<div class="scc-fg-sc-tile' + (i === active ? ' scc-fg-sc-tile--active' : '') + (loggedTile ? ' scc-fg-sc-tile--logged' : '') + '" role="tab" tabindex="0" aria-selected="' + (i === active) + '"' + ' data-fg-rail-child-label="' + sccEsc(card.title || '') + '"' + ' onclick="sccFgSwitchScenarioCard(\'' + domId + '\', ' + i + ', this)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();this.click();}">'
+    var hasSub = JSON.stringify(card.blocks || []).indexOf('"scenario_cards"') > -1;
+    return '<div' + (hasSub ? ' data-has-sub="1"' : '') + ' class="scc-fg-sc-tile' + (i === active ? ' scc-fg-sc-tile--active' : '') + (loggedTile ? ' scc-fg-sc-tile--logged' : '') + '" role="tab" tabindex="0" aria-selected="' + (i === active) + '"' + ' data-fg-rail-child-label="' + sccEsc(card.title || '') + '"' + ' onclick="sccFgSwitchScenarioCard(\'' + domId + '\', ' + i + ', this)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();this.click();}">'
       + '<span class="scc-fg-sc-tile-thumb">' + portrait + '</span>'
       + '<span class="scc-fg-sc-tile-text">'
         + '<span class="scc-fg-sc-tile-title">' + sccEsc(card.title || '') + '</span>'
@@ -24253,6 +24297,7 @@ function sccFgScrollIndicatorJump(i) {
   if (entry.tier === 'card' && !entry.noClick) entry.el.click();
   var target = entry.el;
   if (!target) return;
+  if (!target.getClientRects().length) target = target.closest('.scc-fg-scenario-cards') || target;
   // Land below every sticky bar (env banner, time bar), not just the env
   // banner -- the time bar was hiding the section heading. 'auto' (instant),
   // not 'smooth', for long jumps.
@@ -24470,12 +24515,80 @@ function sccFgStackStrips() {
     });
   });
 }
+// Builds the accordion under the open tab of each outermost set from the
+// nested sets on screen, so clicks go to their real (hidden) tabs.
+function sccFgSetChildren(card) {
+  var body = card.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-body');
+  if (!body) return [];
+  return Array.prototype.filter.call(body.querySelectorAll('.scc-fg-scenario-cards'), function(c) {
+    // A locked (gated) set has no box, so it stays out of the menu.
+    return c.parentElement.closest('.scc-fg-scenario-cards') === card && c.getClientRects().length;
+  });
+}
+function sccFgAccHtml(card) {
+  return sccFgSetChildren(card).map(function(child) {
+    var head = child.querySelector(':scope > .scc-fg-scenario-cards-header .scc-fg-scenario-cards-header-name');
+    var tiles = child.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile');
+    var items = Array.prototype.map.call(tiles, function(t, i) {
+      var on = t.classList.contains('scc-fg-sc-tile--active');
+      var thumb = t.querySelector('.scc-fg-sc-tile-thumb');
+      var title = t.querySelector('.scc-fg-sc-tile-title');
+      var done = t.querySelector('.scc-fg-sc-tile-check');
+      var deeper = on ? sccFgAccHtml(child) : '';
+      return '<button type="button" class="scc-fg-acc-item' + (on ? ' scc-fg-acc-item--on' : '') + '" data-acc-set="' + sccEsc(child.id) + '" data-acc-i="' + i + '"' + (on ? ' aria-current="true"' : '') + '>'
+        + (thumb ? thumb.outerHTML : '') + '<span>' + sccEsc(title ? title.textContent : '') + '</span>' + (done ? done.outerHTML : '') + '</button>'
+        + (deeper ? '<div class="scc-fg-acc">' + deeper + '</div>' : '');
+    }).join('');
+    return '<div class="scc-fg-acc-head">' + sccEsc(head ? head.textContent : '') + '</div>' + items;
+  }).join('');
+}
+function sccFgSyncAccordion() {
+  document.querySelectorAll('#scc-fg-doc .scc-fg-scenario-cards').forEach(function(card) {
+    if (card.parentElement.closest('.scc-fg-scenario-cards')) return;
+    var row = card.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row');
+    if (!row) return;
+    var tile = row.querySelector(':scope > .scc-fg-sc-tile--active');
+    var acc = row.querySelector(':scope > .scc-fg-acc');
+    var deep = !!row.querySelector(':scope > .scc-fg-sc-tile[data-has-sub]');
+    if (card.classList.contains('scc-fg-sc--acc') !== deep) card.classList.toggle('scc-fg-sc--acc', deep);
+    var html = tile && deep ? sccFgAccHtml(card) : '';
+    if (!html) { if (acc) acc.remove(); return; }
+    var fresh = !acc || acc.previousElementSibling !== tile;
+    if (!fresh && acc.sccHtml === html) return;
+    if (fresh) {
+      if (acc) acc.remove();
+      acc = document.createElement('div'); acc.className = 'scc-fg-acc';
+      tile.after(acc);
+    }
+    acc.sccHtml = html; acc.innerHTML = html;
+  });
+}
+document.addEventListener('click', function(e) {
+  var item = e.target.closest && e.target.closest('.scc-fg-acc-item');
+  if (!item) return;
+  var id = item.getAttribute('data-acc-set'), i = Number(item.getAttribute('data-acc-i'));
+  var set = document.getElementById(id);
+  var tile = set && set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile')[i];
+  if (!tile) return;
+  // Phones: the closed list shows the current path; a tap there opens it.
+  var row = item.closest('.scc-fg-scenario-cards-row');
+  var phone = window.matchMedia('(max-width: 600px)').matches;
+  var open = function(on) { if (window.sccMotionRow) window.sccMotionRow(row, on); else row.classList.toggle('scc-fg-row--open', on); };
+  if (phone && !row.classList.contains('scc-fg-row--open')) { open(true); return; }
+  tile.click();
+  if (phone) open(false);
+  sccFgSyncAccordion();
+  sccJumpScrollTo(document.getElementById(id), 12, 'smooth');
+});
 // Phones: the card tab row is a tap-to-open list. The first tap on the current
 // choice opens it; picking a choice (or tapping elsewhere) closes it. Caught
 // before the tile's own handler so opening never re-selects anything.
 document.addEventListener('click', function(e) {
   if (!window.matchMedia('(max-width: 600px)').matches) return;
+  if (e.target.closest('.scc-fg-acc')) return;
   var tile = e.target.closest('#scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile');
+  // A hidden nested tab is being clicked for the side menu: leave lists alone.
+  if (tile && !tile.getClientRects().length) return;
   var row = tile && tile.closest('.scc-fg-scenario-cards-row');
   document.querySelectorAll('.scc-fg-row--open').forEach(function(r) {
     if (r === row) return;
@@ -24491,7 +24604,7 @@ document.addEventListener('click', function(e) {
 (function() {
   var doc = document.getElementById('scc-fg-doc'), t = null;
   if (!doc) return;
-  var queue = function() { if (!t) t = setTimeout(function() { t = null; sccFgStackStrips(); }, 80); };
+  var queue = function() { if (!t) t = setTimeout(function() { t = null; sccFgStackStrips(); sccFgSyncAccordion(); }, 80); };
   new MutationObserver(queue).observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'data-state'] });
   if ('ResizeObserver' in window) new ResizeObserver(queue).observe(doc);
 })();
