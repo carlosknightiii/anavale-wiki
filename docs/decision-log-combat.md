@@ -6,6 +6,8 @@
 
 ---
 
+**2026-12-29 (late) - "Fight notes" text block removed from the ready screen.** DM: "what is this text dump?" The approved mockups have no such block. `combat_encounters.notes` stays stored (not shown). Facts shown nowhere else became short "What might happen" cards. Backup: project file combat-setup/fights-backup-2026-12-29-before-notes.json.
+
 **2026-12-29 (night) - Combat setup matched to the approved mockups.** DM reported the "What might happen" box, non-hostile creatures, missing loot pictures and green.
 - Box: picture cards with Edit; the row editor has column headers, trigger and action icons; Field Guide events stay as cards with a remove button (never converted to rows). Create/Edit Fight shows the box only when something is already planned (the approved create screens have none).
 - Creature list and pickers: hostile, Dimmed or Vareth corrupted WITH combat stats. A line under the table offers the rest.

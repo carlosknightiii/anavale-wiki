@@ -360,7 +360,7 @@
   }
   function eventCard(e, del) {
     var when = e.action ? (e.trigger === 'round' ? 'Starts round ' + (e.round || 1) : e.trigger === 'entire' ? 'Entire fight' : 'If: ' + ((CONDS_.filter(function (c) { return c[0] === e.cond; })[0] || ['', 'it happens'])[1]))
-      : (e.round ? 'Starts round ' + e.round : /\bDC\s*\d/.test((e.blocks || []).map(function (b) { return b.html || ''; }).join(' ')) ? 'If a player tries it' : 'If it comes up');
+      : (e.round ? 'Starts round ' + e.round : e.trigger === 'entire' ? 'Entire fight' : /\bDC\s*\d/.test((e.blocks || []).map(function (b) { return b.html || ''; }).join(' ')) ? 'If a player tries it' : 'If it comes up');
     var raw = (e.blocks || []).map(function (b) { return plainText(String(b.html || '').split('</p>').filter(function (x) { return !/<strong>[^<]*DC/.test(x); })[0]); }).filter(Boolean)[0] || e.note || '';
     var dc = ((e.blocks || []).map(function (b) { return b.html || ''; }).join(' ').match(/\bDC\s*(\d+)/) || [])[1];
     var line = raw.replace(/^\ud83c\udfb2\s*/, '').replace(/\[for:[^\]]*\]/g, '');
@@ -415,8 +415,7 @@
     var body = (cards ? '<div class="acs-moments">' + cards + '</div>' : '')
       + (rows ? '<div class="acs-rules">' + RULE_HEAD + rows + '</div>' : '')
       + (!n ? '<p class="acs-muted">Nothing planned yet.</p>' : '');
-    var notes = f.notes && !edit ? '<details class="acs-notes"><summary>Fight notes</summary><p>' + esc(f.notes) + '</p></details>' : '';
-    return '<section class="acs-dm">' + head + body + notes + '</section>';
+    return '<section class="acs-dm">' + head + body + '</section>';
   }
 
   /* "Who" search popup, shared by the rules and the + Add cards. */
