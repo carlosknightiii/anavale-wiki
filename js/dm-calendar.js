@@ -439,8 +439,7 @@
     // DM 2026-10-31: the always-open fields were confusing mid-session. Tucked
     // into a closed disclosure; the summary says what it is and its value.
     // Names the choice, since nested sets each have their own.
-    var name = card && card.title ? ' for ' + esc(card.title) : '';
-    var sum = v ? 'Time' + name + ': ' + esc(Cal.durStr(v)) : 'Add time' + name;
+    var sum = (v ? esc(Cal.durStr(v)) : 'Add time') + (card && card.title ? '<small>' + esc(card.title) + '</small>' : '');
     return '<details class="sct-edit-wrap"><summary><span aria-hidden="true">&#9201;</span><span class="sct-edit-sum">' + sum + '</span></summary><div class="sct-edit-row"><label class="sct-edit">Time cost in minutes <input type="number" min="0" step="5" value="' + v + '" placeholder="e.g. 20" aria-label="Minutes this card takes" onchange="sccCalCardSetDuration(' + k + ',this.value)"></label>'
       + '<label class="sct-edit sct-edit--wide">What takes this long <input type="text" value="' + esc(lbl) + '" placeholder="e.g. Fetching Wrenna and coming back" aria-label="What takes this long" onchange="sccCalCardSetDurationLabel(' + k + ',this.value)"></label></div></details>';
   };
