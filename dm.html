@@ -9745,14 +9745,19 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   color: var(--dm-text); margin-top: 0.75rem;
 }
 .scc-fg-check-body p { margin: 0 0 0.45rem; color: inherit !important; font-size: inherit; line-height: inherit; }
-/* S3 audit note 32: "Back to ..." pill shown where an in-document jump lands. */
-.scc-fg-back-pill {
-  position: absolute; z-index: 60; display: inline-flex; align-items: center; gap: 0.4rem;
-  padding: 0.35rem 0.85rem; border-radius: 999px; cursor: pointer;
-  background: var(--dm-surface-high); color: var(--dm-gold); border: 1px solid var(--dm-gold);
-  font: 600 var(--fg-type-small) var(--font-sans); box-shadow: var(--nx-hero-shadow);
+/* "Back to ..." after any jump inside the guide. It lives in the pinned scene
+   bar, so it never covers the page (DM 2026-12-30). */
+.scc-fg-back { position: relative; z-index: 1; flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: 32px; overflow: hidden; border-radius: var(--radius-sm); background: var(--dm-gold); }
+.scc-fg-back[hidden] { display: none; }
+.scc-fg-back button { border: 0; background: none; cursor: pointer; color: var(--dm-gold-text-on); font: 700 var(--fg-type-small) var(--font-sans); }
+.scc-fg-back button:hover { background: var(--cal-gold-hover); }
+.scc-fg-back button:focus-visible { outline: 2px solid var(--dm-gold-text-on); outline-offset: -4px; }
+.scc-fg-back-go { padding: 0 0.4rem 0 0.75rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scc-fg-back-x { flex: none; width: 2rem; }
+@media (max-width: 640px) {
+  .scc-fg-now .scc-fg-back { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .scc-fg-back-to { display: none; }
 }
-.scc-fg-back-pill:hover { background: var(--dm-gold); color: var(--surface-0); }
 .scc-fg-check-body p:last-child { margin-bottom: 0; }
 /* Pass/Fail outcome rows, built by sccFgStyleSkillChecks() from the authored
    "Pass:" / "Fail:" paragraphs, never hand-typed. Green for Pass, red for Fail. */
@@ -21073,7 +21078,7 @@ function sccLinkifyEscaped(escapedText) {
   return (escapedText || '').replace(/\[\[([a-z_]+):([\w.-]+)(?:\|([^\]]*))?\]\]/g, function(m, type, id, label) {
     var text = label != null ? label : id;
     if (type === 'block') {
-      return '<span class="scc-fg-link" onclick="sccFgJumpToBlock(\'' + id.replace(/'/g, "\\'") + '\')">' + text + '</span>';
+      return '<span class="scc-fg-link" onclick="sccFgJumpToBlock(\'' + id.replace(/'/g, "\\'") + '\', this)">' + text + '</span>';
     }
     return '<span class="scc-fg-link" onclick="sccOpenLookup(\'' + type.replace(/'/g, "\\'") + '\',\'' + id.replace(/'/g, "\\'") + '\')">' + text + '</span>';
   });
@@ -24035,7 +24040,10 @@ function sccFgNowUpdate(rebuilt) {
   if (!strip) {
     strip = document.createElement('div');
     strip.className = 'scc-fg-now';
-    strip.innerHTML = '<button type="button" class="scc-fg-now-act" title="Show all scenes"></button><button type="button" class="scc-fg-now-name"></button><img class="scc-fg-now-art" alt="" hidden>';
+    strip.innerHTML = '<button type="button" class="scc-fg-now-act" title="Show all scenes"></button><button type="button" class="scc-fg-now-name"></button><img class="scc-fg-now-art" alt="" hidden>'
+      + '<span class="scc-fg-back" id="scc-fg-back" hidden><button type="button" class="scc-fg-back-go"></button><button type="button" class="scc-fg-back-x" aria-label="Dismiss">&#10005;</button></span>';
+    strip.querySelector('.scc-fg-back-go').onclick = sccFgBackGo;
+    strip.querySelector('.scc-fg-back-x').onclick = sccFgBackClear;
     strip.querySelector('.scc-fg-now-act').onclick = sccFgOpenBoard;
     strip.querySelector('.scc-fg-now-name').onclick = function() {
       var scene = SCC_FG_BOARD.scenes[Number(strip.dataset.scene)];
@@ -24045,6 +24053,7 @@ function sccFgNowUpdate(rebuilt) {
     rebuilt = true;
   }
   strip.hidden = false;
+  sccFgBackRender();
   if (rebuilt !== true && strip.dataset.scene === String(n)) return;
   strip.dataset.scene = String(n);
   var banner = sccFgNowBanner(n), art = strip.querySelector('.scc-fg-now-art');
@@ -24278,6 +24287,9 @@ function sccFgScrollIndicatorJump(i) {
   var scene = 0;
   SCC_FG_BOARD.scenes.forEach(function(s, n) { if (s.idx <= i) scene = n; });
   sccFgCloseBoard();
+  // Jumping from partway down the guide leaves a way back.
+  var here = sccFgBoardCurrent();
+  if (here > -1) { sccFgBackPush(null, sccFgBoardName(SCC_FG_BOARD.scenes[here].idx)); sccFgBackShow(); }
   // A 'card' sub-item's own content only exists in the DOM once that
   // child is its container's active one (sccFgOneScenarioCardsHtml/
   // sccFgOneQuestionPanelHtml only ever render the active card/question --
@@ -24370,11 +24382,9 @@ function sccFgJumpToBlock(id, originEl) {
   });
   var target = document.querySelector('[data-fg-block-id="' + CSS.escape(id) + '"]');
   if (!target) return;
-  // Land below every sticky bar (env banner, time bar), and leave room for
-  // the Back pill above the target.
-  var extra = (originEl && originEl.nodeType === 1) ? 48 : 12;
-  sccJumpScrollTo(target, extra, 'auto');
-  if (originEl && originEl.nodeType === 1) sccFgBackShow(target);
+  // Land below every sticky bar (env banner, time bar).
+  sccJumpScrollTo(target, 12, 'auto');
+  if (originEl && originEl.nodeType === 1) sccFgBackShow();
 }
 
 // ── Links straight to one spot in the guide: ?tab=session&go=<id> ──
@@ -24556,7 +24566,6 @@ function sccFgStickyTopOffset(target) {
   if (inCards) off += sccFgStripStackBelow(inCards).sum;
   return off;
 }
-var SCC_FG_BACK_LANDING_Y = null;
 function sccFgBackOriginName(el) {
   var box = el.closest('.scc-fg-box, .scc-fg-check, .scc-fg-scenario-cards, .scc-fg-qp, .scc-fg-outcomes-box');
   var lbl = box && box.querySelector('.scc-fg-box-label, .scc-fg-check-title, .scc-fg-scenario-cards-header-name');
@@ -24568,60 +24577,76 @@ function sccFgBackOriginName(el) {
   heads.forEach(function(h) { if (h.getBoundingClientRect().top <= y) best = h.textContent.trim(); });
   return best || 'where you were';
 }
-function sccFgBackPush(el) {
-  SCC_FG_BACK_STACK.push({ y: window.scrollY, name: sccFgBackOriginName(el) });
+// What it takes to get back to a link: the scenario cards it sat in, which
+// link it was, and how far down the screen it was.
+function sccFgBackPush(el, name) {
+  var from = { y: window.scrollY, name: name || sccFgBackOriginName(el), cards: [] };
+  if (el) {
+    for (var c = el.closest('.scc-fg-scenario-cards'); c; c = c.parentElement.closest('.scc-fg-scenario-cards')) {
+      var tiles = c.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row .scc-fg-sc-tile');
+      var idx = Array.prototype.findIndex.call(tiles, function(t) { return t.classList.contains('scc-fg-sc-tile--active'); });
+      if (c.id && idx > -1) from.cards.unshift({ domId: c.id, cardIdx: idx });
+    }
+    from.click = el.getAttribute('onclick');
+    from.nth = sccFgBackTwins(from.click).indexOf(el);
+    from.top = el.getBoundingClientRect().top;
+  }
+  SCC_FG_BACK_STACK.push(from);
   if (SCC_FG_BACK_STACK.length > 12) SCC_FG_BACK_STACK.shift();
+}
+function sccFgBackTwins(click) {
+  return Array.prototype.filter.call(document.querySelectorAll('#scc-fg-doc-inner .scc-fg-link'), function(x) { return x.getAttribute('onclick') === click; });
 }
 function sccFgBackClear() {
   SCC_FG_BACK_STACK = [];
-  SCC_FG_BACK_LANDING_Y = null;
-  var pill = document.getElementById('scc-fg-back-pill');
-  if (pill) pill.remove();
+  sccFgBackRender();
 }
-function sccFgBackShow(anchorEl) {
+function sccFgBackShow() {
+  sccFgBackWatch();
+  sccFgBackRender();
+  sccFgNowQueue();
+}
+function sccFgBackRender() {
+  var box = document.getElementById('scc-fg-back');
+  if (!box) return;
   var top = SCC_FG_BACK_STACK[SCC_FG_BACK_STACK.length - 1];
-  var pill = document.getElementById('scc-fg-back-pill');
-  if (!top) { if (pill) pill.remove(); return; }
-  if (!pill) {
-    pill = document.createElement('button');
-    pill.type = 'button';
-    pill.id = 'scc-fg-back-pill';
-    pill.className = 'scc-fg-back-pill';
-    pill.onclick = sccFgBackGo;
-    document.body.appendChild(pill);
-  }
-  pill.innerHTML = '<span aria-hidden="true">&#8617;</span> Back to ' + sccEsc(top.name.length > 48 ? top.name.slice(0, 46) + '\u2026' : top.name);
-  var stickyH = sccFgStickyTopOffset();
-  var r = anchorEl ? anchorEl.getBoundingClientRect() : null;
-  var docInner = document.getElementById('scc-fg-doc-inner');
-  var left = (r ? r.left : (docInner ? docInner.getBoundingClientRect().left : 16)) + window.scrollX;
-  var y = r ? r.top + window.scrollY - 42 : window.scrollY + stickyH + 8;
-  pill.style.left = Math.max(8, left) + 'px';
-  pill.style.top = Math.max(window.scrollY + stickyH + 4, y) + 'px';
-  SCC_FG_BACK_LANDING_Y = window.scrollY;
-  sccFgEnsureBackScrollWatch();
+  box.hidden = !top;
+  if (!top) return;
+  var name = top.name.length > 40 ? top.name.slice(0, 38) + '\u2026' : top.name;
+  if (box.dataset.name === name) return;
+  box.dataset.name = name;
+  box.firstChild.innerHTML = '<span aria-hidden="true">&#8617;</span> Back<span class="scc-fg-back-to"> to ' + sccEsc(name) + '</span>';
 }
 function sccFgBackGo() {
-  var top = SCC_FG_BACK_STACK.pop();
-  var pill = document.getElementById('scc-fg-back-pill');
-  if (pill) pill.remove();
-  if (!top) return;
-  window.scrollTo({ top: top.y, behavior: 'auto' });
-  if (SCC_FG_BACK_STACK.length) {
-    // Still deeper in a jump chain: offer the next step back from here.
-    sccFgBackShow(null);
-  } else {
-    SCC_FG_BACK_LANDING_Y = null;
-  }
+  var from = SCC_FG_BACK_STACK.pop();
+  if (!from) return sccFgBackClear();
+  from.cards.forEach(function(step) {
+    var tiles = document.querySelectorAll('#' + step.domId + ' > .scc-fg-sc-layout > .scc-fg-scenario-cards-row .scc-fg-sc-tile');
+    if (tiles[step.cardIdx]) sccFgSwitchScenarioCard(step.domId, step.cardIdx, tiles[step.cardIdx]);
+  });
+  var link = from.click ? sccFgBackTwins(from.click)[from.nth] : null;
+  var land = function() {
+    window.scrollTo({ top: link && link.isConnected ? window.scrollY + link.getBoundingClientRect().top - from.top : from.y, behavior: 'auto' });
+  };
+  land();
+  // The pinned bars change height after a long jump, so settle once more.
+  setTimeout(land, 450);
+  sccFgBackShow();
 }
+// The button belongs to the guide: leaving it clears the trail.
 var SCC_FG_BACK_WATCH_BOUND = false;
-function sccFgEnsureBackScrollWatch() {
+function sccFgBackWatch() {
   if (SCC_FG_BACK_WATCH_BOUND) return;
   SCC_FG_BACK_WATCH_BOUND = true;
-  window.addEventListener('scroll', function() {
-    if (SCC_FG_BACK_LANDING_Y == null) return;
-    if (Math.abs(window.scrollY - SCC_FG_BACK_LANDING_Y) > Math.max(1400, window.innerHeight * 1.6)) sccFgBackClear();
-  }, { passive: true });
+  var check = function() {
+    setTimeout(function() {
+      var doc = document.getElementById('scc-fg-doc');
+      if (SCC_FG_BACK_STACK.length && (!doc || !doc.offsetParent)) sccFgBackClear();
+    }, 300);
+  };
+  document.addEventListener('click', check, true);
+  window.addEventListener('popstate', check);
+  window.addEventListener('hashchange', check);
 }
 
 // "/" opens the scene board from anywhere in the Field Guide; arrows and
