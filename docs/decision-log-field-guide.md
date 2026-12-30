@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-30: Component library grouped by use, with a text size list and category tabs
+DM asked for a typography hierarchy section, containers sorted by use with related ones under each parent, and tabs to jump between them. Also covers Keep / Change / Remove buttons and large-to-small heading order. The text size list only reads the guide's sizes; unifying the guide's own text styles is the next step (DM approved, screenshots before it goes live).
+
 ## 2026-12-30: Component library opens as a picture gallery
 
 The DM found the list view "not user friendly". The library (`dm.html?components`) now opens as cards with a small real example of each building block, with search and status filters; unused and hidden entries are only named. Picking a card shows the example large, then the verdict buttons. The same day it gained the standing upkeep rule (CLAUDE.md section 9) and the fingerprint check in `scripts/fg-component-check.mjs`.
