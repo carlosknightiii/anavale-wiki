@@ -278,7 +278,7 @@ A card's `blocks` array is rendered through the **exact same `sccFgRenderDoc`** 
 ---
 
 ### Only-if lock (`gate`)
-A box with `"gate": {"q": "...?", "yes": "...", "no": "..."}` renders hidden behind the question `q` with Yes and No buttons. The answer is one `session_note_entries` row per box (`Gate — <hash>`), so it holds across reloads; "Lock again" or "Undo" deletes it. Use it for any box read only if something happened; give the box a label without "If". Works on any box category rendered through `sccFgRenderBlock`.
+A box with `"gate": {"q": "...?", "yes": "...", "no": "..."}` renders hidden behind the question `q` with Yes and No buttons. The answer is one `session_note_entries` row per box (`Gate — <hash>`), so it holds across reloads; "Lock again" or "Undo" deletes it. Use it for any box read only if something happened; give the box a label without "If". Works on any box category rendered through `sccFgRenderBlock`. A scenario card can carry the same `gate` on the card itself (`cards[].gate`), which locks its whole tab; give several cards one `gate.group` so one answer opens them all.
 
 ## 5. Content-author checklist — read this before writing new content
 
