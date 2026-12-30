@@ -200,7 +200,7 @@
     var nItems=(D.inv||[]).reduce(function(a,r){return a+(r.quantity||1)},0);
     var pack='<a href="#inv" class="h6-pack" aria-label="Open your inventory"><img loading="lazy" decoding="async" src="'+U('backpack')+'" alt=""><div class="lab"><b>Inventory</b><div style="margin-top: 2px; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 2px 8px #000">'+nItems+' item'+(nItems===1?'':'s')+'</div></div></a>';
     h+='<div class="h6-main" style="display: flex; gap: 28px; align-items: flex-start; margin-top: 10px"><div class="h6-left" style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px">'+hero+'<div class="h6-pack2">'+pack+'</div></div>'
-     +'<div class="h6-mid" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">'+compcard+quests+'</div><div class="h6-side" style="flex: none; width: 290px; display: flex; flex-direction: column; gap: 14px">'+pack+'</div></div>';
+     +'<div class="h6-mid" style="flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 14px">'+compcard+'</div><div class="h6-side" style="flex: none; width: 290px; display: flex; flex-direction: column; gap: 14px">'+pack+'</div></div>'+quests; // quests sit under the portrait/inventory row, full width (DM 2026-12-29)
     // gigglegloom
     var g=M.gg;
     if(g){var cl=null,GT=window.R6GG&&window.R6GG[g.key];
