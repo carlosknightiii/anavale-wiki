@@ -458,8 +458,8 @@
 
   // The "Add time" pill under a card. With no time cost yet it is the same
   // day ribbon control, and the gold button saves the length on the card and
-  // advances the clock. With a cost, the ribbon is already at the top of the
-  // card, so the pill only changes the length.
+  // advances the clock. With a cost, the same ribbon previews the new length
+  // and the button only saves it.
   root.sccCalCardEditHtml = function(card, domId, idx) {
     if (locked()) return '';
     var v = card && Number(card.duration_minutes) > 0 ? Number(card.duration_minutes) : 0;
@@ -472,7 +472,7 @@
       + '<div class="sct-box" data-sct-mode="' + (v ? 'edit' : 'card') + '">'
       + '<label class="sct-field">What takes this long<input type="text" data-sct-label value="' + esc(lbl) + '" placeholder="Time passes"></label>'
       + fieldsHtml(start, 'oninput="sccCalControlInput(this)"')
-      + (v ? '' : '<div class="sct-when-block" data-sct-minutes="' + start + '">' + ribbonHtml(start) + '</div>')
+      + '<div class="sct-when-block" data-sct-minutes="' + start + '">' + ribbonHtml(start) + '</div>'
       + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" onclick="sccCalCardAdd(this,' + k + ')">' + (v ? 'Save ' : 'Advance ') + esc(Cal.durStr(start)) + '</button>'
       + (!v && card && card.decision ? '<span class="sct-note">Also logs the decision</span>' : '') + '</div></div></details>';
   };
