@@ -54,7 +54,7 @@
     { key: 'guide_meta', name: 'How to use (hidden)', group: 'Boxes', kind: 'box', match: box('guide_meta'), use: 'Kept in the data, never shown.', hidden: true },
 
     // ── Interactive modules ──
-    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs or cards for each path the players can take, each with its own content and decision. The status sits on the open card, and its pinned title takes you back to the top. On desktop and phone a set nested in a card opens as an accordion under that tab in the one side menu or list, with no heading or menu of its own. A box nested under the same name shows no second heading.', terms: /scenario_cards/i },
+    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs for each path the players can take, each with its own content and decision.', terms: /scenario_cards/i },
     { key: 'question_panel', name: 'Common Questions', group: 'Interactive', kind: 'box', match: box('question_panel'), use: 'A panel of "If asked" questions in underlined topic tabs, titled by who to ask.', terms: /question_panel|question panel|common questions/i },
     { key: 'question_ref', name: 'Question reference', group: 'Interactive', kind: 'box', match: box('question_ref'), use: 'Shows chosen questions from a Common Questions panel where their clue is found.' },
     { key: 'quest_beats', name: 'Quest tracker', group: 'Interactive', kind: 'box', match: box('quest_beats'), use: 'Live quest beat status you can tick off.', terms: /quest_beats/i },
@@ -91,6 +91,18 @@
     { key: 'image_view', name: 'Full screen picture', group: 'Page controls', kind: 'page', use: 'Opens when you click a portrait.' },
     { key: 'mark_done', name: 'Status menu', group: 'Page controls', kind: 'page', use: 'Mark a box, card or question as done.', terms: /mark-completed|status storage/i }
   ];
+
+  // Stand-ins for components no guide uses yet, so every one can be seen whole.
+  var SAMPLES = {
+    h2_featured: { type: 'h2', text: 'Meeting at the Bridge', borrowPortraits: true },
+    table: { type: 'table', headerRow: ['Roll', 'What happens'], rows: [['1 to 9', 'The road is quiet.'], ['10 to 20', 'A cart has lost a wheel.']] },
+    if_they_ask: { type: 'box', category: 'if_they_ask', label: 'If they ask about the toll', html: 'The clerk says it was raised last spring. They do not know who signed it.' },
+    comedy_inline: { type: 'box', category: 'comedy', inline: true, label: 'Gag', html: 'The goose will not move until somebody apologizes to it.' },
+    loot_shop: { type: 'box', category: 'loot_shop', subtype: 'general', label: 'The Corner Stall', html: 'Rope, lamp oil and day old buns.', table: { headerRow: ['Item', 'Price'], rows: [['Rope (50 ft)', '1 gp'], ['Lamp oil', '1 sp']] } },
+    player_decision: { type: 'box', category: 'player_decision', label: 'Help or walk on?', html: 'Stop and help the carter, or keep moving before dark.' },
+    wanderkeep_report: { type: 'box', category: 'wanderkeep_report', keeper: 'The town keeper', deed: 'Cleared the road of bandits' },
+    ticks: { type: 'box', category: 'dm_only', label: 'Trust with the ferry family', html: 'Tick each one the party earns.', ticks: ['Paid the fare', 'Asked about the daughter', 'Kept the secret'], tick_reads: ['Polite and cold.', 'They warm up.', 'They offer a meal.', 'They tell everything.'] }
+  };
 
   // How the page is laid out: uses in order of importance, each container with
   // the ones related to it underneath. Anything not named here lands in "Other".
@@ -199,7 +211,6 @@
       document.body.appendChild(el);
       el.addEventListener('click', onClick);
       el.addEventListener('input', onInput);
-      el.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('fgl-open-card')) { e.preventDefault(); e.target.click(); } });
     }
     el.hidden = false;
     document.body.classList.add('fgl-open');
@@ -257,7 +268,7 @@
     var el = document.getElementById('fgl');
     el.innerHTML = '<header class="fgl-head">'
       + '<div><h1 class="fgl-title">Field Guide building blocks</h1>'
-      + '<p class="fgl-muted">Your guides are built from these. Say what to do with each one: Keep, Change or Remove. Nothing in a guide changes until you ask for it.</p></div>'
+      + '<p class="fgl-muted">Every part your guides are built from, shown whole, as it looks in a guide. Keep, Change and Remove only note what you think.</p></div>'
       + '<button type="button" class="fgl-btn" data-act="close">Close</button>'
       + '</header>'
       + '<main class="fgl-main" id="fgl-main"></main>';
@@ -275,14 +286,43 @@
     }).join('') + '</div>';
   }
 
-  function row(c, depth) {
+  // The example to show: a typical-length one, so it is complete but not huge.
+  // The big card sets and panels use a shorter one.
+  function example(key) {
+    var list = state.result.found[key];
+    if (!list.length) return sample(key);
+    // Skip examples that would hide the thing being shown.
+    var clear = list.filter(function (i) {
+      var b = i.block;
+      if (key !== 'collapsed' && b.collapsed) return false;
+      if (key === 'tone') return b.category === 'spoken_dialogue';
+      if (key === 'p') return !/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i.test(b.html || '');
+      return true;
+    });
+    var sized = (clear.length ? clear : list).slice().sort(function (a, b) { return JSON.stringify(a.block).length - JSON.stringify(b.block).length; });
+    var share = key === 'scenario_cards' || key === 'question_panel' ? 0.15 : 0.5;
+    return sized[Math.floor((sized.length - 1) * share)];
+  }
+
+  function sample(key) {
+    if (!SAMPLES[key] || !state.docs.length) return null;
+    var block = JSON.parse(JSON.stringify(SAMPLES[key]));
+    if (block.borrowPortraits) {
+      var with2 = state.result.found.featured.filter(function (i) { return (i.block.featured || []).length > 1; })[0];
+      block.featured = with2 ? with2.block.featured.slice(0, 2) : [];
+    }
+    return { block: block, session: state.docs[0].session_number, scene: '' };
+  }
+
+  function entry(c) {
     var n = state.result.found[c.key].length;
-    return '<div class="fgl-row' + (depth ? ' fgl-row--child' : '') + (depth > 1 ? ' fgl-row--grandchild' : '') + '" data-card="' + c.key + '">'
-      + '<div class="fgl-open-card" role="button" tabindex="0" data-act="select" data-key="' + c.key + '" aria-label="See ' + esc(c.name) + ' full size">'
-      + '<div class="fgl-thumb scc-fg-doc" inert aria-hidden="true">' + (n ? '<div class="scc-fg-doc-inner" data-thumb="' + c.key + '"></div>' : '<span class="fgl-muted fgl-none">No example yet</span>') + '</div>'
-      + '<div class="fgl-row-text"><strong>' + esc(c.name) + '</strong><span class="fgl-muted">' + esc(c.use) + '</span>'
-      + '<span class="fgl-muted">' + (n ? times(n) : 'Not used yet') + (changedSince(c.key) ? ' · changed since you said Keep' : '') + '</span></div></div>'
-      + verdicts(c.key) + '</div>';
+    return '<section class="fgl-entry" data-card="' + c.key + '"><div class="fgl-entry-head"><div class="fgl-entry-title">'
+      + '<h4>' + esc(c.name) + '</h4><span class="fgl-muted">' + esc(c.use) + ' '
+      + (n ? 'Used ' + (n === 1 ? 'once' : n + ' times') : 'Not used in a guide yet, so this is a sample') + '.'
+      + (changedSince(c.key) ? ' Changed since you said Keep.' : '') + '</span></div>'
+      + (n > 1 ? '<button type="button" class="fgl-btn" data-act="select" data-key="' + c.key + '">More examples</button>' : '')
+      + verdicts(c.key) + '</div>'
+      + '<div class="fgl-preview fgl-stage scc-fg-doc" inert><div class="scc-fg-doc-inner" data-draw="' + c.key + '"></div></div></section>';
   }
 
   function renderGallery() {
@@ -293,10 +333,11 @@
     }
     // A node is a component key, or [key, its children].
     function place(n) { if (typeof n === 'string') { placed[n] = 1; return; } placed[n[0]] = 1; n[1].forEach(place); }
-    function rows(n, depth) {
+    // A component is followed by the ones related to it.
+    function entries(n) {
       var key = typeof n === 'string' ? n : n[0], c = find(key);
-      var kids = (typeof n === 'string' ? [] : n[1]).map(function (k) { return rows(k, depth + 1); }).join('');
-      return wanted(c) || kids ? row(c, depth) + kids : '';
+      var kids = (typeof n === 'string' ? [] : n[1]).map(entries).join('');
+      return (wanted(c) ? entry(c) : '') + kids;
     }
     TREE.forEach(function (t) { t[2].forEach(place); });
     var other = COMPONENTS.filter(function (c) { return listed(c) && !placed[c.key]; }).map(function (c) { return [c.key, []]; });
@@ -306,14 +347,14 @@
           return '<button type="button" class="fgl-status' + (state.filter === f[0] ? ' fgl-status--on' : '') + '" data-act="filter" data-status="' + f[0] + '">' + f[1] + '</button>';
         }).join('')
       + '</div><strong id="fgl-progress">' + progress() + '</strong></div>';
-    if (!q && !state.filter) html += '<h2 class="fgl-h2" data-fgl-tab="Text sizes">1. Text sizes</h2><p class="fgl-muted">The 12 text sizes every guide uses, largest first. Changing one changes it everywhere in the guide.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Containers</h2>';
+    if (!q && !state.filter) html += '<h2 class="fgl-h2" data-fgl-tab="Text sizes">1. Text sizes</h2><p class="fgl-muted">The 12 text sizes every guide uses, largest first. Changing one changes it everywhere in the guide.</p><div class="fgl-type" id="fgl-type"></div><h2 class="fgl-h2">2. Components</h2>';
     TREE.concat(other.length ? [['Other', 'Not sorted yet.', other]] : []).forEach(function (t) {
       var body = '';
       t[2].forEach(function (g) {
-        var family = rows(g, 0);
+        var family = entries(g);
         if (!family) return;
         shown++;
-        body += '<div class="fgl-family">' + family + '</div>';
+        body += family;
       });
       if (body) html += '<h3 class="fgl-h3" data-fgl-tab="' + esc(t[0].replace(' on any box', '')) + '">' + esc(t[0]) + ' <span class="fgl-muted fgl-sub">' + esc(t[1]) + '</span></h3>' + body;
     });
@@ -380,9 +421,9 @@
       main.innerHTML = renderGallery();
       renderType();
       renderTabs(main);
-      Array.prototype.forEach.call(main.querySelectorAll('[data-thumb]'), function (t) {
-        var key = t.getAttribute('data-thumb');
-        draw(t, state.result.found[key][0], key);
+      Array.prototype.forEach.call(main.querySelectorAll('[data-draw]'), function (t) {
+        var key = t.getAttribute('data-draw'), shownExample = example(key);
+        if (shownExample) draw(t, shownExample, key);
       });
       return;
     }
