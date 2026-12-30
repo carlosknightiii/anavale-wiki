@@ -1,12 +1,13 @@
-/* Phone transitions for DM Tools (DM ask 2026-12-30: smooth, organic, nothing
-   abrupt). Wraps the existing open, close and switch functions, so their logic
-   stays where it is. Phones only, and off when the device asks for less motion. */
+/* Transitions for DM Tools (DM ask 2026-12-30: smooth, organic, nothing
+   abrupt; phones first, then desktop too). Wraps the existing open, close and
+   switch functions, so their logic stays where it is. Off when the device asks
+   for less motion. The tools sheet only exists on phones. */
 (function() {
   var EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';   // quick start, long soft settle
   var IN = 420, OUT = 300;
   var phone = window.matchMedia('(max-width: 600px)');
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function on() { return phone.matches && !calm.matches && !!Element.prototype.animate; }
+  function on() { return !calm.matches && !!Element.prototype.animate; }
 
   function run(el, frames, ms, done) {
     if (el._motion) el._motion.cancel();
@@ -112,8 +113,9 @@
         btn.setAttribute('aria-expanded', isOpen);
         btn.innerHTML = SCC_FG_BOARD.scenes[i].subs.length + (isOpen ? ' &#9652;' : ' &#9662;');
       };
-      var old = tiles[was] && tiles[was].nextElementSibling;
-      if (old && old.classList.contains('scc-fg-board-inside') && !old.dataset.closing) {
+      // Phones keep the list under its tile; wider screens under the group.
+      var old = board.querySelector('.scc-fg-board-inside:not([data-closing])');
+      if (old) {
         old.dataset.closing = '1';
         mark(was, false);
         collapse(old, function() { old.remove(); });
@@ -121,7 +123,7 @@
       if (opening) {
         var fresh = next.querySelector('.scc-fg-board-inside');
         if (!fresh) return;
-        tiles[n].after(fresh);
+        if (phone.matches) tiles[n].after(fresh); else tiles[n].closest('.scc-fg-board-group').appendChild(fresh);
         mark(n, true);
         scroller.scrollTop = at;
         expand(fresh);
@@ -179,7 +181,7 @@
     return function(force) {
       var panel = document.getElementById('scc-panel-live');
       var sheet = panel && panel.querySelector('.scc-live-sidebar');
-      if (!sheet || !on()) return real.apply(this, arguments);
+      if (!sheet || !phone.matches || !on()) return real.apply(this, arguments);
       var isOpen = panel.classList.contains('scc-live-tools-open') && !shutting;
       var want = force === undefined ? !isOpen : !!force;
       if (shutting) { shutting.onfinish = null; shutting.cancel(); shutting = null; sheet._motion = null; }
