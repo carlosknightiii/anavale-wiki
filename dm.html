@@ -1492,6 +1492,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
          section (browse/filter/search all of them) is untouched and stays
          the review surface, not the only entry point. -->
     <button id="scc-quicknote-fab" class="scc-quicknote-fab" onclick="sccOpenQuickNoteModal()" title="Add a quick note">&#128221;<span class="scc-quicknote-fab-label">Quick Note</span></button>
+    <button type="button" id="scc-cond-fab" class="scc-quicknote-fab scc-cond-fab" onclick="sccOpenConditions()" title="Add or remove player conditions">&#9888;&#65039;<span class="scc-quicknote-fab-label">Conditions</span></button>
     <div id="scc-quicknote-backdrop" class="scc-lookup-backdrop" onclick="sccCloseQuickNoteModal()"></div>
     <div id="scc-quicknote-modal" class="scc-quicknote-modal" aria-hidden="true">
       <div class="scc-quicknote-modal-inner">
@@ -8563,8 +8564,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-live-condition-player { margin-bottom: 0.4rem; }
 .scc-live-condition-name { font-family: var(--font-sans); font-size: 0.72rem; color: var(--dm-text-muted); margin-bottom: 0.2rem; }
 .scc-live-condition-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.scc-live-condition-add { font-family: var(--font-sans); font-size: 0.68rem; color: var(--dm-text-muted); cursor: pointer; padding: 0.1rem 0.4rem; border: 1px dashed var(--scc-border-mid); border-radius: 4px; background: none; }
-.scc-live-condition-add:hover { border-color: var(--dm-gold); color: var(--dm-gold); }
+.scc-live-condition-add { font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; color: var(--dm-gold-text-on); cursor: pointer; padding: 0.25rem 0.7rem; border: none; border-radius: var(--dm-radius-sm); background: var(--dm-gold); }
+.scc-live-condition-add:hover { background: var(--dm-gold-bright); }
 .scc-live-exh { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; font-family: var(--font-sans); font-size: 0.72rem; color: var(--dm-text-muted); }
 .scc-live-exh-btn { width: 30px; height: 30px; border: none; border-radius: var(--dm-radius-sm); font-size: 1rem; font-weight: 700; cursor: pointer; }
 .scc-live-exh-btn--minus { background: var(--red-btn); color: var(--white); }
@@ -11159,6 +11160,12 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   transition: var(--dm-transition);
 }
 .scc-quicknote-fab:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+/* Conditions, from any tab. Sits above Quick Note when that one is showing. */
+.scc-cond-fab { bottom: 1.5rem; }
+.scc-cond-fab.scc-cond-fab--stacked { bottom: 5rem; }
+body.scc-fg-board-open .scc-cond-fab, html.dm-solo .scc-cond-fab { display: none !important; }
+.dm-qa-open .scc-cond-fab { right: calc(var(--dm-qa-panel-w) + 1.5rem); }
+@media (max-width: 768px) { .dm-qa-open .scc-cond-fab { right: 1.5rem; } }
 .scc-quicknote-fab-label { font-size: 0.85rem; }
 .scc-quicknote-modal {
   position: fixed;
@@ -13647,6 +13654,11 @@ function qaMarkDone() {
 function sccUpdateQuickNoteFabVisibility() {
   var fab = document.getElementById('scc-quicknote-fab');
   if (fab) fab.style.display = (CURRENT_TAB === 'session') ? 'flex' : 'none';
+  var cond = document.getElementById('scc-cond-fab');
+  if (cond) {
+    cond.style.display = 'flex';
+    cond.classList.toggle('scc-cond-fab--stacked', CURRENT_TAB === 'session');
+  }
 }
 
 // Auto-hide/show header nav on scroll (item 7, round 4, 2026-08-27) --
@@ -19235,6 +19247,16 @@ function sccLiveOpenPopup(key) {
   backdrop.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
 }
+// Conditions from anywhere in DM Tools: load the party first if no session screen has yet.
+function sccOpenConditions() {
+  var players = SCC_PLAYERS.length ? Promise.resolve() : sccLoadPlayers();
+  var colors = (window.SCC_CONDITIONS_DATA || []).length ? Promise.resolve()
+    : sccFetch('conditions', '&order=sort_order.asc').then(function(rows) { window.SCC_CONDITIONS_DATA = Array.isArray(rows) ? rows : []; });
+  Promise.all([players, colors]).then(function() {
+    sccLiveRenderConditions();
+    sccLiveOpenPopup('conditions');
+  }).catch(function() { showDMToast('Could not load the players', 'error'); });
+}
 function sccLiveClosePopup() {
   var modal = document.getElementById('scc-live-popup-modal');
   var backdrop = document.getElementById('scc-live-popup-backdrop');
@@ -19826,7 +19848,6 @@ function sccLiveRenderConditions() {
   }).join('');
 }
 function sccLiveAddCondition(playerId) {
-  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — conditions are read-only here', 'error'); return; }
   var existingPanel = document.getElementById('scc-cond-panel');
   if (existingPanel) existingPanel.remove();
   var condNames = SCC_CONDITIONS_LIST.slice();
@@ -19844,7 +19865,6 @@ function sccLiveAddCondition(playerId) {
   document.body.appendChild(panel);
 }
 function sccLiveConfirmCondition(playerId) {
-  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — conditions are read-only here', 'error'); return; }
   var pick = document.getElementById('scc-cond-pick');
   var v = pick ? pick.value : '';
   var panel = document.getElementById('scc-cond-panel');
@@ -19859,7 +19879,6 @@ function sccLiveConfirmCondition(playerId) {
   sccLiveRenderConditions();
 }
 function sccLiveRemoveCondition(playerId, cond) {
-  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — conditions are read-only here', 'error'); return; }
   var sheet = SCC_SHEETS[playerId];
   if (!sheet || !Array.isArray(sheet.conditions)) return;
   var conditions = sheet.conditions.filter(function(c) { return c !== cond; });
@@ -19886,7 +19905,6 @@ function sccLiveSaveExhaustion(playerId, level) {
     .catch(function() { apply(before); showDMToast('Exhaustion save failed', 'error'); });
 }
 function sccLiveExhaustion(playerId, delta) {
-  if (SCC_VIEWING_HISTORY) { showDMToast('This session is locked for audit — conditions are read-only here', 'error'); return; }
   var cur = (SCC_SHEETS[playerId] || {}).exhaustion || 0;
   var next = Math.max(0, Math.min(6, cur + delta));
   if (next !== cur) sccLiveSaveExhaustion(playerId, next);
