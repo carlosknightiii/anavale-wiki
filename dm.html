@@ -8806,7 +8806,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 }
 .scc-fg-board-input:focus { outline: none; border-color: var(--dm-gold); }
 .scc-fg-board-close { flex: 0 0 auto; width: 2.75rem; cursor: pointer; font-size: 1rem; color: var(--dm-gold-text-on); background: var(--dm-gold); border: none; border-radius: var(--dm-radius-lg); }
-.scc-fg-board-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 1.25rem 2rem; }
+/* The padding leaves room for the current tile's gold outline. */
+.scc-fg-board-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 1.25rem 2rem; scroll-padding-block: 0.5rem; }
 .scc-fg-board-group { display: grid; grid-template-columns: 6rem 1fr; gap: 0.4rem 0.75rem; align-items: center; max-width: 68rem; margin: 0 auto 0.75rem; }
 .scc-fg-board-group--plain { grid-template-columns: 1fr; }
 .scc-fg-board-act { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dm-text-muted); }
@@ -8814,11 +8815,17 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-board-tile { position: relative; height: 6.75rem; border-radius: var(--dm-radius-lg); }
 .scc-fg-board-tile--current { outline: 3px solid var(--dm-gold); outline-offset: 2px; }
 .scc-fg-board-go { display: block; width: 100%; height: 100%; padding: 0; cursor: pointer; overflow: hidden; position: relative; background: var(--dm-surface-high); border: none; border-radius: inherit; font: inherit; color: var(--dm-text); }
-.scc-fg-board-go:hover img, .scc-fg-board-go:focus-visible img { filter: none; transform: scale(1.04); }
+.scc-fg-board-go:hover img, .scc-fg-board-go:focus-visible img { filter: none; }
 .scc-fg-board-go:focus-visible { outline: 2px solid var(--dm-gold); }
-.scc-fg-board-go img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: transform 0.2s ease; }
+/* Slightly zoomed so frames painted into the art don't show at the edges.
+   Companion art is a round medallion on white, so it needs more. */
+.scc-fg-board-go img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transform: scale(1.1); transition: transform 0.2s ease; }
+.scc-fg-board-go:hover img, .scc-fg-board-go:focus-visible img { transform: scale(1.14); }
+.scc-fg-board-go img[src*="/companions/"] { transform: scale(1.5); transform-origin: 50% 20%; }
 .scc-fg-board-tile--past img { filter: grayscale(0.85) brightness(0.55); }
-.scc-fg-board-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem 0.6rem 0.45rem; text-align: left; font-size: 0.95rem; font-weight: 700; line-height: 1.2; background: var(--fg-board-shade); }
+.scc-fg-board-name { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 0.35rem; padding: 1.4rem 0.6rem 0.45rem; text-align: left; font-size: 0.95rem; font-weight: 700; line-height: 1.2; background: var(--fg-board-shade); }
+/* Some emoji (paw, scales) are near black: a light edge keeps them visible. */
+.scc-fg-ico { filter: drop-shadow(0 0 1px var(--white)) drop-shadow(0 0 1px var(--white)); }
 .scc-fg-board-more { position: absolute; top: 0.35rem; right: 0.35rem; min-width: 2.6rem; padding: 0.2rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--dm-gold-text-on); background: var(--dm-gold); border: none; border-radius: var(--dm-radius-lg); }
 .scc-fg-board-letter { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-family: var(--font-display); font-size: 1.4rem; color: var(--dm-text-muted); background: var(--dm-surface-high); }
 .scc-fg-board-inside { grid-column: -2 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -8833,7 +8840,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-board-hit-scene { font-size: 0.8rem; color: var(--dm-text-muted); text-align: right; }
 .scc-fg-board-none { text-align: center; color: var(--dm-text-muted); padding: 2rem; }
 @media (max-width: 768px) {
-  .scc-fg-board-body { padding: 0 0.75rem 5rem; }
+  .scc-fg-board-body { padding: 0.5rem 0.75rem 5rem; }
   .scc-fg-board-group { grid-template-columns: 1fr; }
   .scc-fg-board-tiles { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
   .scc-fg-board-tile { height: 5.5rem; }
@@ -23355,7 +23362,7 @@ function sccFgNowUpdate(rebuilt) {
   var act = sccFgBoardMeta(n, 'act');
   strip.querySelector('.scc-fg-now-act').textContent = act;
   strip.querySelector('.scc-fg-now-act').hidden = !act;
-  strip.querySelector('.scc-fg-now-name').textContent = sccFgBoardIcon(n) + ' ' + sccFgBoardName(SCC_FG_BOARD.scenes[n].idx);
+  strip.querySelector('.scc-fg-now-name').innerHTML = '<span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span> ' + sccEsc(sccFgBoardName(SCC_FG_BOARD.scenes[n].idx));
 }
 // A short delay, so it reads the time bar after it has pinned or unpinned.
 function sccFgNowQueue() {
@@ -23452,7 +23459,7 @@ function sccFgBoardTilesHtml() {
       return '<div class="scc-fg-board-tile' + state + '">'
         + '<button type="button" class="scc-fg-board-go" onclick="sccFgScrollIndicatorJump(' + scene.idx + ')"' + (n === b.current ? ' aria-current="location"' : '') + '>'
           + sccFgBoardPicture(sccFgBoardSceneImage(n), name)
-          + '<span class="scc-fg-board-name">' + sccFgBoardIcon(n) + ' ' + sccEsc(name) + '</span>'
+          + '<span class="scc-fg-board-name"><span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span><span>' + sccEsc(name) + '</span></span>'
         + '</button>'
         + (scene.subs.length ? '<button type="button" class="scc-fg-board-more" aria-expanded="' + (n === b.open) + '" aria-label="Show what is inside ' + sccEsc(name) + '" onclick="sccFgBoardToggle(' + n + ')">' + scene.subs.length + (n === b.open ? ' &#9652;' : ' &#9662;') + '</button>' : '')
       + '</div>';
