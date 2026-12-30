@@ -3813,7 +3813,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
           <div class="scc-fg-layout">
           <!-- S3 audit note 9: tiny edge buttons. Left opens the Live Session
                tools drawer, right shows the jump rail. Each stays open until
-               clicked again (the hover reveal still works too). -->
+               clicked again, elsewhere, or Escape. -->
           <button type="button" class="scc-tip scc-tip--right scc-fg-edge-btn scc-fg-edge-btn--left" id="scc-fg-edge-tools" data-tip="Live Session tools" aria-label="Live Session tools" aria-pressed="false" onclick="sccFgEdgeTools()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"/><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M3 13h6M15 13h6"/><rect x="9" y="11" width="6" height="4" rx="1"/></svg></button>
           <button type="button" class="scc-tip scc-tip--left scc-fg-edge-btn scc-fg-edge-btn--right" id="scc-fg-edge-rail" data-tip="Jump to a scene ( / )" aria-label="Jump to a scene" onclick="sccFgOpenBoard()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5h17V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="m3.5 10.5-.8-3.2a1.5 1.5 0 0 1 1.1-1.8L17 2.2a1.5 1.5 0 0 1 1.8 1.1l.8 3.2z"/><path d="m7.2 4.700 3 3.800M12.6 3.300l3 3.800"/><path d="M8 15h8"/></svg></button>
           <!-- rendered guide doc, now the only column -->
@@ -8250,36 +8250,15 @@ button.qd-person:hover { border-color: var(--blue-100); }
 }
 .scc-live-sidebar-btn:hover { border-color: var(--scc-border-gold); color: var(--dm-gold); }
 .scc-live-sidebar-btn-icon { flex: none; font-size: 1.05rem; width: 1.3rem; text-align: center; }
-/* ── Desktop auto-hide (ANV-23, 2026-09-18) ──────────────────────────
-   On a real desktop (wide viewport AND a pointer that can hover), the
-   sidebar stays fully hidden until the mouse nears the left edge, then
-   slides out over the page and slides back once the mouse leaves -- OS
-   auto-hiding dock/taskbar behavior. It overlays content instead of
-   pushing it (the click-to-open drawer above pushes the Field Guide
-   over, which would make the page jump on every hover).
-   Pure CSS, no JS: .scc-live-sidebar itself becomes a thin (12px)
-   full-height fixed strip -- that strip IS the hover-trigger zone --
-   and the drawer is an absolutely-positioned child that overflows it.
-   :hover on the strip matches whenever the pointer is over the strip OR
-   any descendant (the revealed drawer included), which is exactly the
-   "stays open while over the rail, hides only once the mouse has left
-   both" behavior asked for. The transform lives on the DRAWER, not the
-   strip: a transformed ancestor becomes the containing block for its
-   position:fixed descendants, and the strip must stay pinned to the
-   viewport edge. Hide has a 0.35s grace delay (transition-delay on the
-   base state, reset to 0s on :hover so reveal is instant) so a brief
-   wobble off the edge doesn't snap it shut. :focus-within reveals it
-   too, since the buttons stay keyboard-reachable while offscreen.
-   Scoped to (hover: hover) on purpose: a wide touch device (tablet in
-   landscape) has no hover, so it would never be able to reveal this --
-   it keeps the click-to-open rail + drawer above unchanged. Everything
-   at <=768px is untouched (that width already hides the sidebar and uses
-   the Session Tools bottom sheet, see the 768px block far below). */
+/* Desktop drawer (ANV-23; click only since DM 2026-12-30). The sidebar stays
+   hidden until its edge button is clicked, then slides out over the page
+   without pushing the guide. The 12px strip ignores the pointer. The drawer
+   also shows while something in it has keyboard focus. */
 @media (min-width: 769px) and (hover: hover) {
   .scc-live-sidebar {
     display: block;
     position: fixed; left: 0; top: 0; bottom: 0;
-    width: 12px;
+    width: 12px; pointer-events: none;
     /* Above .dm-shell-header (sticky, z-index 400): the drawer is
        vertically centered, so on a normal-height viewport its top edge
        lands under that header and the first button got covered/unclickable
@@ -8292,14 +8271,12 @@ button.qd-person:hover { border-color: var(--blue-100); }
   .scc-live-sidebar-rail { display: none; }
   .scc-live-sidebar-drawer {
     position: absolute; left: 0; top: 50%;
-    width: auto; overflow: visible;
+    width: auto; overflow: visible; pointer-events: auto;
     transform: translate(-100%, -50%);
-    transition: transform 0.28s ease 0.35s;
+    transition: transform 0.28s ease;
   }
-  .scc-live-sidebar:hover .scc-live-sidebar-drawer,
-  .scc-live-sidebar:focus-within .scc-live-sidebar-drawer {
+  .scc-live-sidebar:has(:focus-visible) .scc-live-sidebar-drawer {
     transform: translate(0, -50%);
-    transition-delay: 0s;
   }
   .scc-live-sidebar-drawer-inner {
     padding: 0.75rem;
@@ -9714,8 +9691,7 @@ html .scc-fg-sc-pin.is-on:not([hidden]) ~ .scc-fg-sc-layout > .scc-fg-scenario-c
 .scc-fg-edge-btn--on { opacity: 1; background: var(--dm-gold); color: var(--surface-0); }
 .scc-fg-edge-btn.scc-tip[data-tip]::after { z-index: 460; }
 @media (min-width: 769px) and (hover: hover) {
-  .scc-live-sidebar.scc-live-sidebar--pinned .scc-live-sidebar-drawer,
-  .scc-live-sidebar.scc-live-sidebar--near .scc-live-sidebar-drawer { transform: translate(0, -50%); transition-delay: 0s; }
+  .scc-live-sidebar.scc-live-sidebar--pinned .scc-live-sidebar-drawer { transform: translate(0, -50%); }
 }
 @media (max-width: 768px) {
   .scc-fg-edge-btn { width: 22px; height: 40px; top: 60%; z-index: 495; }
@@ -19394,52 +19370,21 @@ function sccFgEdgeTools() {
   }
   if (btn) { btn.classList.toggle('scc-fg-edge-btn--on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 }
-// Edge proximity reveal (DM 2026-10-31): the 12px hover strips were easy to
-// skip with a fast mouse, which jumps past them or right out of the window.
-// Open each slide-in panel as soon as the pointer comes within
-// SCC_EDGE_NEAR_PX of its edge (or leaves the window through that edge),
-// and close it once the pointer is well clear of the open panel.
-var SCC_EDGE_NEAR_PX = 56;
-function sccEdgeSetNear(side, on) {
+// The tools drawer opens only from its edge button (DM 2026-12-30: no more
+// opening by itself when the pointer reaches the edge). A click elsewhere or
+// Escape closes it.
+function sccFgEdgeToolsClose() {
   var sb = document.getElementById('scc-live-sidebar');
-  if (side === 'left' && sb) sb.classList.toggle('scc-live-sidebar--near', on);
+  var btn = document.getElementById('scc-fg-edge-tools');
+  if (!sb || !sb.classList.contains('scc-live-sidebar--pinned')) return;
+  sb.classList.remove('scc-live-sidebar--pinned');
+  if (btn) { btn.classList.remove('scc-fg-edge-btn--on'); btn.setAttribute('aria-pressed', 'false'); }
 }
-function sccEdgePanelRight(side) {
-  // How far from its edge the open panel reaches, plus a little slack.
-  var el = side === 'left' ? document.getElementById('scc-live-sidebar-drawer') : null;
-  var r = el ? el.getBoundingClientRect() : null;
-  if (!r || !r.width) return SCC_EDGE_NEAR_PX;
-  return (side === 'left' ? r.right : window.innerWidth - r.left) + 40;
-}
-function sccEdgeProximityInit() {
-  if (window.__sccEdgeNearBound) return;
-  window.__sccEdgeNearBound = true;
-  var near = { left: false, right: false };
-  function update(x) {
-    if (typeof sccFgIsHoverDesktop === 'function' && !sccFgIsHoverDesktop()) {
-      if (near.left) { near.left = false; sccEdgeSetNear('left', false); }
-      if (near.right) { near.right = false; sccEdgeSetNear('right', false); }
-      return;
-    }
-    var w = window.innerWidth;
-    var fromLeft = x, fromRight = w - x;
-    var L = near.left ? fromLeft <= sccEdgePanelRight('left') : fromLeft <= SCC_EDGE_NEAR_PX;
-    var R = near.right ? fromRight <= sccEdgePanelRight('right') : fromRight <= SCC_EDGE_NEAR_PX;
-    if (L !== near.left) { near.left = L; sccEdgeSetNear('left', L); }
-    if (R !== near.right) { near.right = R; sccEdgeSetNear('right', R); }
-  }
-  document.addEventListener('mousemove', function(e) { update(e.clientX); }, { passive: true });
-  // Pointer left the window entirely: if it went out through a side edge,
-  // treat that as reaching the edge.
-  document.addEventListener('mouseout', function(e) {
-    if (e.relatedTarget) return;
-    var x = e.clientX;
-    if (x <= SCC_EDGE_NEAR_PX * 2) update(0);
-    else if (window.innerWidth - x <= SCC_EDGE_NEAR_PX * 2) update(window.innerWidth);
-  });
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sccEdgeProximityInit);
-else sccEdgeProximityInit();
+document.addEventListener('click', function(e) {
+  if (e.target.closest && e.target.closest('#scc-live-sidebar, #scc-fg-edge-tools')) return;
+  sccFgEdgeToolsClose();
+}, true);
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') sccFgEdgeToolsClose(); });
 function sccLiveOpenPopup(key) {
   var modal = document.getElementById('scc-live-popup-modal');
   var backdrop = document.getElementById('scc-live-popup-backdrop');
