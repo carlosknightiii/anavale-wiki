@@ -10546,7 +10546,6 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   background: var(--surface-5); border: 3px solid var(--text);
   border-radius: 16px; margin: 1.6rem 0 1.8rem; box-shadow: var(--fg-qp-shadow);
 }
-.scc-fg-question-panel--face { margin-top: 3.4rem; }
 .scc-fg-qp-header {
   padding: 1rem 1.1rem; background: var(--surface-5);
   font-family: var(--font-display); font-weight: 700; color: var(--dm-text);
@@ -10554,8 +10553,10 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   border-radius: 13px 13px 0 0;
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem;
 }
-.scc-fg-qp-face { width: 112px; height: 112px; margin: -3.4rem 0 -0.5rem; flex: none; border-radius: 50%; object-fit: cover; object-position: top; border: 3px solid var(--text); box-shadow: var(--shadow-portrait); }
-.scc-fg-qp-header-icon { font-size: 1.4rem; }
+.scc-fg-qp-face { width: 56px; height: 56px; flex: none; box-sizing: border-box; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--text); }
+.scc-fg-qp-face--none { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+.scc-fg-qp-header-text { flex: 1; min-width: 0; }
+.scc-fg-qp-header .scc-fg-qp-search { flex: 1 0 100%; }
 .scc-fg-qp-header-title { display: block; font-size: 1.5rem; line-height: var(--line-tight); }
 .scc-fg-qp-header-sub { display: block; font-family: var(--font-body); font-weight: 400; color: var(--dm-text-muted); font-size: 0.95rem; }
 /* align-items:flex-start on the row -- same reason .scc-cb2-row/
@@ -13278,6 +13279,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   html .tb-wrap:not(.tb-wrap--stuck) .pl-meta { font-size: 14px; font-weight: 700; color: var(--cal-text-hero); background: var(--surface-0); padding: 2px 8px; border-radius: var(--radius-sm); }
   html .scc-fg-doc .scc-fg-banner-title.scc-fg-doc-h2 { font-size: 32px; }
   html .scc-fg-qp-search-input { font-size: 15px; min-height: 40px; }
+  html .scc-fg-qp-btn.scc-fg-qp-btn { font-size: 15px; min-height: 44px; }
   /* Sections board: readable text, finger-sized count badges (DM 2026-12-30) */
   html .scc-fg-board-act { font-size: 15px; margin-top: 0.5rem; color: var(--dm-text); }
   html .scc-fg-board-tile { height: 112px; }
@@ -22291,7 +22293,8 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
   var activeQ = questions.find(function(q) { return q.id === active; }) || null;
   // Long lists (DM pick, 2026-12-29): pick a group by name, see only it.
   var groups = sccFgQuestionPanelGrouped(questions, domId, SCC_FG_COMBAT_OUTCOME_LOG_CACHE[sccFgActiveSessionNum()] || []);
-  var tabs = questions.length > 8 && groups.length > 1 && groups.every(function(g) { return g.group; });
+  // One standard box (DM 2026-12-30): tabs whenever there are two or more groups.
+  var tabs = groups.length > 1 && groups.every(function(g) { return g.group; });
   var tabsHtml = '';
   if (tabs) {
     var activeGroup = (activeQ && activeQ.group) || groups[0].group;
@@ -22312,9 +22315,9 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
     + '<div class="scc-fg-qp-header">'
       + (face
           ? '<img loading="lazy" decoding="async" class="scc-fg-qp-face" src="' + escQ(face.imgUrl) + '" alt="">'
-          : '<span class="scc-fg-qp-header-icon">&#10067;</span>')
-      + '<span><span class="scc-fg-qp-header-title">' + (who ? 'Ask ' + sccEsc(sccFgQpShortName(who.name)) + ' Questions' : 'Common Questions') + '</span>'
-        + '<span class="scc-fg-qp-header-sub">' + sccEsc(b.label || '') + '</span></span>'
+          : '<span class="scc-fg-qp-face scc-fg-qp-face--none" aria-hidden="true">&#10067;</span>')
+      + '<span class="scc-fg-qp-header-text"><span class="scc-fg-qp-header-title">Common Questions</span>'
+        + '<span class="scc-fg-qp-header-sub">' + (who ? 'Ask ' + sccEsc(sccFgQpShortName(who.name)) + ' &#183; ' : '') + sccEsc(String(b.label || '').replace(/^if asked,\s*/i, '')) + '</span></span>'
       // S3 audit note 7: keyword search across question titles and answers.
       + '<span class="scc-fg-qp-search"><input type="search" class="scc-fg-qp-search-input" placeholder="Search questions&#8230;" aria-label="Search questions"'
         + ' value="' + sccEsc(SCC_FG_QP_FILTER[domId] || '') + '" oninput="sccFgQpFilter(\'' + escQ(domId) + '\', this.value)">'
