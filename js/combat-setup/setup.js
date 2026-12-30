@@ -801,7 +801,8 @@
       + '<input class="acs-input acs-grow" id="acs-search" type="search" placeholder="Search by name" value="' + esc(S.search) + '" data-in="search" autocomplete="off"></div>'
       + filterBar()
       + '<div class="acs-table"><div class="acs-tr acs-thead">' + th('name', 'Name') + th('type', 'Type') + th('hp', 'HP') + th('ac', 'AC') + th('cr', 'CR') + th('xp', 'XP') + '<span></span></div>'
-      + '<div class="acs-tbody" id="acs-tbody">' + tableBody() + '</div></div></div>'
+      + '<div class="acs-tbody" id="acs-tbody">' + tableBody() + '</div></div>'
+      + '<details class="acs-create-plans"' + (planCount(f) || S.plansOpen ? ' open' : '') + '><summary>What might happen (' + planCount(f) + ')</summary>' + plans(f, true) + '</details></div>'
       + '<aside class="acs-create-right"><section class="acs-infight"><h3>In this fight</h3>'
       + '<label class="acs-label" for="acs-name">Fight name</label><input class="acs-input" id="acs-name" type="text" maxlength="120" placeholder="Name this fight" value="' + esc(f.name) + '" data-in="name">'
       + '<label class="acs-label" for="acs-desc">One-sentence description</label><textarea class="acs-input acs-desc" id="acs-desc" rows="3" maxlength="' + DESC_MAX + '" placeholder="What this fight is about" data-in="desc">' + esc(ownSummary(f.events)) + '</textarea>'
@@ -810,8 +811,7 @@
       + '<div id="acs-summary">' + summaryPanel(f) + '</div><div class="acs-pickedlist">' + picked(f) + '</div></section>'
       + lootBox(f)
       + '<div class="acs-create-actions"><button type="button" class="acs-gold acs-big" data-act="save"' + (S.saving ? ' disabled' : '') + '>' + ic('save', 20) + ' ' + (S.saving ? 'Saving\u2026' : 'Save') + '</button>'
-      + '<button type="button" class="acs-start" data-act="next">' + ic('swords', 20) + ' Start Fight</button></div></aside></div>'
-      + '<details class="acs-create-plans"' + (planCount(f) || S.plansOpen ? ' open' : '') + '><summary>What might happen (' + planCount(f) + ')</summary>' + plans(f, true) + '</details>';
+      + '<button type="button" class="acs-start" data-act="next">' + ic('swords', 20) + ' Start Fight</button></div></aside></div>';
   }
 
   /* ── drawing ─────────────────────────────────────────────── */
