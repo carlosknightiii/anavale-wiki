@@ -4,13 +4,18 @@
 <meta charset="UTF-8">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+// iOS zooms in when a field under 16px is focused. maximum-scale stops that
+// there and still allows pinch zoom; other browsers keep the plain tag.
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1';
+</script>
 <title>Anavale DM Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css?v=20261230d">
-<link rel="stylesheet" href="css/combat-setup.css?v=20261230r">
+<link rel="stylesheet" href="css/combat-setup.css?v=20261231a">
 <link rel="stylesheet" href="css/wiki.css">
-<link rel="stylesheet" href="css/calendar.css?v=20261228a">
-<link rel="stylesheet" href="css/dm-xp.css?v=20261223a">
+<link rel="stylesheet" href="css/calendar.css?v=20261231a">
+<link rel="stylesheet" href="css/dm-xp.css?v=20261231a">
 <style>
 /* ══════════════════════════════════════════════
    ANAVALE DM TOOLS — dm.html
@@ -167,7 +172,7 @@
 .dm-shell-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale, 1));
   color: var(--text);
   white-space: nowrap;
   margin: 0;
@@ -182,7 +187,7 @@
 .dm-shell-sitelink {
   display: flex; align-items: flex-end; justify-content: center;
   height: 26px; min-width: 100px; box-sizing: border-box;
-  font-family: var(--font-body); font-weight: 700; font-size: 16px;
+  font-family: var(--font-body); font-weight: 700; font-size: calc(16px * var(--text-scale, 1));
   color: #fff; text-decoration: none; text-align: center;
   border-bottom: 2px solid transparent;
   cursor: pointer;
@@ -215,7 +220,7 @@
   border-bottom: 2px solid transparent;
   color: var(--dm-text-muted);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: 700;
   cursor: pointer;
   transition: var(--dm-transition);
@@ -1492,6 +1497,13 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
          section (browse/filter/search all of them) is untouched and stays
          the review surface, not the only entry point. -->
     <button id="scc-quicknote-fab" class="scc-quicknote-fab" onclick="sccOpenQuickNoteModal()" title="Add a quick note">&#128221;<span class="scc-quicknote-fab-label">Quick Note</span></button>
+    <!-- Phones only: the four floating buttons as one slim bottom bar. -->
+    <nav id="scc-phone-bar" class="scc-phone-bar" aria-label="Session shortcuts">
+      <button type="button" onclick="sccOpenQuickNoteModal()"><span>&#128221;</span>Notes</button>
+      <button type="button" id="scc-phone-bar-tools" onclick="sccPhoneBarTools()"><span>&#129520;</span>Tools</button>
+      <button type="button" onclick="sccPhoneBarSections()"><span>&#9776;</span>Sections</button>
+      <button type="button" id="scc-phone-bar-session" onclick="sccPhoneBarTools()"><span>&#127922;</span>Session</button>
+    </nav>
     <div id="scc-quicknote-backdrop" class="scc-lookup-backdrop" onclick="sccCloseQuickNoteModal()"></div>
     <div id="scc-quicknote-modal" class="scc-quicknote-modal" aria-hidden="true">
       <div class="scc-quicknote-modal-inner">
@@ -4596,7 +4608,7 @@ function showDMToast(msg, type) {
 .qd-field--sort { flex-basis: 130px; }
 .qd-field--where { margin-top: 10px; }
 .qd-control--text { cursor: text; }
-.qd-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--quest-text-dim); margin-bottom: 4px; font-family: var(--font-body); }
+.qd-label { display: block; font-size: calc(11px * var(--text-scale, 1)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--quest-text-dim); margin-bottom: 4px; font-family: var(--font-body); }
 .qd-control {
   width: 100%; height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
   background: var(--surface-3); border: 1px solid var(--blue-400); border-radius: 8px; color: var(--text);
@@ -4627,12 +4639,12 @@ select.qd-control { cursor: pointer; }
 .qd-check.is-on { background: var(--text); border-color: var(--text); }
 .qd-menu-actions { display: flex; gap: 6px; padding: 6px 4px 2px; border-top: 1px solid var(--blue-400); margin-top: 4px; }
 .qd-btn {
-  flex: 1; height: 34px; border: 0; border-radius: 6px; font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer;
+  flex: 1; height: 34px; border: 0; border-radius: 6px; font-family: var(--font-body); font-size: calc(13px * var(--text-scale, 1)); font-weight: 700; cursor: pointer;
   background: var(--blue-400); color: var(--text);
 }
 .qd-btn--primary { background: var(--gold); color: var(--gold-text-on); } /* brand gold, not white (DM 2026-12-21) */
 .qd-btn:hover { filter: brightness(1.15); }
-.qd-pill-party { padding: 2px 8px; border-radius: 10px; background: var(--text); color: var(--surface-0); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.qd-pill-party { padding: 2px 8px; border-radius: 10px; background: var(--text); color: var(--surface-0); font-size: calc(11px * var(--text-scale, 1)); font-weight: 700; white-space: nowrap; }
 
 .qd-group-title { margin: 22px 4px 10px; font-size: var(--text-base); font-weight: 700; display: flex; align-items: center; gap: 8px; font-family: var(--font-body); }
 .qd-group-list { display: flex; flex-direction: column; gap: 8px; }
@@ -4651,8 +4663,8 @@ select.qd-control { cursor: pointer; }
 .qd-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .qd-card-top { display: flex; align-items: center; gap: 8px; }
 .qd-card-name { flex: 1; min-width: 0; font-size: var(--text-base); font-weight: 700; line-height: 1.25; }
-.qd-pc-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--quest-pc-tint); color: var(--quest-pc-text); white-space: nowrap; }
-.qd-card-line { font-size: 13px; line-height: 1.35; color: var(--quest-text-soft); }
+.qd-pc-chip { font-size: calc(11px * var(--text-scale, 1)); font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--quest-pc-tint); color: var(--quest-pc-text); white-space: nowrap; }
+.qd-card-line { font-size: calc(13px * var(--text-scale, 1)); line-height: 1.35; color: var(--quest-text-soft); }
 .qd-card-line b { color: var(--text); }
 .qd-card-line--dim { color: var(--quest-text-dim); }
 .qd-card-key { color: var(--quest-text-dim); }
@@ -4690,7 +4702,7 @@ html.dm-solo .quests-detail-col.qd-detail { padding: 18px 22px 32px; }
 .qd-hero { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .qd-hero-img { width: 132px; height: 132px; border-radius: 16px; object-fit: cover; box-shadow: 0 0 0 1px var(--blue-400); }
 .qd-hero-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.qd-hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--quest-text-dim); }
+.qd-hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(13px * var(--text-scale, 1)); color: var(--quest-text-dim); }
 .qd-hero-meta b { color: var(--text); }
 .qd-hero-pc { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 .qd-hero-title { margin: 0; font-family: var(--font-display); font-size: 2rem; line-height: 1.15; color: var(--text); }
@@ -4698,7 +4710,7 @@ html.dm-solo .quests-detail-col.qd-detail { padding: 18px 22px 32px; }
 .qd-status { position: relative; flex: none; margin-left: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .qd-status-btn {
   height: 42px; padding: 0 12px 0 14px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px;
-  font-family: var(--font-body); font-size: 15px; font-weight: 700; color: var(--surface-0); cursor: pointer;
+  font-family: var(--font-body); font-size: calc(15px * var(--text-scale, 1)); font-weight: 700; color: var(--surface-0); cursor: pointer;
 }
 .qd-status-btn:hover { filter: brightness(1.1); }
 
@@ -4728,7 +4740,7 @@ html.dm-solo .quests-detail-col.qd-detail { padding: 18px 22px 32px; }
 .qd-loc-pill--party { background: var(--text); color: var(--surface-0); }
 .qd-loc-pill--new { background: var(--blue-400); color: var(--quest-text-soft); }
 .qd-trail { flex: 0 1 120px; min-width: 60px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--blue-100); font-size: var(--text-xs); font-weight: 700; text-align: center; }
-.qd-trail-mi { font-size: 15px; color: var(--text); white-space: nowrap; }
+.qd-trail-mi { font-size: calc(15px * var(--text-scale, 1)); color: var(--text); white-space: nowrap; }
 .qd-nolead { flex: 1 1 200px; font-size: var(--text-sm); color: var(--quest-text-dim); }
 
 .qd-beats-bar { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
@@ -4740,7 +4752,7 @@ html.dm-solo .quests-detail-col.qd-detail { padding: 18px 22px 32px; }
 }
 .qd-beat.is-selected { background: var(--surface-4); border-color: var(--gold); } /* brand gold, not white (DM 2026-12-21) */
 .qd-beat-top { display: flex; align-items: center; gap: 10px; }
-.qd-beat-node { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--surface-3); color: var(--quest-text-dim); }
+.qd-beat-node { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: calc(13px * var(--text-scale, 1)); font-weight: 700; background: var(--surface-3); color: var(--quest-text-dim); }
 .qd-beat-node--done { background: var(--green); color: var(--surface-0); }
 .qd-beat-node--prog { background: var(--gold); color: var(--surface-0); }
 .qd-beat-node--next { background: var(--surface-0); color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
@@ -4750,11 +4762,11 @@ html.dm-solo .quests-detail-col.qd-detail { padding: 18px 22px 32px; }
 .qd-beat-state--next { color: var(--blue); }
 .qd-beat-state--later { color: var(--quest-text-dim); }
 .qd-beat-xp { font-size: var(--text-xs); font-weight: 700; color: var(--quest-text-dim); }
-.qd-beat-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.qd-beat-title { font-size: calc(15px * var(--text-scale, 1)); font-weight: 700; line-height: 1.3; }
 .qd-beat-detail { margin-top: 12px; padding: 16px 18px; background: var(--surface-2); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .qd-beat-detail-main { flex: 1 1 360px; min-width: 0; }
 .qd-beat-detail-title { margin-top: 4px; font-size: 1.0625rem; font-weight: 700; }
-.qd-beat-detail-desc { margin: 6px 0 0; font-size: 15px; line-height: 1.55; color: var(--quest-text-soft); }
+.qd-beat-detail-desc { margin: 6px 0 0; font-size: calc(15px * var(--text-scale, 1)); line-height: 1.55; color: var(--quest-text-soft); }
 .qd-beat-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .qd-beat-actions .qd-btn { flex: none; height: 40px; padding: 0 14px; font-size: var(--text-sm); border-radius: 8px; }
 
@@ -4775,8 +4787,8 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .qd-person--optional { background: transparent; border-style: dashed; border-color: var(--blue-300); }
 .qd-person-img { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--qd-lane); }
 .qd-person-letter { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--surface-3); box-shadow: 0 0 0 2px var(--qd-lane); display: flex; align-items: center; justify-content: center; font-size: 1.375rem; font-weight: 700; color: var(--blue-100); }
-.qd-person-name { display: block; font-size: 15px; font-weight: 700; }
-.qd-person-does { display: block; font-size: 13px; line-height: 1.35; color: var(--quest-text-dim); }
+.qd-person-name { display: block; font-size: calc(15px * var(--text-scale, 1)); font-weight: 700; }
+.qd-person-does { display: block; font-size: calc(13px * var(--text-scale, 1)); line-height: 1.35; color: var(--quest-text-dim); }
 
 .qd-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .qd-links-col { flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; }
@@ -5267,7 +5279,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
   border-radius: var(--dm-radius-sm);
   padding: 0.7rem;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale, 1));
   color: var(--dm-code-green);
   overflow: auto;
   max-height: 280px;
@@ -5602,7 +5614,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
   border-bottom: 2px solid transparent;
   color: var(--dm-text-muted);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: 700;
   cursor: pointer;
   transition: var(--dm-transition);
@@ -9025,8 +9037,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
    standalone DM-only aside paragraph anywhere, reads at 20px (DM asked for
    20px, 2026-12-21; first pass was 16px). */
 .scc-fg-box--magenta p, .scc-fg-box--magenta li, .scc-fg-box--magenta td,
-.scc-fg-doc-inner .scc-fg-box p.scc-fg-aside { font-size: 20px !important; line-height: 1.5; }
-.scc-fg-box--magenta ul { font-size: 20px; }
+.scc-fg-doc-inner .scc-fg-box p.scc-fg-aside { font-size: calc(20px * var(--text-scale, 1)) !important; line-height: 1.5; }
+.scc-fg-box--magenta ul { font-size: calc(20px * var(--text-scale, 1)); }
 /* .scc-fg-box--yellow: Comedy Beats. Genuinely bright/saturated yellow, distinct
    from --gold (below, Loot & Shop) so the two don't read as the same hue. */
 .scc-fg-box--yellow { background: rgba(250,204,21,0.09); border-left: 6px solid rgba(250,204,21,0.45); }
@@ -9066,9 +9078,9 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
    correctly fall through to .scc-fg-box p's plain 0.82rem/default color --
    these are DM-reference categories, never read aloud at the table, so the
    compact size is the deliberate, correct default, not a gap. */
-.scc-fg-text--read-aloud p { font-style: italic; font-size: 18px !important; }
+.scc-fg-text--read-aloud p { font-style: italic; font-size: calc(18px * var(--text-scale, 1)) !important; }
 .scc-fg-text--read-aloud p:not([style]) { color: #c6f0d8 !important; }
-.scc-fg-text--spoken-dialogue p { font-size: 18px !important; }
+.scc-fg-text--spoken-dialogue p { font-size: calc(18px * var(--text-scale, 1)) !important; }
 .scc-fg-text--spoken-dialogue p:not([style]) { color: var(--fg-dialogue-player) !important; }
 /* Spoken lines sit in dark speech bubbles (DM, 2026-12-29), one per line,
    apart from the read-aloud and stage text. See sccFgBubbleLines(). */
@@ -9076,7 +9088,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-text--spoken-dialogue .scc-fg-say::before { content: ""; position: absolute; left: -0.5rem; top: 0.9rem; border-style: solid; border-width: 0.4rem 0.55rem 0.4rem 0; border-color: transparent var(--dm-card-inset) transparent transparent; }
 .scc-fg-doc-inner .scc-fg-text--spoken-dialogue p.scc-fg-say:not([style]),
 .scc-fg-doc-inner .scc-fg-text--spoken-dialogue em.scc-fg-say { color: var(--dm-text) !important; }
-.scc-fg-text--comedy p { font-size: 18px !important; }
+.scc-fg-text--comedy p { font-size: calc(18px * var(--text-scale, 1)) !important; }
 .scc-fg-text--comedy p:not([style]) { color: #fef9c3 !important; }
 .scc-fg-text--dm-only p:not([style]) { color: #ffd6fc !important; }
 .scc-fg-text--background p:not([style]) { color: #ffd6fc !important; }
@@ -9504,7 +9516,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
    inline/not-boxed comedy narration), just rendered via a different
    code path. Repointed at the shared token (2026-08-25) instead of its
    own drifted #fef08a so both paths read as one color, not two. */
-.scc-fg-comedy-inline { font-style: italic; color: var(--fg-comedy-text); font-size: 18px !important; }
+.scc-fg-comedy-inline { font-style: italic; color: var(--fg-comedy-text); font-size: calc(18px * var(--text-scale, 1)) !important; }
 .scc-fg-comedy-inline-icon { margin-right: 0.3rem; opacity: 0.85; }
 /* ── Staging-cue paragraph (type:p, category:staging) -- same "inline,
    lightweight, no full box" treatment as comedy inline above, for the
@@ -9557,7 +9569,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-die-mid { fill: color-mix(in srgb, var(--die) 64%, var(--surface-0)); }
 .scc-fg-die-dark { fill: color-mix(in srgb, var(--die) 48%, var(--surface-0)); }
 .scc-fg-check-dc text { fill: var(--gold-text-on); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
-.scc-fg-die-num { font-size: 34px; }
+.scc-fg-die-num { font-size: calc(34px * var(--text-scale, 1)); }
 /* ANV-37: player portraits ([for:...] marker). Reuses the featured-thumbnail
    portrait-over-name items (.scc-fg-featured-item/-img/-fallback/-name),
    sized down to 44px for a check header. The check's title + DC line sit on
@@ -13035,15 +13047,15 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .dm-app { overflow-x: clip; }
   .dm-output { display: none; }
   .dm-tabs { flex: 1 1 auto; min-width: 0; gap: 4px 14px; }
-  .dm-tab { min-width: 0; height: 24px; font-size: 14px; }
+  .dm-tab { min-width: 0; height: 24px; font-size: calc(14px * var(--text-scale, 1)); }
   .dm-btn-add-entry { padding: 0.3rem 0.7rem; font-size: 0.72rem; margin-left: auto; }
   /* 2) header rows */
   .dm-shell-top { padding: 10px var(--dm-mobile-pad) 0; flex-wrap: nowrap; align-items: center; gap: 8px; }
   .dm-shell-pagetitle { flex: 1 1 auto; padding-bottom: 10px; }
   .dm-shell-logo { height: 16px; }
-  .dm-shell-title { font-size: 18px; }
+  .dm-shell-title { font-size: calc(18px * var(--text-scale, 1)); }
   .dm-shell-sitenav { padding-bottom: 10px; gap: 6px; }
-  .dm-shell-sitelink { min-width: 0; height: 22px; font-size: 13px; padding: 0 4px; }
+  .dm-shell-sitelink { min-width: 0; height: 22px; font-size: calc(13px * var(--text-scale, 1)); padding: 0 4px; }
   .dm-shell-secondary { padding: 6px var(--dm-mobile-pad) 8px; gap: 6px; }
   .scc-global-search-wrap { flex: 1 1 100%; max-width: none; }
   .scc-global-filters-bar { padding: 0.5rem var(--dm-mobile-pad); }
@@ -13053,7 +13065,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-header-title, .scc-header-date { font-size: var(--text-lg); }
   .scc-viewing-badge { font-size: 0.6rem; padding: 0.1rem 0.45rem; margin-left: 0.25rem; }
   .scc-header-nav { flex-wrap: nowrap; gap: 0; margin-top: 0.25rem; }
-  .scc-tab-btn { flex: 1 1 0; min-width: 0; height: 32px; font-size: 14px; }
+  .scc-tab-btn { flex: 1 1 0; min-width: 0; height: 32px; font-size: calc(14px * var(--text-scale, 1)); }
   .scc-readonly-banner { padding: 0.4rem var(--dm-mobile-pad); font-size: 0.72rem; }
   .scc-live-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 0.3rem; margin-bottom: 0.75rem; padding-bottom: 0.6rem; scrollbar-width: none; }
   .scc-live-tabs::-webkit-scrollbar { display: none; }
@@ -13158,6 +13170,42 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   #scc-panel-live.scc-live-tools-open .scc-live-sidebar-drawer-inner { width: auto; }
   .scc-live-tools-fab { display: inline-flex; }
 }
+
+/* Phones (DM ask 2026-12-30): content uses the whole screen and all text is
+   25% smaller. rem text follows the root size; px text is written as
+   calc(Npx * var(--text-scale, 1)). Desktop and tablets are untouched. */
+@media (max-width: 600px) {
+  html:root { font-size: 75%; --text-scale: 0.75; --dm-mobile-pad: 4px; }
+  .dm-main .scc-panel-inner, .dm-main .scc-live-strip-wrap { padding-left: var(--dm-mobile-pad); padding-right: var(--dm-mobile-pad); }
+  .scc-fg-doc .scc-fg-doc-inner { padding-left: 0; padding-right: 0; }
+  .scc-fg-doc .scc-fg-scenario-cards.scc-fg-scenario-cards { padding-left: 0; padding-right: 0; }
+  .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-body.scc-fg-scenario-cards-body { padding-left: 0.25rem; padding-right: 0.25rem; }
+  .scc-fg-doc .scc-fg-box { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .scc-fg-doc .scc-fg-text--spoken-dialogue .scc-fg-say { margin-left: 0; max-width: 100%; padding-left: 0.6rem; padding-right: 0.6rem; }
+  .scc-fg-doc .scc-fg-beside { gap: 0.4rem; }
+  .quests-list-col.qd-side { width: 100%; max-width: 100%; min-width: 0; padding: 8px var(--dm-mobile-pad); }
+
+  /* Bottom tab bar replaces the four floating buttons */
+  .scc-quicknote-fab, .scc-live-tools-fab, .scc-fg-edge-btn { display: none !important; }
+  body.scc-has-phone-bar .scc-phone-bar { display: flex; }
+  body.scc-has-phone-bar #form-session { padding-bottom: calc(var(--scc-phone-bar-h) + 1rem); }
+  body.scc-has-phone-bar #scc-panel-live.scc-live-tools-open .scc-live-sidebar { bottom: var(--scc-phone-bar-h); padding-bottom: 0.75rem; }
+}
+.scc-phone-bar {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 500;
+  height: var(--scc-phone-bar-h); padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--dm-surface); border-top: 1px solid var(--scc-border-gold);
+}
+body.scc-has-phone-bar { --scc-phone-bar-h: calc(44px + env(safe-area-inset-bottom, 0px)); }
+.scc-phone-bar button {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--dm-gold); font-family: var(--font-body); font-size: 9px; font-weight: 700; line-height: 1;
+}
+.scc-phone-bar button span { font-size: 17px; line-height: 1; }
+.scc-phone-bar button[aria-expanded="true"] { background: var(--dm-gold); color: var(--dm-gold-text-on); }
+html.dm-solo .scc-phone-bar, body.anv-combat-open .scc-phone-bar { display: none !important; }
 </style>
 
 <script>
@@ -13659,6 +13707,22 @@ function qaMarkDone() {
 function sccUpdateQuickNoteFabVisibility() {
   var fab = document.getElementById('scc-quicknote-fab');
   if (fab) fab.style.display = (CURRENT_TAB === 'session') ? 'flex' : 'none';
+  document.body.classList.toggle('scc-has-phone-bar', CURRENT_TAB === 'session');
+}
+
+// Phone bottom bar. Tools and Session open the same Session Tools sheet, which
+// lives on the Live Session panel, so switch there first when needed.
+function sccPhoneBarTools() {
+  var panel = document.getElementById('scc-panel-live');
+  if (!panel) return;
+  if (!panel.classList.contains('active')) { sccSwitchPanel('live'); sccLiveToggleMobileTools(true); }
+  else sccLiveToggleMobileTools();
+}
+function sccPhoneBarSections() {
+  sccLiveToggleMobileTools(false);
+  if (!document.getElementById('scc-panel-live').classList.contains('active')) sccSwitchPanel('live');
+  sccLiveSwitchSection('fieldguide');
+  sccFgOpenBoard();
 }
 
 // Auto-hide/show header nav on scroll (item 7, round 4, 2026-08-27) --
@@ -19651,6 +19715,10 @@ function sccLiveToggleMobileTools(force) {
     fab.innerHTML = (open ? '&#10005;' : '&#127922;') + '<span class="scc-live-tools-fab-label">' + (open ? 'Close Tools' : 'Session Tools') + '</span>';
     fab.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
+  ['scc-phone-bar-tools', 'scc-phone-bar-session'].forEach(function(id) {
+    var b = document.getElementById(id);
+    if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
 }
 // ── Current Beat (shared with the Quests section's own sidebar box) ──
 // One lookup, two renderers reading from it -- see sccRenderQuestPanel()'s
