@@ -54,7 +54,7 @@
     { key: 'guide_meta', name: 'How to use (hidden)', group: 'Boxes', kind: 'box', match: box('guide_meta'), use: 'Kept in the data, never shown.', hidden: true },
 
     // ── Interactive modules ──
-    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs for each path the players can take, each with its own content and decision.', terms: /scenario_cards/i },
+    { key: 'scenario_cards', name: 'Scenario cards', group: 'Interactive', kind: 'box', match: box('scenario_cards'), use: 'Tabs for each path the players can take, each with its own content and decision. On desktop and phone a set nested in a card opens as an accordion under its tab in one side menu; click the open tab to fold it. Opened choices sit on a darker panel. A locked tab shows a lock, and a tab can carry a short red condition.', terms: /scenario_cards/i },
     { key: 'question_panel', name: 'Common Questions', group: 'Interactive', kind: 'box', match: box('question_panel'), use: 'A panel of "If asked" questions in underlined topic tabs, titled by who to ask.', terms: /question_panel|question panel|common questions/i },
     { key: 'question_ref', name: 'Question reference', group: 'Interactive', kind: 'box', match: box('question_ref'), use: 'Shows chosen questions from a Common Questions panel where their clue is found.' },
     { key: 'quest_beats', name: 'Quest tracker', group: 'Interactive', kind: 'box', match: box('quest_beats'), use: 'Live quest beat status you can tick off.', terms: /quest_beats/i },
