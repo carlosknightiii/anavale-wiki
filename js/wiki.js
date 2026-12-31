@@ -204,16 +204,9 @@ function navLink(label, hash, activeHash, isHtml) {
 
 // Creature tier groups, shared by the Creatures menu and the Bestiary page
 var TIER_GROUPS = [
-  { key: 'merry',      label: 'Merry',       tiers: ['merry'] },
-  { key: 'common',     label: 'Common',           tiers: ['common'] },
-  { key: 'uncommon',   label: 'Uncommon',         tiers: ['uncommon'] },
-  { key: 'rare',       label: 'Rare',             tiers: ['rare'] },
-  { key: 'sparked',    label: 'Sparked',      tiers: ['sparked'] },
-  { key: 'dimmed',     label: 'Dimmed',       tiers: ['dimmed'] },
-  { key: 'corrupted',  label: 'Corrupted',        tiers: ['corrupted'] },
-  { key: 'ancient',    label: 'Ancient & Mythic', tiers: ['ancient', 'unseen', 'unknown'] },
-  { key: 'regional',   label: 'Region-Exclusive', tiers: ['region-exclusive'] },
-  { key: 'humanoid',   label: 'Humanoids',        tiers: ['humanoid'] }
+  { key: 'common',    label: 'Common',           tiers: ['common', 'merry', 'uncommon', 'region-exclusive'] },
+  { key: 'rare',      label: 'Rare & Legendary', tiers: ['rare', 'sparked', 'ancient', 'unseen', 'unknown'] },
+  { key: 'dangerous', label: 'Dangerous',        tiers: ['dimmed', 'corrupted', 'humanoid'] }
 ];
 
 // Top-bar menus (DM 2026-12-31): the DM's grouping, everything A to Z
@@ -1419,10 +1412,10 @@ function faithLeadersHtml(id) {
   if (!list.length) return '';
   return '<div class="nx-creatures nx-creatures--grid">' + list.map(function(c) {
     var art = c.image
-      ? '<img src="' + esc(anvThumb(c.image)) + '" alt="" loading="lazy">'
+      ? '<img src="' + esc(c.image) + '" alt="" loading="lazy" decoding="async">'
       : '<div class="nx-creature-ph">' + esc(c.name.charAt(0)) + '</div>';
     return '<figure class="nx-creature" data-nav="character/' + esc(c.id) + '" onclick="navigate(\'character/' + esc(c.id) + '\')">'
-      + art + '<figcaption>' + navLabel(c.name, getVisibility(c)) + '<br><small>' + esc(c.role || '') + '</small></figcaption></figure>';
+      + art + '<figcaption><strong>' + navLabel(c.name, getVisibility(c)) + '</strong><small>' + esc(c.role || '') + '</small></figcaption></figure>';
   }).join('') + '</div>';
 }
 
@@ -2730,7 +2723,7 @@ function renderCreature(id, el) {
   if (!creature) { renderNotFound(el, 'creature/' + id); return; }
   var vis = getVisibility(creature);
   if (vis === 'hidden') { renderNotFound(el, 'creature/' + id); return; }
-  var tierLabel = titleCase(creature.tier || '');
+  var tierLabel = (TIER_GROUPS.filter(function(g) { return g.tiers.indexOf(creature.tier) >= 0; })[0] || {}).label || titleCase(creature.tier || '');
   var regionIds = creature.regions || [];
   var base = {
     crumbs: [{ label: 'Creatures', hash: 'creatures' }, { label: tierLabel || 'Bestiary', hash: 'creature/' + id }, { label: creature.name, hash: 'creature/' + id }],
@@ -2808,7 +2801,7 @@ function renderReligion(id, el) {
   var practicesList = Array.isArray(religion.practices) ? religion.practices
     : String(religion.practices || '').split(/\n\s*\n|\n/).map(function(x) { return x.trim(); }).filter(Boolean);
   base.lede = mzText(religion.summary);
-  base.sections = [
+  var parts = [
     ['Known Leaders', faithLeadersHtml(religion.id)],
     ['How They Lead', account('leadership')],
     ['The Schism', account('schism')],
@@ -2828,6 +2821,19 @@ function renderReligion(id, el) {
         + '<figcaption>' + esc(c.name) + '</figcaption></figure>';
     }).join('') + '</div>' : '']
   ];
+  // Topics sit under four headings, so the contents list nests them
+  var part = {};
+  parts.forEach(function(p) { part[p[0]] = p[1]; });
+  base.sections = [
+    ['Beliefs', ['Core Belief', 'The Partition: Their Account', 'Gods', 'Relationship to the Gigglegloom']],
+    ['Leadership', ['Structure', 'Known Leaders', 'How They Lead', 'The Schism']],
+    ['Worship', ['Practices', 'Holy Sites', 'Sacred and Associated Creatures']],
+    ['In the World', ['Other Faiths', 'Nations of the Faith', 'Associated Organizations']]
+  ].map(function(g) {
+    return [g[0], g[1].filter(function(t) { return part[t]; }).map(function(t) {
+      return '<h3 class="nx-sub-h">' + esc(t) + '</h3>' + part[t];
+    }).join('')];
+  });
   base.infobox = {
     name: religion.name, sub: 'Faith',
     figure: { img: faithSigil(religion.id) },
