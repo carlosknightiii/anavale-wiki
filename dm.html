@@ -9216,6 +9216,9 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-beside--many { flex-direction: column; gap: 0.4rem; }
 .scc-fg-beside--many .scc-fg-beside-portraits { flex-wrap: wrap; }
 .scc-fg-beside--many .scc-fg-beside-text { align-self: stretch; }
+/* Faces the text does not name: stacked at its side. */
+.scc-fg-beside--side .scc-fg-beside-portraits { flex-direction: column; }
+.scc-fg-beside--side .scc-fg-beside-text > p:not(:last-child) { margin-bottom: 0.6rem !important; }
 .scc-fg-beside .scc-fg-featured-item { width: 4.5rem; gap: 0.2rem; }
 .scc-fg-beside .scc-fg-featured-img, .scc-fg-beside .scc-fg-featured-fallback, .scc-fg-beside .scc-fg-featured-img-wrap { width: 4rem; height: 4rem; }
 .scc-fg-beside .scc-fg-featured-name { font-size: var(--fg-type-label); text-align: center; }
@@ -20845,7 +20848,10 @@ function sccFgFeaturedBeside(featured, bodyHtml, skipId) {
       }
     });
   });
-  if (!placed.length) return unchanged;
+  // A face never gets a row of its own above the text (DM 2026-12-31: wasted
+  // space). Spoken lines are the exception, a face beside one reads as talking.
+  var canSide = !t.content.querySelector('.scc-fg-say') && !!t.content.textContent.trim();
+  if (!placed.length && !canSide) return unchanged;
 
   // The large portrait replaces the small inline one next to the same name.
   placed.forEach(function(x) {
@@ -20893,7 +20899,22 @@ function sccFgFeaturedBeside(featured, bodyHtml, skipId) {
   });
 
   var rest = list.filter(function(x) { return placed.indexOf(x) < 0; }).map(function(x) { return x.f; });
-  return { top: sccFgRenderFeatured(rest), body: '<div class="scc-fg-beside-list">' + t.innerHTML + '</div>' };
+  if (rest.length && canSide) {
+    var faces = rest.map(sccFgFeaturedEntryHtml).join('');
+    var holder = t.content.querySelector('.scc-fg-beside-portraits');
+    if (holder) {
+      holder.insertAdjacentHTML('beforeend', faces);
+      if (holder.children.length > 2) { holder.parentNode.classList.remove('scc-fg-beside--many'); holder.parentNode.classList.add('scc-fg-beside--side'); }
+    } else {
+      var side = document.createElement('div');
+      side.className = 'scc-fg-beside scc-fg-beside--side';
+      side.innerHTML = '<div class="scc-fg-beside-portraits">' + faces + '</div><div class="scc-fg-beside-text"></div>';
+      while (t.content.firstChild) side.lastChild.appendChild(t.content.firstChild);
+      t.content.appendChild(side);
+    }
+    rest = [];
+  }
+  return { top: sccFgRenderFeatured(rest), body: placed.length ? '<div class="scc-fg-beside-list">' + t.innerHTML + '</div>' : t.innerHTML };
 }
 
 // A paragraph's child nodes grouped into sentences. Only its own text is

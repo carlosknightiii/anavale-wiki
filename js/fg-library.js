@@ -67,7 +67,7 @@
 
     // ── Add-ons on any block ──
     { key: 'skill_check', name: 'Skill check', group: 'Add-ons', kind: 'addon', match: htmlHas(/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i), use: 'A die line with the check and DC, then Pass and Fail, side by side on desktop.', terms: /DC check/i },
-    { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && (b.featured || []).length > 0; }, use: 'A picture of each person, place or item, beside the sentence that mentions it, with the name underneath. All one size.', terms: /featured array/i },
+    { key: 'featured', name: 'Portraits and pictures', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && (b.featured || []).length > 0; }, use: 'A picture of each person, place or item, beside the sentence that mentions it, with the name underneath. All one size. One the text never names stands at its side, never on a row of its own (spoken lines excepted).', terms: /featured array/i },
     { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line: trait chips and three voice sliders. On desktop it sits beside the speaker it describes.', terms: /tone_glance|\[Voice/i },
     { key: 'collapsed', name: 'Collapsed box', group: 'Add-ons', kind: 'addon', match: has('collapsed'), use: 'A header row that opens on tap, for rarely used content.' },
     { key: 'gate', name: 'Only-if lock', group: 'Add-ons', kind: 'addon', match: has('gate'), use: 'Content locked until you answer a question about what happened.', terms: /only-if|gate/i },
