@@ -8355,6 +8355,7 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-live-popup-pane.active { display: block; }
 /* Wanderkeep Pay pane (Session 4 feedback 13.3) */
 .scc-live-popup-modal.wk-open { width: 640px; }
+.scc-live-popup-modal.wk-open .scc-live-popup-modal-body { overflow-y: auto; }
 .scc-wkpay-rules { font-family: var(--font-body); font-size: 0.85rem; color: var(--dm-text-muted); margin: 0 0 0.75rem; line-height: 1.45; }
 .scc-wkpay-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.65rem; }
 .scc-wkpay-field > span { font-family: var(--font-body); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dm-text-muted); }
@@ -27963,6 +27964,39 @@ function sccBuildLocationCardHeaderHtml(loc, opts) {
     + '</div>'
     + actionsHtml;
 }
+// Wanderkeep station card: the order's rewards for finished deeds, one click
+// into the Wanderkeep Pay pane with this station, its keeper and the risk
+// filled in. Items the station hands out sit in its shop just below (0 gp).
+function sccWkRewardsHtml(loc) {
+  var tags = loc.tags || [];
+  if (tags.indexOf('wanderkeep') === -1 || loc.type !== 'waystation') return '';
+  var wealth = loc.wealth_pct;
+  if (!wealth) {
+    var town = (window.CITIES || []).find(function(c) { return tags.indexOf(c.id) !== -1; });
+    wealth = (town && town.wealth_pct) || 100;
+  }
+  var btns = sccWkPayRates().map(function(r) {
+    return '<button type="button" class="scc-gold-btn-sm" onclick="event.stopPropagation();sccWkPayOpenAt(\'' + escQ(loc.id) + '\',\'' + escQ(r.id) + '\')">'
+      + sccEsc(r.tier) + ' &#183; ' + Math.round(r.base_gp * wealth / 100) + ' gp</button>';
+  }).join('');
+  return '<div class="scc-ql-section scc-town-shops">'
+    + '<div class="scc-ql-section-label">Wanderkeep rewards</div>'
+    + '<div class="scc-town-shops-hint">Pick how risky the finished deed was to pay it. No proof, no pay. Gear and supplies are in the shop below.</div>'
+    + '<div class="scc-town-shops-list">' + btns + '</div>'
+  + '</div>';
+}
+function sccWkPayOpenAt(poiId, tierId) {
+  var poi = (window.POIS || []).find(function(p) { return p.id === poiId; });
+  var tags = (poi && poi.tags) || [];
+  var keeper = (window.CHARACTERS || []).find(function(c) { return tags.indexOf(c.id) !== -1; });
+  var town = (window.CITIES || []).find(function(c) { return tags.indexOf(c.id) !== -1; });
+  var st = SCC_WKPAY_STATE;
+  st.loc = town ? { col: 'cities', id: town.id } : { col: 'pois', id: poiId };
+  st.tier = tierId;
+  st.gpEdited = false;
+  sccCloseLookup();
+  sccWkPayOpen(keeper ? keeper.name : '', '');
+}
 function sccBuildLocationCardBodyHtml(loc) {
   var info = sccLocationTypeInfo(loc);
   var body = '';
@@ -27975,6 +28009,7 @@ function sccBuildLocationCardBodyHtml(loc) {
   // reading order for players, just no longer first for the DM opening this
   // card to make a sale.
   if (info.isPoiEntry) {
+    body += sccWkRewardsHtml(loc);
     body += sccVendorShopSectionHtml('pois', loc.id);
   } else {
     body += sccTownShopsHtml(loc);
