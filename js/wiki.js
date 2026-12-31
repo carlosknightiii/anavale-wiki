@@ -164,14 +164,13 @@ function getAccState(key) {
 
 var NAV_CHEVRON = '<svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
-function makeAccordion(key, label, childrenHtml, defaultOpen, count) {
+function makeAccordion(key, label, childrenHtml, defaultOpen) {
   var stored = getAccState(key);
   var open   = stored !== null ? stored === '1' : !!defaultOpen;
   var openCls = open ? ' open' : '';
   return '<button class="nav-accordion-header' + openCls + '" data-key="' + esc(key) + '" aria-expanded="' + open + '" onclick="toggleAccordion(this)">'
     + NAV_CHEVRON
     + '<span class="nav-acc-label">' + label + '</span>'
-    + (count ? '<span class="nav-count">' + count + '</span>' : '')
     + '</button>'
     + '<div class="nav-accordion-body' + openCls + '"><div class="nav-acc-inner">'
     + childrenHtml
@@ -265,7 +264,7 @@ function buildSidebar() {
     var here = creatures.filter(function(c) { return (c.regions || []).indexOf(r.id) >= 0; });
     var inner = tiers.map(function(grp) {
       var list = here.filter(function(c) { return grp.tiers.indexOf(c.tier) >= 0; });
-      return list.length ? makeAccordion('tier-' + r.id + '-' + grp.key, esc(grp.label), links(list, 'creature'), false, list.length) : '';
+      return list.length ? makeAccordion('tier-' + r.id + '-' + grp.key, esc(grp.label), links(list, 'creature')) : '';
     }).join('');
     if (inner) creatureHtml += makeAccordion('creatures-' + r.id, esc(r.name), inner);
   });
@@ -288,10 +287,10 @@ function buildSidebar() {
   var orgHtml = ORG_KINDS.map(function(k) {
     var list = orgs.filter(function(o) { return k.types.indexOf(kindOf(o)) >= 0; });
     known = known.concat(list);
-    return list.length ? makeAccordion('orgkind-' + k.types[0], esc(k.label), links(list, 'org'), false, list.length) : '';
+    return list.length ? makeAccordion('orgkind-' + k.types[0], esc(k.label), links(list, 'org')) : '';
   }).join('');
   var otherOrgs = orgs.filter(function(o) { return known.indexOf(o) < 0; });
-  if (otherOrgs.length) orgHtml += makeAccordion('orgkind-other', 'Other', links(otherOrgs, 'org'), false, otherOrgs.length);
+  if (otherOrgs.length) orgHtml += makeAccordion('orgkind-other', 'Other', links(otherOrgs, 'org'));
   if (orgHtml) menus.push(['Organizations', orgHtml]);
 
   // ── People ──────────────────────────────────────
@@ -317,7 +316,7 @@ function buildSidebar() {
       return makeAccordion('nation-' + n.id, label, body);
     }).join('');
     if (nationsHtml) inner += makeAccordion('nations-' + r.id, 'Nations', nationsHtml);
-    if (rPois.length) inner += makeAccordion('pois-' + r.id, 'Landmarks & Points of Interest', links(rPois, 'poi'), false, rPois.length);
+    if (rPois.length) inner += makeAccordion('pois-' + r.id, 'Landmarks & Points of Interest', links(rPois, 'poi'));
     placeHtml += makeAccordion('region-' + r.id, esc(r.name), inner);
   });
   if (placeHtml) menus.push(['Places', navHead('Regions') + placeHtml]);
