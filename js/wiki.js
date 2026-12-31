@@ -441,9 +441,10 @@ function buildSidebar() {
       var rLabel = navLabel(r.name, rVis);
       faithContent += navLink(rLabel, 'religion/' + r.id, currentHash, true);
     });
-    var faithActive = currentHash.indexOf('religion/') === 0;
+    faithContent = navLink('Overview', 'faiths', currentHash) + faithContent;
+    var faithActive = currentHash === 'faiths' || currentHash.indexOf('religion/') === 0;
     html += '<div class="nav-section">'
-      + makeSectionAccordion('faiths-section', 'faiths', 'Faiths', faithContent, faithActive)
+      + makeSectionAccordion('faiths-section', 'faiths', 'Faith & Religion', faithContent, faithActive)
       + '</div>';
   }
 
@@ -544,6 +545,7 @@ function buildSearchIndex() {
     { hash: 'gigglegloom', title: 'The Gigglegloom',    text: 'gigglegloom magic bubbleseed featherflow steelfist flamerage prior conclave',   player_facing: true },
     { hash: 'color',       title: 'Color & The Dimming',text: 'color dimming fading stage grey quietude',                              player_facing: true },
     { hash: 'creatures',   title: 'All Creatures',      text: 'creatures bestiary animals gallery all', player_facing: true },
+    { hash: 'faiths',      title: 'Faith & Religion',   text: 'faith religion brightcreed stillkeep veilborn overview', player_facing: true },
     { hash: 'gods',        title: 'The Gods',           text: 'gods oro nara thyun solvara grak partition brightcreed stillkeep veilborn',     player_facing: true },
     { hash: 'religion/brightcreed', title: 'The Brightcreed', text: 'The Brightcreed brightcreed oro nara faith color festivals joy practices lumenites wardens',  player_facing: true },
     { hash: 'religion/stillkeep',   title: 'The Stillkeep',   text: 'The Stillkeep stillkeep thyun memory records archive monastic patience partition history',   player_facing: true },
@@ -1568,6 +1570,25 @@ function renderBestiary(el) {
   }).join('');
   el.innerHTML = pageHeader('Bestiary', 'Creatures of Anavale', 'Every creature the Compendium has met so far.')
     + '<div class="wiki-body">' + body + '</div>';
+}
+
+// Overview of every visible faith, with the gods each one follows
+function renderFaiths(el) {
+  var all = typeof RELIGIONS !== 'undefined' ? RELIGIONS : [];
+  var cards = all.filter(function(r) { return getVisibility(r) !== 'hidden'; })
+    .sort(function(a, b) { return a.name.localeCompare(b.name); })
+    .map(function(r) {
+      var gods = String(r.deity || '').split(',').filter(Boolean)
+        .map(function(g) { return titleCase(g.trim()); }).join(' and ');
+      return '<div class="entry-card faith-card" data-nav="religion/' + esc(r.id) + '" onclick="navigate(\'religion/' + esc(r.id) + '\')">'
+        + (r.image ? '<img class="faith-card-art" src="' + esc(anvThumb(r.image)) + '" alt="" loading="lazy">' : '')
+        + '<div class="entry-name">' + navLabel(r.name, getVisibility(r)) + '</div>'
+        + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
+        + '<div class="entry-body">' + esc(r.summary || '') + '</div></div>';
+    }).join('');
+  el.innerHTML = pageHeader('Theology', 'Faith & Religion', 'The same gods, understood in very different ways.')
+    + '<div class="wiki-body"><p>Five gods shaped <strong>Anavale</strong>, and the faiths that follow them disagree about what the Partition meant. Read about <a class="wiki-link" href="#gods">the gods themselves</a>, or choose a faith.</p>'
+    + '<div class="entry-grid">' + cards + '</div></div>';
 }
 
 function renderSpellsPage(el) {
@@ -2774,7 +2795,7 @@ function renderReligion(id, el) {
   var vis = getVisibility(religion);
   if (vis === 'hidden') { renderNotFound(el, 'religion/' + id); return; }
   var base = {
-    crumbs: [{ label: 'Faiths', hash: 'religion/' + id }, { label: religion.name, hash: 'religion/' + id }],
+    crumbs: [{ label: 'Faith & Religion', hash: 'faiths' }, { label: religion.name, hash: 'religion/' + id }],
     accent: 'mz-accent-purple',
     hero: { img: religion.image },
     eyebrow: 'Faith',

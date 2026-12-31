@@ -17,6 +17,7 @@
 //   #org/the-formery       → Organization entry
 //   #item/voidblush-vial   → Item entry
 //   #poi/partition-scar    → POI entry
+//   #faiths                → Faith & Religion overview
 //   #religion/brightcreed  → Religion entry
 // ======================================================================
 
@@ -52,6 +53,7 @@ function handleRoute() {
   else if (type === 'rumors')        renderRumors(el);
   else if (type === 'spells')        renderSpellsPage(el);
   else if (type === 'creatures')     renderBestiary(el);
+  else if (type === 'faiths')        renderFaiths(el);
   else if (type === 'calendar')      renderCalendarPage(el, 'cal');
   else if (type === 'weather')       renderCalendarPage(el, 'wx');
   else if (type === 'region'  && id) renderRegion(id, el);
