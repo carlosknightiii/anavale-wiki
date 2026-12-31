@@ -739,6 +739,9 @@ function buildWikiLinkMap() {
     { term: 'The Partition',    hash: 'gods' },
     { term: 'Partition',        hash: 'gods' },
     { term: 'Brightcreed',      hash: 'religion/brightcreed' },
+    { term: 'First Voice',      hash: 'lore/nine-high-voices' },
+    { term: 'Brightwarden',     hash: 'lore/brightwardens' },
+    { term: 'Grand Brightmark', hash: 'lore/grand-brightmark' },
     { term: 'Stillkeep',        hash: 'religion/stillkeep' },
     { term: 'Veilborn',         hash: 'religion/veilborn' },
     { term: 'Oro',              hash: 'gods' },
@@ -807,8 +810,13 @@ function addWikiLinks() {
   // linked tracks which terms have been linked (link-once). Magazine pages
   // link once per section (lede, each section, infobox), the way Wikipedia
   // relinks a term in each part of an article; other pages link once per page.
-  var SEL = '.wiki-body p, .creature-body, .entry-body, .rumor-text, .warning-body, .creature-note, .pull-quote, .nation-body p, .nation-body li, .nation-body dd, .nx-infobox dd, .nx-pull p, .acc-body p, .acc-body li, .teaser-footer';
+  var SEL = '.faith-leader-facts dd, .faith-leader-role, .faith-leader-text p, .wiki-body p, .creature-body, .entry-body, .rumor-text, .warning-body, .creature-note, .pull-quote, .nation-body p, .nation-body li, .nation-body dd, .nx-infobox dd, .nx-pull p, .acc-body p, .acc-body li, .teaser-footer';
   var scopes = el.querySelectorAll('.nx-lede, .nx-sec, .nx-infobox');
+  // Each leader card relinks its own terms, so a reader can learn from any card
+  el.querySelectorAll('.faith-leader').forEach(function(card) {
+    var seen = {};
+    card.querySelectorAll('.faith-leader-facts dd, .faith-leader-role, .faith-leader-text p').forEach(function(c) { walkTextNodes(c, termMap, re, seen); });
+  });
   if (scopes.length) {
     scopes.forEach(function(scope) {
       var linked = {};
@@ -1522,7 +1530,7 @@ function faithLeaderTags(c) {
 }
 
 // One row per leader: large portrait, then who they are and how they lead
-function faithLeadersHtml(id, notes) {
+function faithLeadersHtml(id, notes, facts) {
   var list = getAssociatedCharacters('religions', id).filter(isFaithLeader);
   if (!list.length) return '';
   return '<div class="faith-leaders">' + list.map(function(c) {
@@ -1531,9 +1539,14 @@ function faithLeadersHtml(id, notes) {
       ? '<img class="faith-leader-art" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async"' + go + '>'
       : '<div class="faith-leader-art nx-creature-ph"' + go + '>' + esc(c.name.charAt(0)) + '</div>';
     var how = (notes && notes[c.id]) || c.player_knowledge || '';
+    var fact = (facts && facts[c.id]) || {};
     return '<article class="faith-leader">' + art + '<div class="faith-leader-text">'
+      + (fact.kicker ? '<div class="faith-kicker">' + esc(fact.kicker) + '</div>' : '')
       + '<div class="faith-leader-name"' + go + '><span class="wiki-link">' + navLabel(c.name, getVisibility(c)) + '</span></div>'
       + '<div class="faith-leader-role">' + esc(c.role || '') + '</div>'
+      + (fact.race || fact.age ? '<dl class="faith-leader-facts">'
+        + (fact.race ? '<dt>Race</dt><dd>' + esc(fact.race) + '</dd>' : '')
+        + (fact.age ? '<dt>Age</dt><dd>' + esc(fact.age) + '</dd>' : '') + '</dl>' : '')
       + mzText(how) + '</div></article>';
   }).join('') + '</div>';
 }
@@ -3018,7 +3031,7 @@ function renderReligion(id, el) {
     : String(religion.practices || '').split(/\n\s*\n|\n/).map(function(x) { return x.trim(); }).filter(Boolean);
   base.lede = mzText(religion.summary);
   var parts = [
-    ['Known Leaders', account('leadership_intro') + faithLeadersHtml(religion.id, own.leader_notes) + account('leadership_relations')],
+    ['Known Leaders', account('leadership_intro') + faithLeadersHtml(religion.id, own.leader_notes, own.leader_facts) + account('leadership_relations')],
     ['The Schism', account('schism')],
     ['Core Belief', mzText(religion.core_belief || religion.beliefs) + mzPullsHtml(religion, 0)],
     ['The Partition: Their Account', account('partition_account') ? loreArt('partition', 'The Partition') + account('partition_account') : ''],
