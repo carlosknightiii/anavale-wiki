@@ -430,19 +430,19 @@ function buildSearchIndex() {
   // Static pages — always player-facing
   [
     { hash: 'home',        title: 'Welcome, To Anavale', text: 'welcome home introduction anavale pogglewog',                                  player_facing: true },
-    { hash: 'gigglegloom', title: 'The Gigglegloom',    text: 'gigglegloom magic bubbleseed featherflow steelfist flamerage prior conclave',   player_facing: true },
+    { hash: 'gigglegloom', title: 'Gigglegloom',    text: 'gigglegloom magic bubbleseed featherflow steelfist flamerage prior conclave',   player_facing: true },
     { hash: 'color',       title: 'Color & The Dimming',text: 'color dimming fading stage grey quietude',                              player_facing: true },
     { hash: 'creatures',   title: 'All Creatures',      text: 'creatures bestiary animals gallery all', player_facing: true },
     { hash: 'faiths',      title: 'Faith & Religion',   text: 'faith religion brightcreed stillkeep veilborn overview', player_facing: true },
     { hash: 'history',     title: 'World History',      text: 'world history timeline events eras past',                                        player_facing: true },
-    { hash: 'gods',        title: 'The Gods',           text: 'gods oro nara thyun solvara grak partition brightcreed stillkeep veilborn',     player_facing: true },
-    { hash: 'religion/brightcreed', title: 'The Brightcreed', text: 'The Brightcreed brightcreed oro nara faith color festivals joy practices lumenites wardens',  player_facing: true },
-    { hash: 'religion/stillkeep',   title: 'The Stillkeep',   text: 'The Stillkeep stillkeep thyun memory records archive monastic patience partition history',   player_facing: true },
-    { hash: 'religion/veilborn',    title: 'The Veilborn',     text: 'The Veilborn veilborn solvara secrets shadow partition truth veilmoot hidden faith',        player_facing: true },
+    { hash: 'gods',        title: 'Gods',           text: 'gods oro nara thyun solvara grak partition brightcreed stillkeep veilborn',     player_facing: true },
+    { hash: 'religion/brightcreed', title: 'Brightcreed', text: 'The Brightcreed brightcreed oro nara faith color festivals joy practices lumenites wardens',  player_facing: true },
+    { hash: 'religion/stillkeep',   title: 'Stillkeep',   text: 'The Stillkeep stillkeep thyun memory records archive monastic patience partition history',   player_facing: true },
+    { hash: 'religion/veilborn',    title: 'Veilborn',     text: 'The Veilborn veilborn solvara secrets shadow partition truth veilmoot hidden faith',        player_facing: true },
     { hash: 'rumors',      title: 'Rumours & Hearsay',  text: 'rumors hearsay rumours',                                                       player_facing: true },
     { hash: 'spells',      title: 'Spellbook',          text: 'spells spellbook gigglegloom cast',                                            player_facing: true },
     { hash: 'items',       title: 'Items',              text: 'items gear equipment weapons armor tools',                     player_facing: true },
-    { hash: 'calendar',    title: 'The Calendar',       text: 'calendar months weekdays holidays year accord signing timeline',              player_facing: true },
+    { hash: 'calendar',    title: 'Calendar',       text: 'calendar months weekdays holidays year accord signing timeline',              player_facing: true },
     { hash: 'weather',     title: 'Weather',            text: 'weather seasons temperature climate snow rain heat caparia nombi sohot jugabi', player_facing: true }
   ].forEach(function(p) { allData.push(p); });
 
@@ -777,16 +777,16 @@ var GIGGLEGLOOM_TYPES = [
 
 var GODS_META = {
   oro:     { color: '#e8c84a', domain: 'God of Color · Joy · Laughter',
-             faith: 'The Brightcreed',
+             faith: 'Brightcreed',
              note: 'Their presence is felt as attention, not intervention — a Sparkling landing at the right moment, a Gilded Tortoise somewhere it should not be.' },
   nara:    { color: '#6ac88a', domain: 'Goddess of Wild Magic · Living Things',
-             faith: 'The Brightcreed',
+             faith: 'Brightcreed',
              note: 'Appears differently to every observer. Children usually report bright green. She does not intervene. She persists.' },
   thyun:   { color: '#8ab8f8', domain: 'God of Memory · Deep Time · Patience',
-             faith: 'The Stillkeep',
+             faith: 'Stillkeep',
              note: 'The Stillkeep has been trying to transcribe one of their thoughts for eight hundred years. They are close. Probably.' },
   solvara: { color: '#c098f8', domain: 'God of Secrets · Shadow · Hidden Truth',
-             faith: 'The Veilborn',
+             faith: 'Veilborn',
              note: 'Knows what actually happened at the Partition and has told no one. The Veilborn consider this correct.' },
   grak:    { color: '#888888', domain: 'The Fallen — Once: Order. Now: Silence.',
              faith: null,
@@ -919,7 +919,7 @@ function renderHome(el) {
         + '<div class="glance-card reveal reveal-delay-1"'
           + ' onclick="navigate(\'gigglegloom\')">'
           + '<div class="glance-card-subhead">Magic System</div>'
-          + '<div class="glance-card-title">The Gigglegloom</div>'
+          + '<div class="glance-card-title">Gigglegloom</div>'
           + '<div class="glance-card-body">Magic is alive. It has opinions. It chose Anavale.</div>'
           + '<div class="glance-card-link">→ Learn More</div>'
         + '</div>'
@@ -934,7 +934,7 @@ function renderHome(el) {
 
         + '<div class="glance-card reveal reveal-delay-3">'
           + '<div class="glance-card-subhead">The Threat</div>'
-          + '<div class="glance-card-title">The Grey Silence</div>'
+          + '<div class="glance-card-title">Grey Silence</div>'
           + '<div class="glance-card-body">A grey silence spreading from the edges of the world. It does not conquer. It waits.</div>'
           + '<div class="glance-card-link" style="opacity:0.45;font-style:italic;">✦ Discover in play</div>'
         + '</div>'
@@ -1000,7 +1000,7 @@ function renderHome(el) {
   // ── Section 4: Gigglegloom Types ─────────────────────────────────────────
   + '<section class="home-section home-types-section">'
     + '<div class="home-section-inner">'
-      + '<h2 class="home-section-heading home-section-heading-light reveal">The Gigglegloom</h2>'
+      + '<h2 class="home-section-heading home-section-heading-light reveal">Gigglegloom</h2>'
       + '<p class="home-section-blurb home-section-blurb-light reveal">'
         + 'The Gigglegloom is a living magical force woven through all things. '
         + 'It is alive, opinionated, and mischievous. It responds to emotion and intent. '
@@ -1151,11 +1151,11 @@ function renderGigglegloom(el) {
   var typeDots = GIGGLEGLOOM_TYPES.map(function(t) { return '<span class="gg-ib-type gg-c-' + t.id + '">' + ggIcon(t) + esc(t.name) + '</span>'; }).join('');
 
   renderMagazine(el, {
-    crumbs: [{ label: 'Home', hash: 'home' }, { label: 'The Gigglegloom' }],
+    crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Gigglegloom' }],
     accent: 'mz-accent-gold',
     hero: { art: '<div class="gg-hero-art" aria-hidden="true">' + GIGGLEGLOOM_TYPES.map(function(t) { return ggIcon(t); }).join('') + '</div>' },
     eyebrow: 'Magic',
-    title: 'The Gigglegloom',
+    title: 'Gigglegloom',
     epithet: 'The living magical force woven through all things',
     lede: '<p>The <em>Gigglegloom</em> is what most people mean when they say "magic" in Anavale. Scholars, and the Gigglegloom Conclave\'s licensing department, would like it noted that this is an oversimplification they find professionally upsetting.</p>',
     sections: [
@@ -1166,14 +1166,14 @@ function renderGigglegloom(el) {
       ['The Spellbook', spellbook]
     ],
     infobox: {
-      name: 'The Gigglegloom',
+      name: 'Gigglegloom',
       sub: 'The living magic of Anavale',
       rows: [
         ['What it is', 'A living force in all things'],
         ['Responds to', 'Emotion and intent'],
         ['Seen as', mzLink('color', 'Color') + '. Every colored thing holds a piece of it.'],
         ['Types', '<div class="gg-ib-types">' + typeDots + '</div>'],
-        ['Licensed by', 'The Gigglegloom Conclave']
+        ['Licensed by', 'Gigglegloom Conclave']
       ]
     }
   });
@@ -1267,10 +1267,10 @@ function renderGods(el) {
   var godOrder = ['oro', 'nara', 'thyun', 'solvara', 'grak'];
 
     var GOD_CFG = {
-    oro:     { accent: 'var(--gold)', faith: 'The Brightcreed', faithHash: 'religion/brightcreed' },
-    nara:    { accent: 'var(--green)', faith: 'The Brightcreed', faithHash: 'religion/brightcreed' },
-    thyun:   { accent: 'var(--blue)', faith: 'The Stillkeep',   faithHash: 'religion/stillkeep'   },
-    solvara: { accent: 'var(--purple)', faith: 'The Veilborn',    faithHash: 'religion/veilborn'    },
+    oro:     { accent: 'var(--gold)', faith: 'Brightcreed', faithHash: 'religion/brightcreed' },
+    nara:    { accent: 'var(--green)', faith: 'Brightcreed', faithHash: 'religion/brightcreed' },
+    thyun:   { accent: 'var(--blue)', faith: 'Stillkeep',   faithHash: 'religion/stillkeep'   },
+    solvara: { accent: 'var(--purple)', faith: 'Veilborn',    faithHash: 'religion/veilborn'    },
     grak:    { accent: 'var(--text-muted)', faith: null,               faithHash: null                   },
   };
 
@@ -1326,12 +1326,12 @@ function renderGods(el) {
     + '<p>Three faiths have built their entire understanding of the world around this event — and reached very different conclusions about what it means.</p>';
 
   var religionCardsHtml = '<div class="entry-grid" style="margin-top:1rem;">'
-    + '<div class="entry-card" onclick="navigate(\'religion/brightcreed\')" style="cursor:pointer;border-left:4px solid var(--gold);"><div class="entry-name">The Brightcreed</div><div class="entry-tag">Oro · Nara · The Light of the World</div><div class="entry-body">Joy is an act of defiance. Color is proof the world is still alive. Grak\'s grief grew from a flaw that was always there — the Partition was inevitable.</div></div>'
-    + '<div class="entry-card" onclick="navigate(\'religion/stillkeep\')" style="cursor:pointer;border-left:4px solid var(--blue);"><div class="entry-name">The Stillkeep</div><div class="entry-tag">Thyun · Memory · The Long View</div><div class="entry-body">The Partition was preventable. Grak\'s grief was legitimate. The world that exists now is the result of a failure to listen — and we must remember that.</div></div>'
-    + '<div class="entry-card" onclick="navigate(\'religion/veilborn\')" style="cursor:pointer;border-left:4px solid var(--purple);"><div class="entry-name">The Veilborn</div><div class="entry-tag">Solvara · Shadow · Hidden Truth</div><div class="entry-body">Solvara knows what actually happened at the Partition and has told no one. The Veilborn consider this correct.</div></div>'
+    + '<div class="entry-card" onclick="navigate(\'religion/brightcreed\')" style="cursor:pointer;border-left:4px solid var(--gold);"><div class="entry-name">Brightcreed</div><div class="entry-tag">Oro · Nara · The Light of the World</div><div class="entry-body">Joy is an act of defiance. Color is proof the world is still alive. Grak\'s grief grew from a flaw that was always there — the Partition was inevitable.</div></div>'
+    + '<div class="entry-card" onclick="navigate(\'religion/stillkeep\')" style="cursor:pointer;border-left:4px solid var(--blue);"><div class="entry-name">Stillkeep</div><div class="entry-tag">Thyun · Memory · The Long View</div><div class="entry-body">The Partition was preventable. Grak\'s grief was legitimate. The world that exists now is the result of a failure to listen — and we must remember that.</div></div>'
+    + '<div class="entry-card" onclick="navigate(\'religion/veilborn\')" style="cursor:pointer;border-left:4px solid var(--purple);"><div class="entry-name">Veilborn</div><div class="entry-tag">Solvara · Shadow · Hidden Truth</div><div class="entry-body">Solvara knows what actually happened at the Partition and has told no one. The Veilborn consider this correct.</div></div>'
     + '</div>';
 
-  el.innerHTML = pageHeader('Theology', 'The Gods of Anavale', 'Five gods shaped this world. Four of them are still trying to save it.')
+  el.innerHTML = pageHeader('Theology', 'Gods of Anavale', 'Five gods shaped this world. Four of them are still trying to save it.')
     + '<div class="wiki-body">' + partitionHtml + '</div>'
     + '<div class="gods-grid">' + cardsHtml + '</div>'
     + '<div class="wiki-body"><div class="section-heading">Three Ways of Understanding</div><p>The gods are real. The disagreement is about what that means.</p>' + religionCardsHtml + '</div>';
@@ -1445,7 +1445,7 @@ function renderFaiths(el) {
 // minus the parts that belong to one character (favorites, prepared).
 function renderSpellsPage(el) {
   _sb = { q: '', type: '', lv: '', ct: '', sk: 'name', sd: 1, open: {} };
-  el.innerHTML = pageHeader('Magic', 'The Gigglegloom Spellbook', 'Known spells of Anavale\'s practitioners')
+  el.innerHTML = pageHeader('Magic', 'Gigglegloom Spellbook', 'Known spells of Anavale\'s practitioners')
     + '<div class="wiki-body"><div class="sb-lib">'
     + '<div class="sb-filters">'
     + '<label class="sb-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
@@ -2479,7 +2479,7 @@ function renderPlace(kind, id, el) {
   var split = mzSplit(row.description || row.summary || '');
   var sections = [['About', split.rest + mzPullsHtml(row, 0)]];
   if (row.strategic_importance) sections.push(['Strategic Importance', mzText(row.strategic_importance)]);
-  if (!isCity) sections.push(['The Gigglegloom Here', mzText(row.gigglegloom_notes)]);
+  if (!isCity) sections.push(['Gigglegloom Here', mzText(row.gigglegloom_notes)]);
   sections.push(['Population', plPopulationHtml(row)]);
   sections.push([isCity ? 'In Town' : 'What\u2019s Here', plInTownHtml(row, kind)]);
   sections.push(['Notable Characters', plNotableHtml(row, isCity ? 'cities' : 'pois')]);
@@ -2691,7 +2691,7 @@ function renderCharacter(id, el) {
     ['Appearance', mzText(character.appearance)],
     ['Personality', mzText(character.personality)],
     ['Motivation', mzText(character.motivation)],
-    ['The Gigglegloom', mzText(character.gigglegloom_relationship)],
+    ['Gigglegloom', mzText(character.gigglegloom_relationship)],
     ['What You Know', mzText(character.player_knowledge)]
   ];
   // Heads of a faith are public figures: the wiki gives only what anyone would know
@@ -2749,7 +2749,7 @@ function renderCreature(id, el) {
   base.sections = [
     ['About', split.rest + mzPullsHtml(creature, 0)],
     ['Behavior', mzText(creature.behavior)],
-    ['The Gigglegloom', mzText(creature.gigglegloom_relationship)]
+    ['Gigglegloom', mzText(creature.gigglegloom_relationship)]
   ];
   base.after = mzTagsRow(creature.tags);
   base.infobox = {
@@ -2875,7 +2875,7 @@ function renderOrg(id, el) {
     ['Leadership', mzText(org.leadership)],
     ['Structure', mzText(org.structure)],
     ['Public Perception', mzText(org.public_perception)],
-    ['The Gigglegloom', mzText(org.gigglegloom_relationship)],
+    ['Gigglegloom', mzText(org.gigglegloom_relationship)],
     ['Notable Facts', org.notable_facts && org.notable_facts.length ? '<ul class="nx-customs">' + org.notable_facts.map(function(f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '']
   ];
   base.after = renderAssociatedCharacters(getAssociatedCharacters('organizations', id));

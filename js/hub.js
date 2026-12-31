@@ -380,9 +380,9 @@
       { title: 'Players', items: PLAYER_PAGES.map(function (t) { return [t.href, t.name, t.desc, 'globe']; }) },
       { title: 'Character sheets', items: pcs.map(function (pc) { return [sheetUrl(pc.token), pc.name, 'This player\'s own sheet. Only send it to them.', 'sheet']; }) },
       { title: 'Wiki pages', items: [
-        [WIKI + '#gigglegloom', 'The Gigglegloom', 'The four elemental types.', 'spark'],
+        [WIKI + '#gigglegloom', 'Gigglegloom', 'The four elemental types.', 'spark'],
         [WIKI + '#color', 'Color and the Dimming', 'What color is and what is draining it.', 'sun'],
-        [WIKI + '#gods', 'The Gods', 'Faiths and the beings behind them.', 'temple'],
+        [WIKI + '#gods', 'Gods', 'Faiths and the beings behind them.', 'temple'],
         [WIKI + '#rumors', 'Rumours', 'What people are saying.', 'users']
       ] },
       { title: 'Behind the scenes', items: [['https://github.com/carlosknightiii/anavale-wiki', 'GitHub repo', 'The site\'s code and history.', 'code']] }
