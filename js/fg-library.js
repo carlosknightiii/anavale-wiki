@@ -63,6 +63,7 @@
     { key: 'interrogation', name: 'Accuse or convince', group: 'Interactive', kind: 'box', match: box('interrogation'), use: 'Proofs, a progress bar and live responses for confronting an NPC.' },
     { key: 'scene_cast', name: 'Scene cast', group: 'Interactive', kind: 'box', match: box('scene_cast'), use: 'Quick glance at who matters right now.' },
     { key: 'take_items', name: 'Take and return items', group: 'Interactive', kind: 'box', match: box('take_items'), use: 'A button that takes every copy of one item off the player sheets, with an undo. A second box in return mode hands exactly those back where the party finds them.' },
+    { key: 'jump_bar', name: 'Jump bar', group: 'Interactive', kind: 'box', match: box('jump_bar'), use: 'A row of gold buttons at the top or end of a scene that jump to the other places the DM needs, such as the case file or a question list.', terms: /jump.bar|jump_bar/i },
     { key: 'wanderkeep_report', name: 'Wanderkeep report', group: 'Interactive', kind: 'box', match: box('wanderkeep_report'), use: 'Pay prompt for reporting to a town keeper.' },
 
     // ── Add-ons on any block ──
@@ -73,7 +74,7 @@
     { key: 'linked', name: 'Linked boxes', group: 'Add-ons', kind: 'addon', match: has('link'), use: 'The same moment placed in more than one spot. Marking one Completed or Skipped marks every copy.' },
     { key: 'gate', name: 'Only-if lock', group: 'Add-ons', kind: 'addon', match: has('gate'), use: 'Content locked until you answer a question about what happened.', terms: /only-if|gate/i },
     { key: 'ticks', name: 'Tick list', group: 'Add-ons', kind: 'addon', match: has('ticks'), use: 'Count points earned, with what to read at each total.' },
-    { key: 'loot_table', name: 'Loot list', group: 'Add-ons', kind: 'addon', match: has('loot_table'), use: 'Found items and coin to hand out to characters.', terms: /loot_table/i },
+    { key: 'loot_table', name: 'Loot list', group: 'Add-ons', kind: 'addon', match: has('loot_table'), use: 'Found items and coin to hand out to characters. When the guide says who gets an item, that character is already picked.', terms: /loot_table/i },
     { key: 'quick_attach', name: 'Companion attach button', group: 'Add-ons', kind: 'addon', match: has('quick_attach'), use: 'One tap to give a character a companion.' },
     { key: 'combat_button', name: 'Box with Start Combat', group: 'Add-ons', kind: 'addon', match: function (b) { return b.category !== 'combat_start' && !!b.combat_encounter_id; }, use: 'A box that also opens a saved fight.' },
 
@@ -96,6 +97,7 @@
 
   // Stand-ins for components no guide uses yet, so every one can be seen whole.
   var SAMPLES = {
+    jump_bar: { type: 'box', category: 'jump_bar', links: [{ to: 'sample', label: 'Case File' }, { to: 'sample', label: 'Question the clerk' }] },
     h2_featured: { type: 'h2', text: 'Meeting at the Bridge', borrowPortraits: true },
     table: { type: 'table', headerRow: ['Roll', 'What happens'], rows: [['1 to 9', 'The road is quiet.'], ['10 to 20', 'A cart has lost a wheel.']] },
     if_they_ask: { type: 'box', category: 'if_they_ask', label: 'If they ask about the toll', html: 'The clerk says it was raised last spring. They do not know who signed it.' },
@@ -113,7 +115,7 @@
     ['Read out loud', 'What the players hear.', [['read_aloud', ['doc_paper']], ['spoken_dialogue', ['tone', 'stage_direction']], ['comedy', ['comedy_inline']]]],
     ['Players act', 'Choices, rolls and fights.', [['scenario_cards', ['player_decision', 'gate']], ['skill_check', ['ticks']], ['interrogation', []], ['combat_start', ['combat_button', 'combat_outcomes']]]],
     ['For your eyes only', 'Warnings and rulings.', [['dont_blow_this', []], ['dm_only', ['background', 'why_this_works', 'if_they_ask', 'aside']], ['gigglegloom_effect', []]]],
-    ['Questions and lookups', 'Answers you need quickly.', [['question_panel', ['question_ref']], ['scene_cast', []], ['entity_link', ['block_link']]]],
+    ['Questions and lookups', 'Answers you need quickly.', [['question_panel', ['question_ref']], ['scene_cast', []], ['entity_link', ['block_link', 'jump_bar']]]],
     ['Rewards and tracking', 'What the party earns.', [['quest_beats', []], ['loot_table', ['loot_shop', 'take_items', 'wanderkeep_report']], ['quick_attach', []]]],
     ['Plain text', 'Everything that needs no box.', [['p', ['staging', 'italic', 'list', 'table', 'footer']]]],
     ['Extras on any box', 'Add-ons that are not containers themselves.', [['featured', []], ['collapsed', []]]]
