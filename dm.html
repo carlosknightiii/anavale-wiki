@@ -13209,9 +13209,9 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile.scc-fg-sc-tile:not(.scc-fg-sc-tile--active) { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile { -webkit-user-select: none; user-select: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-choices]::after,
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-has-sub]::after { content: 'Change'; flex: none; margin-left: auto; box-sizing: border-box; width: 92px; padding: 12px 0; text-align: center; border-radius: var(--dm-radius-sm); background: var(--dm-gold); color: var(--dm-gold-text-on); font: 700 var(--fg-type-body) var(--font-sans); }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-has-sub]:not(:where([data-solo]))::after { content: 'Change'; flex: none; margin-left: auto; box-sizing: border-box; width: 92px; padding: 12px 0; text-align: center; border-radius: var(--dm-radius-sm); background: var(--dm-gold); color: var(--dm-gold-text-on); font: 700 var(--fg-type-body) var(--font-sans); }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--menu > .scc-fg-sc-tile--active::after { content: 'Cancel'; }
-  html .scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile-title[data-path]:not([data-path=''])::after { content: attr(data-path); display: block; margin-top: 4px; font-size: var(--fg-type-small); font-weight: 400; color: var(--dm-text-muted); }
+  html .scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile-title[data-path]:not([data-path=''])::after { content: attr(data-path); display: block; white-space: pre-line; margin-top: 6px; font-size: var(--fg-type-body); line-height: 1.4; font-weight: 600; color: var(--dm-gold); }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--menu { overflow: visible; max-height: none; z-index: 40; }
   html .scc-fg-doc .scc-fg-scenario-cards:has(.scc-fg-row--menu) { position: relative; z-index: 40; }
   .scc-fg-pm { position: absolute; top: 100%; left: 0; right: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: var(--dm-surface-high); border: 2px solid var(--dm-gold); border-radius: var(--dm-radius-lg); box-shadow: 0 18px 32px var(--dm-menu-shadow); animation: scc-fg-acc-open 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
@@ -24430,6 +24430,12 @@ function sccFgStackStrips() {
     Array.prototype.forEach.call(tiles, function(t) {
       if (tiles.length > 1 && t.dataset.choices !== String(tiles.length)) t.dataset.choices = String(tiles.length);
     });
+    // Phones: a lone tab with nothing to choose under it gets no Change button.
+    if (tiles.length === 1 && tiles[0].hasAttribute('data-has-sub')) {
+      var found = sccFgFindScenarioCardsBlockByDomId(card.id);
+      var solo = !!found && (found.block.cards || []).length === 1 && sccFgPmIsLeaf(sccFgPmUnder(sccFgPmSets(found.block.cards[0]), [], false));
+      if (solo !== tiles[0].hasAttribute('data-solo')) tiles[0].toggleAttribute('data-solo', solo);
+    }
   });
 }
 // Builds the accordion under the open tab of each outermost set from the
@@ -24546,15 +24552,16 @@ document.addEventListener('click', function(e) {
 // Which tab the DM has tapped in each set, this visit. A set opens on its first
 // tab by itself, and that must never look like a pick (DM 2026-12-31).
 var SCC_FG_PM_PICKED = {};
-// The picks under the open choice, shown on the closed phone bar.
+// What is showing under the open choice, one line each, on the closed phone bar.
+// It names what you are reading, tapped or not; gold in the menu stays for taps.
 function sccFgAccPath(card) {
   return sccFgSetChildren(card).map(function(child) {
     var t = child.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile--active');
     var name = t && t.querySelector('.scc-fg-sc-tile-title');
-    if (!name || SCC_FG_PM_PICKED[child.id] !== sccFgPmShown(child.id)) return '';
+    if (!name) return '';
     var deeper = sccFgAccPath(child);
-    return name.textContent + (deeper ? ' \u203A ' + deeper : '');
-  }).filter(Boolean).join(' \u00B7 ');
+    return '\u203A ' + name.textContent + (deeper ? '\n' + deeper : '');
+  }).filter(Boolean).join('\n');
 }
 // Phones: the menu is built from the guide's data, so opening sections never
 // changes the page. Only picking a row does.
@@ -24581,12 +24588,46 @@ function sccFgPmShown(domId) {
   var tiles = set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile');
   return Array.prototype.findIndex.call(tiles, function(t) { return t.classList.contains('scc-fg-sc-tile--active'); });
 }
+// A card's own words or decision, apart from the sets nested in it.
+function sccFgPmOwn(card) {
+  return !!(card.decision || card.combat_encounter_id || (card.blocks || []).some(function(bl) { return bl && bl.category !== 'scenario_cards'; }));
+}
+// What the menu lists under a card. A set with only one choice adds no level of
+// its own: what is under that choice is listed directly (DM 2026-12-31).
+function sccFgPmUnder(sets, path, onPage) {
+  var out = [];
+  sets.forEach(function(set) {
+    var cards = set.b.cards || [];
+    if (cards.length !== 1 || sccFgPmLocked(cards[0])) { out.push({ set: set, path: path, onPage: onPage }); return; }
+    var steps = path.concat([[set.id, 0]]);
+    var below = sccFgPmUnder(sccFgPmSets(cards[0]), steps, onPage && sccFgPmShown(set.id) === 0);
+    if (!below.length || sccFgPmOwn(cards[0])) out.push({ read: cards[0], path: steps });
+    out = out.concat(below);
+  });
+  return out;
+}
+// Nothing to choose between: the card is picked straight from its own row.
+function sccFgPmIsLeaf(under) {
+  return !under.length || (under.length === 1 && !!under[0].read);
+}
 function sccFgPmEl(tag, cls, text) {
   var el = document.createElement(tag);
   el.className = cls;
   if (text) el.textContent = text;
   if (tag === 'button') el.type = 'button';
   return el;
+}
+function sccFgPmRead(box, card, steps, pick) {
+  var page = sccFgPmEl('button', 'scc-fg-pm-row scc-fg-pm-row--own', 'Read: ' + (card.title || ''));
+  page.addEventListener('click', function() { pick(steps); });
+  box.appendChild(page);
+}
+function sccFgPmFill(box, under, pick) {
+  under.forEach(function(u) {
+    if (u.read) { sccFgPmRead(box, u.read, u.path, pick); return; }
+    if (u.set.b.label && u.path.length) box.appendChild(sccFgPmEl('div', 'scc-fg-pm-head', u.set.b.label));
+    sccFgPmList(box, u.set.b, u.set.id, u.path, u.onPage, pick);
+  });
 }
 // path: the [set, tab] steps to reach this row; onPage: every step above is showing.
 function sccFgPmList(box, block, domId, path, onPage, pick) {
@@ -24595,7 +24636,7 @@ function sccFgPmList(box, block, domId, path, onPage, pick) {
   (block.cards || []).forEach(function(card, i) {
     var steps = path.concat([[domId, i]]);
     var locked = sccFgPmLocked(card);
-    var sets = locked ? [] : sccFgPmSets(card);
+    var under = locked ? [] : sccFgPmUnder(sccFgPmSets(card), steps, i === shown);
     var row = sccFgPmEl('button', 'scc-fg-pm-row');
     var portrait = sccFgScenarioCardPortraitHtml(card.image_entity || card.entity);
     if (portrait) row.innerHTML = portrait;
@@ -24603,7 +24644,7 @@ function sccFgPmList(box, block, domId, path, onPage, pick) {
     row.appendChild(sccFgPmEl('span', 'scc-fg-pm-name', card.title || ''));
     if (card.tile_note) row.appendChild(sccFgPmEl('span', 'scc-fg-sc-tile-note', card.tile_note));
     box.appendChild(row);
-    if (!sets.length) {
+    if (sccFgPmIsLeaf(under)) {
       if (locked) row.appendChild(sccFgPmEl('span', 'scc-fg-pm-lock', '\uD83D\uDD12'));
       if (i === chosen) row.classList.add('scc-fg-pm-row--picked');
       row.setAttribute('aria-pressed', i === chosen);
@@ -24622,16 +24663,8 @@ function sccFgPmList(box, block, domId, path, onPage, pick) {
       var open = sub.hidden;
       // Built on first opening, so every level starts shut.
       if (open && !sub.childNodes.length) {
-        var own = card.decision || card.combat_encounter_id || (card.blocks || []).some(function(bl) { return bl && bl.category !== 'scenario_cards'; });
-        if (own) {
-          var page = sccFgPmEl('button', 'scc-fg-pm-row scc-fg-pm-row--own', 'Read: ' + (card.title || ''));
-          page.addEventListener('click', function() { pick(steps); });
-          sub.appendChild(page);
-        }
-        sets.forEach(function(set) {
-          if (set.b.label) sub.appendChild(sccFgPmEl('div', 'scc-fg-pm-head', set.b.label));
-          sccFgPmList(sub, set.b, set.id, steps, i === shown, pick);
-        });
+        if (sccFgPmOwn(card)) sccFgPmRead(sub, card, steps, pick);
+        sccFgPmFill(sub, under, pick);
       }
       sub.hidden = !open;
       row.setAttribute('aria-expanded', open);
@@ -24649,7 +24682,7 @@ function sccFgPmOpen(row) {
   var found = sccFgFindScenarioCardsBlockByDomId(card.id);
   if (!found) return;
   var menu = sccFgPmEl('div', 'scc-fg-pm');
-  sccFgPmList(menu, found.block, card.id, [], true, function(steps) {
+  var pick = function(steps) {
     sccFgPmClose();
     var last = steps[steps.length - 1][0];
     steps.forEach(function(step) {
@@ -24662,7 +24695,8 @@ function sccFgPmOpen(row) {
     sccFgSyncAccordion();
     var set = document.getElementById(last);
     if (set) sccJumpScrollTo(set, 12, 'smooth');
-  });
+  };
+  sccFgPmFill(menu, sccFgPmUnder([{ b: found.block, id: card.id }], [], true), pick);
   row.appendChild(menu);
   row.classList.add('scc-fg-row--menu');
   // Fill the room down to the bottom tab bar, and scroll inside it.
@@ -24681,7 +24715,7 @@ document.addEventListener('click', function(e) {
   var row = tile && tile.parentElement;
   var was = !!row && row.classList.contains('scc-fg-row--menu');
   sccFgPmClose();
-  if (!row || !(tile.dataset.choices || tile.hasAttribute('data-has-sub'))) return;
+  if (!row || tile.dataset.solo !== undefined || !(tile.dataset.choices || tile.hasAttribute('data-has-sub'))) return;
   e.preventDefault(); e.stopPropagation();
   if (!was) sccFgPmOpen(row);
 }, true);
