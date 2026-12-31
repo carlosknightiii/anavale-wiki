@@ -2,7 +2,9 @@
 // Built from the headings already on the page, so every renderer gets it with
 // no extra code. Wide screens: a rail beside the article that stays put and
 // marks the section you are reading. Narrower screens (or once hidden): a gold
-// Contents button that opens the same list. A page needs two headings to get one.
+// Contents button that opens the same list. A page needs two headings and at
+// least half a screen of scrolling to get one. The rail starts under the header
+// picture and sticks once you scroll past it.
 (function() {
   var content = document.getElementById('wiki-content');
   var frame   = document.getElementById('wiki-frame');
@@ -20,6 +22,8 @@
   var current = -1;      // -1 = (Top)
   var pinned = null;     // the entry just clicked, held until you scroll yourself
   var opened = {};       // parent index -> true/false, when you use a chevron
+  var longEnough = false; // this page scrolls far enough to need a menu
+  var flashTimer = null;
 
   function hidden() { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { return false; } }
   function setHidden(v) { try { localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch (e) {} }
@@ -107,21 +111,51 @@
     if (next !== current) { current = next; opened = {}; mark(); }
   }
 
+  // A short page has nowhere to jump to, so it gets no menu. Once shown it stays
+  // for that page, so pictures loading can't make it blink.
   function layout() {
-    var has = items.length > 1;
+    var scrolls = document.documentElement.scrollHeight - window.innerHeight;
+    if (scrolls >= window.innerHeight * 0.5) longEnough = true;
+    var has = items.length > 1 && longEnough;
     frame.classList.toggle('has-toc', has);
     frame.classList.toggle('toc-hidden', hidden());
     if (!has) closePop();
+    place();
+  }
+
+  // Distance from the top of .main, ignoring any entrance animation.
+  function topOf(el) {
+    var y = 0;
+    while (el && el !== frame.offsetParent) { y += el.offsetTop; el = el.offsetParent; }
+    return y;
+  }
+
+  // Start the rail below the header picture (or page title), which then runs the
+  // full width above it.
+  function place() {
+    content.querySelectorAll('.wiki-toc-span').forEach(function(n) { n.classList.remove('wiki-toc-span'); });
+    rail.style.marginTop = '';
+    if (!frame.classList.contains('has-toc') || !rail.offsetParent) return;
+    var head = content.querySelector('.nx-hero, .page-header');
+    if (head) {
+      head.classList.add('wiki-toc-span');
+      for (var n = head; n && n !== content; n = n.parentElement) {
+        for (var p = n.previousElementSibling; p; p = p.previousElementSibling) p.classList.add('wiki-toc-span');
+      }
+    }
+    var y = head ? topOf(head) + head.offsetHeight + 8
+                 : (items[0] ? topOf(items[0].el) - 64 : 0);
+    rail.style.marginTop = Math.max(0, y - topOf(frame)) + 'px';
   }
 
   function build() {
     var list = collect();
     var nextSig = window.location.hash + '|' + list.map(function(x) { return (x.sub ? '-' : '') + x.label; }).join('|');
     var same = nextSig === sig && list.every(function(x, i) { return items[i] && items[i].el === x.el; });
-    if (same) return;
+    if (same) { layout(); return; }
     var samePage = nextSig === sig;
     sig = nextSig; items = list;
-    if (!samePage) { current = -1; pinned = null; opened = {}; closePop(); rail.scrollTop = 0; }
+    if (!samePage) { current = -1; pinned = null; opened = {}; longEnough = false; closePop(); rail.scrollTop = 0; }
     else if (current >= items.length) current = -1;
     layout();
     if (items.length > 1) { render(); spy(); }
@@ -145,7 +179,20 @@
     mark();
     var behavior = calm() ? 'auto' : 'smooth';
     if (i < 0) window.scrollTo({ top: 0, behavior: behavior });
-    else ((items[i].el.classList.contains('nx-sec-h') && items[i].el.closest('.nx-sec')) || items[i].el).scrollIntoView({ behavior: behavior, block: 'start' });
+    else {
+      var target = (items[i].el.classList.contains('nx-sec-h') && items[i].el.closest('.nx-sec')) || items[i].el;
+      target.scrollIntoView({ behavior: behavior, block: 'start' });
+      flash(items[i].el);
+    }
+  }
+
+  // Near the end of a page a section can't reach the top, so light it up too.
+  function flash(el) {
+    content.querySelectorAll('.wiki-toc-flash').forEach(function(n) { n.classList.remove('wiki-toc-flash'); });
+    clearTimeout(flashTimer);
+    void el.offsetWidth;
+    el.classList.add('wiki-toc-flash');
+    flashTimer = setTimeout(function() { el.classList.remove('wiki-toc-flash'); }, 1600);
   }
 
   document.addEventListener('click', function(e) {
@@ -175,6 +222,7 @@
       setHidden(toggle.getAttribute('data-toc') === 'hide');
       closePop();
       layout();
+      spy();
     }
   });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closePop(); });
@@ -195,6 +243,14 @@
     requestAnimationFrame(function() { queued = false; spy(); });
   }, { passive: true });
   window.addEventListener('resize', function() { closePop(); build(); spy(); });
+  // Pictures and fonts change the page's height after it is drawn.
+  if ('ResizeObserver' in window) {
+    var sizing = null;
+    new ResizeObserver(function() {
+      clearTimeout(sizing);
+      sizing = setTimeout(build, 80);
+    }).observe(content);
+  }
 
   // Pages are drawn and redrawn by several renderers (route changes, the live
   // data refresh, calendar tabs), so follow the content itself.
