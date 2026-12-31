@@ -2124,7 +2124,7 @@ var PL_TILE_DEFAULT = {
 };
 var PL_PEOPLE_GROUPS = [
   ['leadership', 'Leadership'], ['law', 'Law'], ['officials', 'Officials'], ['organizations', 'Organizations'],
-  ['business', 'Business'], ['faith', 'Faith'], ['memory', 'In Memory']
+  ['business', 'Business'], ['faith', 'Faith'], ['visitors', 'Guests and Visitors'], ['memory', 'In Memory']
 ];
 var PL_TIERS = { 1: 'Town Leader', 2: 'Law Enforcement Leader', 3: 'Most Influential' };
 
