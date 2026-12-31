@@ -1,5 +1,5 @@
 // ══ WIKI.JS — Anavale Wiki ═══════════════════════════════════════════════════
-// Navigation, sidebar, renderers, search, wiki-links, spellbook.
+// Navigation, top-bar menus, renderers, search, wiki-links, spellbook.
 // Requires: data/regions.js, nations.js, cities.js, creatures.js,
 //           organizations.js, characters.js, pois.js, items.js, religions.js, index.js
 //           js/router.js (loaded before this file)
@@ -162,18 +162,6 @@ function getAccState(key) {
   try { return sessionStorage.getItem('acc-' + key); } catch(e) { return null; }
 }
 
-// Line icons for the sidebar sections (stroke uses currentColor)
-var NAV_ICONS = {
-  intro:     '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
-  world:     '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  regions:   '<path d="M3 20l6-11 4 7 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>',
-  creatures: '<circle cx="6" cy="10" r="2"/><circle cx="10" cy="5.5" r="2"/><circle cx="14" cy="5.5" r="2"/><circle cx="18" cy="10" r="2"/><path d="M12 11c-3 0-5.5 3.5-5.5 6 0 2 1.5 3 3 3 1 0 1.6-.6 2.5-.6s1.5.6 2.5.6c1.5 0 3-1 3-3 0-2.5-2.5-6-5.5-6z"/>',
-  society:   '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.9-.4 5.5 1.8 5.5 5.8"/>',
-  faiths:    '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
-};
-function navIcon(key) {
-  return '<span class="nav-sec-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (NAV_ICONS[key] || '') + '</svg></span>';
-}
 var NAV_CHEVRON = '<svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 function makeAccordion(key, label, childrenHtml, defaultOpen, count) {
@@ -190,19 +178,11 @@ function makeAccordion(key, label, childrenHtml, defaultOpen, count) {
     + '</div></div>';
 }
 
-// Top-level section: icon tile, title, chevron
-function makeSectionAccordion(key, icon, label, childrenHtml, defaultOpen) {
-  var stored = getAccState(key);
-  var open   = stored !== null ? stored === '1' : !!defaultOpen;
-  var openCls = (open ? ' open' : '') + (defaultOpen ? ' has-active' : '');
-  return '<button class="nav-section-accordion-header' + openCls + '" data-key="' + esc(key) + '" aria-expanded="' + open + '" onclick="toggleAccordion(this)">'
-    + navIcon(icon)
-    + '<span class="nav-sec-label">' + esc(label) + '</span>'
-    + NAV_CHEVRON
-    + '</button>'
-    + '<div class="nav-accordion-body nav-sec-body' + (open ? ' open' : '') + '"><div class="nav-acc-inner">'
-    + childrenHtml
-    + '</div></div>';
+// One top-bar menu: a button and the panel that drops from it
+function makeNavGroup(label, childrenHtml) {
+  return '<div class="wnav-group">'
+    + '<button type="button" class="wnav-link" aria-expanded="false" onclick="toggleNavGroup(this)">' + esc(label) + NAV_CHEVRON + '</button>'
+    + '<div class="wnav-drop">' + childrenHtml + '</div></div>';
 }
 
 // Teaser entries get a small "rumoured" marker instead of an emoji
@@ -216,7 +196,7 @@ function navLink(label, hash, activeHash, isHtml) {
     + (isHtml ? label : esc(label)) + '</button>';
 }
 
-// Creature tier groups, shared by the sidebar and the Bestiary page
+// Creature tier groups, shared by the Creatures menu and the Bestiary page
 var TIER_GROUPS = [
   { key: 'merry',      label: 'The Merry',       tiers: ['merry'] },
   { key: 'common',     label: 'Common',           tiers: ['common'] },
@@ -245,24 +225,13 @@ function buildSidebar() {
 
   var html = '';
 
-  // ── Introduction ──────────────────────────────────
-  var introActive = (currentHash === 'home');
-  html += '<div class="nav-section">'
-    + makeSectionAccordion('intro', 'intro', 'Introduction',
-        navLink('Welcome to Anavale', 'home', currentHash), introActive)
-    + '</div>';
-
-  // ── The World ──────────────────────────────────────
-  var worldActive = ['gigglegloom','spells','color','gods','calendar','weather'].indexOf(currentHash) >= 0;
-  html += '<div class="nav-section">'
-    + makeSectionAccordion('world', 'world', 'The World',
-        navLink('The Gigglegloom', 'gigglegloom', currentHash)
-        + navLink('Spellbook', 'spells', currentHash)
-        + navLink('Color & The Dimming', 'color', currentHash)
-        + navLink('The Gods', 'gods', currentHash)
-        + navLink('The Calendar', 'calendar', currentHash)
-        + navLink('Weather', 'weather', currentHash), worldActive)
-    + '</div>';
+  // ── World ──────────────────────────────────────
+  html += makeNavGroup('World',
+      navLink('Color & The Dimming', 'color', currentHash)
+      + navLink('The Gigglegloom', 'gigglegloom', currentHash)
+      + navLink('The Calendar', 'calendar', currentHash)
+      + navLink('Weather', 'weather', currentHash)
+      + navLink('Rumours & Hearsay', 'rumors', currentHash));
 
   // ── Regions (only show if at least one visible/teaser entry beneath) ──
   var regionOrder = ['caparia', 'nombi', 'sohot', 'jugabi'];
@@ -322,13 +291,6 @@ function buildSidebar() {
     regionAccordions += makeAccordion('region-' + rId, esc(rLabel), innerHtml);
   });
 
-  if (regionAccordions) {
-    var regActive = currentHash.indexOf('region/') === 0 || currentHash.indexOf('nation/') === 0 || currentHash.indexOf('city/') === 0;
-    html += '<div class="nav-section">'
-      + makeSectionAccordion('regions-section', 'regions', 'Regions', regionAccordions, regActive)
-      + '</div>';
-  }
-
   // ── Creatures (accordion by tier group, visibility-filtered) ────────────
 
   var creatureInner = '';
@@ -348,16 +310,22 @@ function buildSidebar() {
       + makeAccordion('tier-' + grp.key, esc(grp.label), links, false, grpCreatures.length)
       + '</div>';
   });
-  if (hasCreatures) {
-    var creatActive = currentHash === 'creatures' || currentHash.indexOf('creature/') === 0;
-    html += '<div class="nav-section">'
-      + makeSectionAccordion('creatures-section', 'creatures', 'Creatures',
-          navLink('All Creatures', 'creatures', currentHash) + creatureInner, creatActive)
-      + '</div>';
+  // ── Places (regions, points of interest) ──────
+  var placeContent = regionAccordions;
+  var visPois = pois.filter(function(p) { return getVisibility(p) !== 'hidden'; })
+    .sort(function(a,b) { return a.name.localeCompare(b.name); });
+  if (visPois.length) {
+    var poiLinks = visPois.map(function(p) {
+      var pVis   = getVisibility(p);
+      var pLabel = navLabel(p.name, pVis);
+      return '<div class="nav-level-2">' + navLink(pLabel, 'poi/' + p.id, currentHash, true) + '</div>';
+    }).join('');
+    placeContent += makeAccordion('pois', 'Points of Interest', poiLinks, false, visPois.length);
   }
+  if (placeContent) html += makeNavGroup('Places', placeContent);
 
-  // ── Society (orgs, items, pois, rumors) ──────────
-  var societyContent = '';
+  // ── People (characters, organizations) ──────────
+  var orgSection = '';
 
   // Organizations — filtered by visibility
   var ORG_CATS = [
@@ -381,20 +349,10 @@ function buildSidebar() {
       + '</div>';
   });
   if (orgInner) {
-    societyContent += makeAccordion('organizations', 'Organizations', orgInner);
+    orgSection = makeAccordion('organizations', 'Organizations', orgInner);
   }
 
-  // Items — filtered by visibility
-  var visItems = items.filter(function(it) { return getVisibility(it) !== 'hidden'; })
-    .sort(function(a,b) { return a.name.localeCompare(b.name); });
-  if (visItems.length) {
-    var itemLinks = visItems.map(function(it) {
-      var itVis   = getVisibility(it);
-      var itLabel = navLabel(it.name, itVis);
-      return '<div class="nav-level-2">' + navLink(itLabel, 'item/' + it.id, currentHash, true) + '</div>';
-    }).join('');
-    societyContent += makeAccordion('items', 'Notable Items', itemLinks, false, visItems.length);
-  }
+  var peopleContent = '';
 
   // Characters — filtered by visibility, sorted by name
   var chars = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
@@ -406,49 +364,47 @@ function buildSidebar() {
       var cLabel = navLabel(c.name, cVis);
       return '<div class="nav-level-2">' + navLink(cLabel, 'character/' + c.id, currentHash, true) + '</div>';
     }).join('');
-    societyContent += makeAccordion('characters', 'Characters', charLinks, false, visChars.length);
+    peopleContent += makeAccordion('characters', 'Characters', charLinks, false, visChars.length);
   }
 
-  // POIs — filtered by visibility
-  var visPois = pois.filter(function(p) { return getVisibility(p) !== 'hidden'; })
-    .sort(function(a,b) { return a.name.localeCompare(b.name); });
-  if (visPois.length) {
-    var poiLinks = visPois.map(function(p) {
-      var pVis   = getVisibility(p);
-      var pLabel = navLabel(p.name, pVis);
-      return '<div class="nav-level-2">' + navLink(pLabel, 'poi/' + p.id, currentHash, true) + '</div>';
-    }).join('');
-    societyContent += makeAccordion('pois', 'Points of Interest', poiLinks, false, visPois.length);
+  peopleContent += orgSection;
+  if (peopleContent) html += makeNavGroup('People', peopleContent);
+
+  // ── Creatures ──────────────────────────────────
+  if (hasCreatures) {
+    html += makeNavGroup('Creatures', navLink('All Creatures', 'creatures', currentHash) + creatureInner);
   }
 
-  // Rumors — direct link (no extra accordion wrapper needed)
-  societyContent += navLink('Rumours & Hearsay', 'rumors', currentHash);
-
-  var societyActive = currentHash.indexOf('org/') === 0 || currentHash.indexOf('item/') === 0 || currentHash.indexOf('character/') === 0
-    || currentHash.indexOf('poi/') === 0 || currentHash === 'rumors';
-  html += '<div class="nav-section">'
-    + makeSectionAccordion('society-section', 'society', 'Society', societyContent, societyActive)
-    + '</div>';
-
-  // ── Faiths (religions, visibility-filtered) ──────────────────────
+  // ── Faith (the gods, religions) ──────────────────
   var religions = typeof RELIGIONS !== 'undefined' ? RELIGIONS : [];
   var visReligions = religions.filter(function(r) { return getVisibility(r) !== 'hidden'; })
     .sort(function(a,b) { return a.name.localeCompare(b.name); });
+  var faithContent = navLink('The Gods', 'gods', currentHash);
   if (visReligions.length) {
-    var faithContent = '';
+    faithContent += navLink('All Faiths', 'faiths', currentHash);
     visReligions.forEach(function(r) {
-      var rVis   = getVisibility(r);
-      var rLabel = navLabel(r.name, rVis);
+      var rLabel = navLabel(r.name, getVisibility(r));
       faithContent += navLink(rLabel, 'religion/' + r.id, currentHash, true);
     });
-    faithContent = navLink('Overview', 'faiths', currentHash) + faithContent;
-    var faithActive = currentHash === 'faiths' || currentHash.indexOf('religion/') === 0;
-    html += '<div class="nav-section">'
-      + makeSectionAccordion('faiths-section', 'faiths', 'Faith & Religion', faithContent, faithActive)
-      + '</div>';
   }
+  html += makeNavGroup('Faith', faithContent);
+
+  // ── Spells & Items ──────────────────────────────
+  var gearContent = navLink('Spellbook', 'spells', currentHash);
+  var visItems = items.filter(function(it) { return getVisibility(it) !== 'hidden'; })
+    .sort(function(a,b) { return a.name.localeCompare(b.name); });
+  if (visItems.length) {
+    var itemLinks = visItems.map(function(it) {
+      var itVis   = getVisibility(it);
+      var itLabel = navLabel(it.name, itVis);
+      return '<div class="nav-level-2">' + navLink(itLabel, 'item/' + it.id, currentHash, true) + '</div>';
+    }).join('');
+    gearContent += makeAccordion('items', 'Notable Items', itemLinks, false, visItems.length);
+  }
+  html += makeNavGroup('Spells & Items', gearContent);
 
   nav.innerHTML = html;
+  updateSidebarActive(currentHash);
 }
 
 // ══ SEARCH ═══════════════════════════════════════════════════════════════════

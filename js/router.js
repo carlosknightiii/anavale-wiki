@@ -92,36 +92,44 @@ function updateSidebarActive(hash) {
   // Auto-open parent accordion if nested item is active
   var activeLink = document.querySelector('[data-hash="' + hash + '"]');
 
-  // Highlight only the section that holds the current page
-  document.querySelectorAll('.nav-section-accordion-header.has-active').forEach(function(el) { el.classList.remove('has-active'); });
-  var sec = activeLink && activeLink.closest ? activeLink.closest('.nav-section') : null;
-  var secHdr = sec ? sec.querySelector('.nav-section-accordion-header') : null;
-  if (secHdr) secHdr.classList.add('has-active');
+  // Highlight the top-bar menu that holds the current page
+  document.querySelectorAll('.wnav-link.has-active').forEach(function(el) { el.classList.remove('has-active'); });
+  var group = activeLink && activeLink.closest ? activeLink.closest('.wnav-group') : null;
+  if (group) group.querySelector('.wnav-link').classList.add('has-active');
   if (activeLink) {
     var parent = activeLink.parentElement;
     while (parent) {
       if (parent.classList.contains('nav-accordion-body')) {
         parent.classList.add('open');
         var hdr = parent.previousElementSibling;
-        if (hdr && (hdr.classList.contains('nav-accordion-header') || hdr.classList.contains('nav-section-accordion-header'))) {
+        if (hdr && hdr.classList.contains('nav-accordion-header')) {
           hdr.classList.add('open');
           hdr.setAttribute('aria-expanded', 'true');
         }
       }
       parent = parent.parentElement;
     }
-    // Keep the current page visible in the sidebar
-    var sb = document.getElementById('wiki-sidebar');
-    if (sb && activeLink.closest && activeLink.closest('#wiki-sidebar')) {
-      var r = activeLink.getBoundingClientRect(), sr = sb.getBoundingClientRect();
-      if (r.top < sr.top + 80 || r.bottom > sr.bottom - 40) sb.scrollTop += r.top - sr.top - sr.height / 3;
-    }
   }
 }
 
-// ── Mobile drawer (index.html .mobile-bar) ──
+// ── Top bar (index.html .wnav): dropdown menus, phone menu and search ──
+function closeNavGroups(except) {
+  document.querySelectorAll('.wnav-group.open').forEach(function(g) {
+    if (g === except) return;
+    g.classList.remove('open');
+    g.querySelector('.wnav-link').setAttribute('aria-expanded', 'false');
+  });
+}
+function toggleNavGroup(btn) {
+  var group = btn.parentElement;
+  var open = !group.classList.contains('open');
+  closeNavGroups(group);
+  group.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', String(open));
+}
 function setMobileNav(open) {
   document.body.classList.toggle('nav-open', !!open);
+  if (open) document.body.classList.remove('search-open');
   var btn = document.getElementById('mobile-nav-btn');
   if (btn) {
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -129,13 +137,25 @@ function setMobileNav(open) {
   }
 }
 function toggleMobileNav() { setMobileNav(!document.body.classList.contains('nav-open')); }
-function closeMobileNav() { setMobileNav(false); }
+function closeMobileNav() {
+  setMobileNav(false);
+  closeNavGroups();
+  document.body.classList.remove('search-open');
+}
 function openMobileSearch() {
-  setMobileNav(true);
+  var open = !document.body.classList.contains('search-open');
+  closeMobileNav();
+  document.body.classList.toggle('search-open', open);
   var input = document.getElementById('wiki-search');
-  if (input) setTimeout(function() { input.focus(); }, 250);
+  if (open && input) input.focus();
 }
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeMobileNav(); });
+document.addEventListener('click', function(e) {
+  if (!e.target.closest) return;
+  // A page link closes the menus, also when it is the page you are on
+  if (e.target.closest('.wnav .nav-link, .wnav .search-result')) closeMobileNav();
+  else if (!e.target.closest('.wnav-group')) closeNavGroups();
+});
 
 // Scroll memory (DM 2026-12-21): Back and Forward return to where you were on
 // that page, and a data refresh re-render keeps your place. Each history entry
