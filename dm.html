@@ -9638,7 +9638,7 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
 @media (prefers-reduced-motion: reduce) { .scc-fg-acc { animation: none; } }
 /* One look for every level of a nested choice: the desktop side menu and the
    phone list share these rows (DM 2026-12-31). */
-.scc-fg-sc-tile-note { flex: none; font: 700 var(--fg-type-label) var(--font-sans); color: var(--dm-red); white-space: nowrap; }
+.scc-fg-sc-tile-note { display: block; font: 700 var(--fg-type-label)/1.3 var(--font-sans); color: var(--dm-red); }
 .scc-fg-acc-item, .scc-fg-pm-row { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px; box-sizing: border-box; text-align: left; border: 0; border-radius: var(--dm-radius); background: var(--dm-surface-mid); color: var(--dm-text); font: 700 var(--fg-type-body)/1.25 var(--font-sans); cursor: pointer; -webkit-user-select: none; user-select: none; }
 .scc-fg-acc-item:hover { background: var(--dm-surface-high); }
 .scc-fg-acc-item:focus-visible { outline: 2px solid var(--dm-gold); outline-offset: 1px; }
@@ -21939,13 +21939,13 @@ function sccFgOneScenarioCardsHtml(b, idx, activeIdx) {
       + '<span class="scc-fg-sc-tile-thumb">' + portrait + '</span>'
       + '<span class="scc-fg-sc-tile-text">'
         + '<span class="scc-fg-sc-tile-title">' + sccEsc(card.title || '') + '</span>'
+        // card.tile_note: a short red condition under the tab name ("if captured").
+        + (card.tile_note ? '<span class="scc-fg-sc-tile-note">' + sccEsc(card.tile_note) + '</span>' : '')
         + '<span class="scc-fg-sc-tile-meta">'
           + (typeof sccCalDurChip === 'function' ? sccCalDurChip(card) : '')
           + (loggedTile || (!card.decision && status === 'completed') ? '<span class="scc-fg-sc-tile-check" title="Done">&#10003;</span>' : '')
         + '</span>'
       + '</span>'
-      // card.tile_note: a short red condition beside the tab name ("if captured").
-      + (card.tile_note ? '<span class="scc-fg-sc-tile-note">' + sccEsc(card.tile_note) + '</span>' : '')
     + '</div>';
   }).join('');
   var bodyHtml = sccFgScenarioCardBodyHtml(b, cards[active], domId, active);
@@ -22201,10 +22201,10 @@ function sccFgQuestionPanelLeftHtml(b, domId, activeId) {
       return '<button type="button" class="scc-fg-qp-btn' + (active ? ' scc-fg-qp-btn--active' : '') + (completed ? ' scc-fg-qp-btn--completed' : '') + (locked ? ' scc-fg-qp-btn--locked' : '') + '"'
           + ' data-question-id="' + sccEsc(q.id) + '" data-qp-search="' + sccEsc(sccFgQuestionSearchText(q)) + '"'
           + ' onclick="sccFgSwitchQuestionPanelQuestion(\'' + escQ(domId) + '\', \'' + escQ(q.id) + '\', this)">'
-        + checkHtml
         + '<span class="scc-fg-qp-btn-label">' + sccEsc(q.label || '')
           + (locked ? '<span class="scc-fg-qp-btn-lock">&#128274; Unlocks after: ' + sccEsc(sccFgQuestionUnlockLabel(q)) + '</span>' : '')
         + '</span>'
+        + checkHtml
       + '</button>';
     }).join('');
     return '<div class="scc-fg-qp-groupwrap" data-qp-gi="' + gi + '">' + headerHtml + '<div class="scc-fg-qp-group">' + btns + '</div></div>';
@@ -22315,9 +22315,9 @@ function sccFgQuestionRefInnerHtml(b) {
         + ' title="' + (completed ? 'Click to mark not completed' : 'Click to mark completed') + '">' + (completed ? '&#10003;' : '') + '</span>';
     return '<div class="scc-fg-qref-item' + (open ? ' scc-fg-qref-item--open' : '') + (completed ? ' scc-fg-qref-item--done' : '') + (locked ? ' scc-fg-qref-item--locked' : '') + '">'
       + '<button type="button" class="scc-fg-qref-q" aria-expanded="' + open + '" onclick="sccFgToggleQuestionRef(this, \'' + escQ(key) + '\')">'
-        + check
         + '<span class="scc-fg-qref-qlabel">' + sccEsc(q.label || '') + (locked ? '<span class="scc-fg-qp-btn-lock">&#128274; Unlocks after: ' + sccEsc(sccFgQuestionUnlockLabel(q)) + '</span>' : '') + '</span>'
         + '<span class="scc-fg-qref-chev" aria-hidden="true">&#9662;</span>'
+        + check
       + '</button>'
       + (open ? '<div class="scc-fg-qref-a" data-qp-dom="' + sccEsc(domId) + '" data-qp-q="' + sccEsc(id) + '">' + sccFgRenderDoc(q.blocks || []) + '</div>' : '')
     + '</div>';
@@ -24498,11 +24498,12 @@ function sccFgAccHtml(card) {
       var thumb = t.querySelector('.scc-fg-sc-tile-thumb');
       var title = t.querySelector('.scc-fg-sc-tile-title');
       var done = t.querySelector('.scc-fg-sc-tile-check');
+      var note = t.querySelector('.scc-fg-sc-tile-note');
       var sub = t.hasAttribute('data-has-sub');
       var shut = !!t.dataset.accShut;
       var deeper = on && !shut ? sccFgAccHtml(child) : '';
       return '<button type="button" class="scc-fg-acc-item' + (on ? ' scc-fg-acc-item--on' : '') + (on && sub && !shut ? ' scc-fg-acc-item--open' : '') + '" data-acc-set="' + sccEsc(child.id) + '" data-acc-i="' + i + '"' + (on ? ' aria-current="true"' : '') + '>'
-        + (thumb ? thumb.outerHTML : '') + '<span class="scc-fg-acc-name">' + sccEsc(title ? title.textContent : '') + '</span>' + (done ? done.outerHTML : '')
+        + (thumb ? thumb.outerHTML : '') + '<span class="scc-fg-acc-name">' + sccEsc(title ? title.textContent : '') + (note ? note.outerHTML : '') + '</span>' + (done ? done.outerHTML : '')
         + (sub ? '<span class="scc-fg-pm-chev" aria-hidden="true">' + SCC_FG_CHEVRON + '</span>' : '') + '</button>'
         + (deeper ? '<div class="scc-fg-acc">' + deeper + '</div>' : '');
     }).join('');
@@ -24684,8 +24685,9 @@ function sccFgPmList(box, block, domId, path, onPage, pick) {
     var portrait = sccFgScenarioCardPortraitHtml(card.image_entity || card.entity);
     if (portrait) row.innerHTML = portrait;
     else row.appendChild(sccFgPmEl('span', 'scc-fg-sc-tile-fallback', (card.title || '?').replace(/^(they|the|a|an)\s+/i, '').charAt(0).toUpperCase()));
-    row.appendChild(sccFgPmEl('span', 'scc-fg-pm-name', card.title || ''));
-    if (card.tile_note) row.appendChild(sccFgPmEl('span', 'scc-fg-sc-tile-note', card.tile_note));
+    var name = sccFgPmEl('span', 'scc-fg-pm-name', card.title || '');
+    if (card.tile_note) name.appendChild(sccFgPmEl('span', 'scc-fg-sc-tile-note', card.tile_note));
+    row.appendChild(name);
     box.appendChild(row);
     if (sccFgPmIsLeaf(under)) {
       if (locked) row.appendChild(sccFgPmEl('span', 'scc-fg-pm-lock', '\uD83D\uDD12'));
