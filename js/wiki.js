@@ -1572,6 +1572,8 @@ function renderBestiary(el) {
     + '<div class="wiki-body">' + body + '</div>';
 }
 
+function faithSigil(id) { return 'assets/images/sigils/sigil-' + id + '.svg'; }
+
 // Overview of every visible faith, with the gods each one follows
 function renderFaiths(el) {
   var all = typeof RELIGIONS !== 'undefined' ? RELIGIONS : [];
@@ -1582,6 +1584,7 @@ function renderFaiths(el) {
         .map(function(g) { return titleCase(g.trim()); }).join(' and ');
       return '<div class="entry-card faith-card" data-nav="religion/' + esc(r.id) + '" onclick="navigate(\'religion/' + esc(r.id) + '\')">'
         + (r.image ? '<img class="faith-card-art" src="' + esc(anvThumb(r.image)) + '" alt="" loading="lazy">' : '')
+        + '<img class="faith-card-sigil" src="' + esc(faithSigil(r.id)) + '" alt="" onerror="this.style.display=\'none\'">'
         + '<div class="entry-name">' + navLabel(r.name, getVisibility(r)) + '</div>'
         + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
         + '<div class="entry-body">' + esc(r.summary || '') + '</div></div>';
@@ -2843,6 +2846,7 @@ function renderReligion(id, el) {
   ];
   base.infobox = {
     name: religion.name, sub: 'Faith',
+    figure: { img: faithSigil(religion.id) },
     rows: [
       ['Symbol', esc(religion.symbol || '')],
       ['Deity', (data.gods || []).map(function(g) { return mzLink('gods', g.name); }).join(', ')],
