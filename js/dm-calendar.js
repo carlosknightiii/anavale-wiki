@@ -166,8 +166,8 @@
       // On phones the panel eases in and out instead of blinking.
       var add = host.querySelector('.tb-add');
       var glide = add && add.animate && on !== host.classList.contains('tb-wrap--adding')
-        && window.matchMedia('(max-width: 600px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var shut = { opacity: 0, transform: 'translateY(-8px) scale(0.96)' }, shown = { opacity: 1, transform: 'none' };
+        && window.matchMedia('(max-width: 600px)').matches;
+      var shut = { opacity: 0, transform: calm() ? 'none' : 'translateY(-8px) scale(0.96)' }, shown = { opacity: 1, transform: 'none' };
       var timing = { duration: on ? 380 : 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
       if (glide && !on) {
         add.animate([shown, shut], timing).onfinish = function() { host.classList.remove('tb-wrap--adding'); };
@@ -208,10 +208,12 @@
     if ('ResizeObserver' in window) new ResizeObserver(queue).observe(host);
   }
   // Pinning and unpinning glide. The new layout is applied at once and a
-  // copy of the old one is wiped away over it, animating only clip and
+  // copy of the old one is faded away over it, animating only transform and
   // opacity: resizing the real bar frame by frame re-lays out the whole
   // Field Guide each time, which stutters.
   var ANIM_MS = 450;
+  var GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   var anims = [], ghost = null;
   function stopAnim() {
     anims.forEach(function(a) { a.onfinish = null; a.cancel(); });
@@ -242,7 +244,7 @@
     var top = stuckEls.mark.getBoundingClientRect().top;
     var stuck = getComputedStyle(host).position === 'sticky' && top < pinAt - (was ? 0 : 1);
 
-    var animate = stuck !== was && !!host.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var animate = stuck !== was && !!host.animate;
     var old = animate ? makeGhost(host) : null;
     if (stuck !== was) stopAnim();
 
@@ -259,18 +261,12 @@
 
     ghost = old.el;
     spacer.parentNode.insertBefore(ghost, spacer.nextSibling);
-    var newH = host.offsetHeight;
-    var timing = { duration: ANIM_MS, easing: 'ease-in-out', fill: 'both' };
-    var clip = function(px) { return 'inset(0 0 ' + Math.max(0, px) + 'px 0)'; };
-    anims = [ghost.animate([
-      // Collapsing, the old bar stays solid while its bottom edge rolls up,
-      // so the movement can be seen; it only fades once nearly there.
-      { opacity: 1, clipPath: clip(0) },
-      { opacity: newH < old.height ? 1 : 0, clipPath: clip(old.height - newH), offset: newH < old.height ? 0.65 : 0.3 },
-      { opacity: 0, clipPath: clip(old.height - newH) }
-    ], timing)];
-    // Growing: the full bar is revealed downward from the slim one's height.
-    if (newH > old.height) anims.push(host.animate([{ clipPath: clip(newH - old.height) }, { clipPath: clip(0) }], timing));
+    var grew = host.offsetHeight > old.height;
+    var timing = { duration: ANIM_MS, easing: GLIDE, fill: 'both' };
+    // Collapsing, the old bar lifts away. Growing, the full one eases down.
+    var lift = calm() ? 'none' : 'translateY(-14px)';
+    anims = [ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: grew ? 'none' : lift }], timing)];
+    if (grew) anims.push(host.animate([{ opacity: 0, transform: lift }, { opacity: 1, transform: 'none' }], timing));
     anims[0].onfinish = stopAnim;
     // The real bar slides as the DM header hides or shows: stay on top of it.
     (function follow(g) {
@@ -301,7 +297,13 @@
     var p = Cal.parts(mins);
     var per = Cal.periods[p.periodIdx];
     barEls.bar.className = 'tb-bar tb-bar--' + per.key;
+    var from = barEls.icon.offsetLeft;
     barEls.icon.style.left = 'calc(' + (p.minOfDay / 1440 * 100) + '% - 17px)';
+    // The sun is placed at once, then slides there from where it was.
+    var moved = from - barEls.icon.offsetLeft;
+    if (moved && barEls.icon.animate && !calm() && !barEls.icon.classList.contains('tb-dragging')) {
+      barEls.icon.animate([{ translate: moved + 'px 0' }, { translate: '0 0' }], { duration: 450, easing: GLIDE });
+    }
     barEls.inner.innerHTML = Cal.periodIconSvg(p.periodIdx);
     barEls.period.textContent = per.name;
     barEls.clock.textContent = Cal.clockStr(p.minOfDay);
@@ -324,7 +326,12 @@
   Clock.syncHeaderOffset = function() {
     var header = document.querySelector('.dm-shell-header');
     var h = (header && !header.classList.contains('dm-shell-header--hidden')) ? header.offsetHeight : 0;
+    var bar = stuckEls && stuckEls.host;
+    var was = bar ? bar.getBoundingClientRect().top : 0;
     document.documentElement.style.setProperty('--dm-header-visible-h', h + 'px');
+    // The pinned bar follows the header by sliding, not by jumping.
+    var moved = bar ? was - bar.getBoundingClientRect().top : 0;
+    if (moved && bar.animate && !calm()) bar.animate([{ translate: '0 ' + moved + 'px' }, { translate: '0 0' }], { duration: 220, easing: GLIDE });
     Clock.syncStuck();
   };
 
