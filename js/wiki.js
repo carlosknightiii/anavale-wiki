@@ -57,7 +57,7 @@ function renderNotFound(el, hash) {
     + '<div class="wiki-body">'
     + '<p>The entry <em>' + esc(hash) + '</em> exists in no archive the Compendium can reach — either it has not yet been found, or its story has not yet been written.</p>'
     + '<p>Perhaps the Formery has misfiled it. Perhaps it is hidden. Perhaps it is waiting.</p>'
-    + '<p>Use the navigation on the left to find what you are looking for.</p>'
+    + '<p>Use the menu at the top to find what you are looking for.</p>'
     + '</div>';
 }
 
@@ -1225,28 +1225,124 @@ function renderRumors(el) {
 }
 
 // Every visible creature together, grouped by tier
-function renderBestiary(el) {
-  var all = typeof CREATURES !== 'undefined' ? CREATURES : [];
-  var seen = all.filter(function(c) { return getVisibility(c) !== 'hidden'; })
-    .sort(function(a, b) { return a.name.localeCompare(b.name); });
-  var grouped = TIER_GROUPS.map(function(g) {
-    return { label: g.label, list: seen.filter(function(c) { return g.tiers.indexOf(c.tier) >= 0; }) };
-  });
-  grouped.push({ label: 'Others', list: seen.filter(function(c) {
-    return !TIER_GROUPS.some(function(g) { return g.tiers.indexOf(c.tier) >= 0; });
-  }) });
-  var body = grouped.filter(function(g) { return g.list.length; }).map(function(g) {
-    return '<div class="section-heading">' + esc(g.label) + '</div>'
-      + '<div class="nx-creatures nx-creatures--grid">' + g.list.map(function(c) {
-        var art = c.image
-          ? '<img src="' + esc(anvThumb(c.image)) + '" alt="" loading="lazy">'
-          : '<div class="nx-creature-ph">' + esc(c.name.charAt(0)) + '</div>';
-        return '<figure class="nx-creature" data-nav="creature/' + esc(c.id) + '" onclick="navigate(\'creature/' + esc(c.id) + '\')">'
-          + art + '<figcaption>' + navLabel(c.name, getVisibility(c)) + '</figcaption></figure>';
-      }).join('') + '</div>';
+// ══ PARENT PAGES ═════════════════════════════════════════════════════════════
+// Every entry URL (#org/<id>) has a parent (#org) that lists what is under it.
+function indexCards(type, list) {
+  return '<div class="nx-creatures nx-creatures--grid">' + list.map(function(x) {
+    var hash = type + '/' + x.id, vis = getVisibility(x);
+    var art = x.image && vis !== 'teaser'
+      ? '<img src="' + esc(anvThumb(x.image)) + '" alt="" loading="lazy" decoding="async">'
+      : '<div class="nx-creature-ph" aria-hidden="true">' + esc(navSortName(x.name).charAt(0)) + '</div>';
+    return '<figure class="nx-creature" data-nav="' + esc(hash) + '" onclick="navigate(\'' + esc(hash) + '\')">'
+      + art + '<figcaption>' + navLabel(x.name, vis) + '</figcaption></figure>';
+  }).join('') + '</div>';
+}
+
+// groups: [[heading or '', rows]]; empty groups are left out
+function renderIndexPage(el, type, category, title, subtitle, groups) {
+  var body = groups.filter(function(g) { return g[1].length; }).map(function(g) {
+    return (g[0] ? '<div class="section-heading">' + esc(g[0]) + '</div>' : '')
+      + indexCards(type, g[1].slice().sort(navByName));
   }).join('');
-  el.innerHTML = pageHeader('Bestiary', 'Creatures of Anavale', 'Every creature the Compendium has met so far.')
-    + '<div class="wiki-body">' + body + '</div>';
+  el.innerHTML = pageHeader(category, title, subtitle) + '<div class="wiki-body">' + body + '</div>';
+}
+
+function indexRows(list) {
+  return (list || []).filter(function(x) { return getVisibility(x) !== 'hidden'; });
+}
+
+// Split rows into groups by defs [[heading, test]]; the leftovers go last
+function indexGroups(rows, defs, otherLabel) {
+  var left = rows;
+  var groups = defs.map(function(d) {
+    var hit = left.filter(d[1]);
+    left = left.filter(function(x) { return hit.indexOf(x) < 0; });
+    return [d[0], hit];
+  });
+  groups.push([otherLabel || 'Others', left]);
+  return groups;
+}
+
+function indexByRegion(rows) {
+  var regions = typeof REGIONS !== 'undefined' ? REGIONS : [];
+  return indexGroups(rows, ['caparia', 'jugabi', 'nombi', 'sohot'].map(function(id) {
+    var r = mzFind(regions, id);
+    return [r ? r.name : titleCase(id), function(x) { return x.region === id; }];
+  }), 'Elsewhere');
+}
+
+var CHARACTER_GROUPS = [
+  ['Gods',                   ['god']],
+  ['Leaders',                ['leader', 'faction-leader']],
+  ['People of Anavale',      ['npc', 'npc-ally', 'npc-neutral']],
+  ['Notable Creatures',      ['creature-notable', 'companion']],
+  ['Figures from History',   ['historical']]
+];
+
+var INDEX_PAGES = {
+  region: function(el) {
+    renderIndexPage(el, 'region', 'Places', 'Regions of Pogglewog', 'The four regions of the continent.',
+      [['', indexRows(typeof REGIONS !== 'undefined' ? REGIONS.map(function(r) {
+        // The region rows have no picture of their own; the landscapes are files
+        return { id: r.id, name: r.name, player_facing: true,
+                 image: 'assets/images/regions/img-' + r.id + '-landscape.webp' };
+      }) : [])]]);
+  },
+  nation: function(el) {
+    renderIndexPage(el, 'nation', 'Places', 'Nations of Anavale', 'Every nation the Compendium knows, by region.',
+      indexByRegion(indexRows(typeof NATIONS !== 'undefined' ? NATIONS : [])));
+  },
+  city: function(el) {
+    renderIndexPage(el, 'city', 'Places', 'Cities and Towns', 'Settlements across Pogglewog, by region.',
+      indexByRegion(indexRows(typeof CITIES !== 'undefined' ? CITIES : [])));
+  },
+  poi: function(el) {
+    renderIndexPage(el, 'poi', 'Places', 'Landmarks & Points of Interest', 'Places worth finding, by region.',
+      indexByRegion(indexRows(typeof POIS !== 'undefined' ? POIS : [])));
+  },
+  org: function(el) {
+    renderIndexPage(el, 'org', 'Organizations', 'Organizations of Anavale', 'Governments, guilds, orders and the rest.',
+      indexGroups(indexRows(typeof ORGANIZATIONS !== 'undefined' ? ORGANIZATIONS : []), ORG_KINDS.map(function(k) {
+        return [k.label, function(o) { return k.types.indexOf(o.type || o.org_type || '') >= 0; }];
+      }), 'Other'));
+  },
+  character: function(el) {
+    renderIndexPage(el, 'character', 'People', 'Characters of Anavale', 'The people, gods and notable creatures you have heard of.',
+      indexGroups(indexRows(typeof CHARACTERS !== 'undefined' ? CHARACTERS : []), CHARACTER_GROUPS.map(function(g) {
+        return [g[0], function(c) { return g[1].indexOf(c.category) >= 0; }];
+      })));
+  },
+  species: function(el) {
+    var list = (typeof SPECIES !== 'undefined' ? SPECIES : []).filter(function(s) { return s.player_facing !== false; });
+    renderIndexPage(el, 'species', 'People of Anavale', 'The Peoples of Anavale', 'Who you might meet on the road.',
+      // species.player_facing defaults to shown, unlike the other tables
+      [['', list.map(function(s) { return { id: s.id, name: s.name, player_facing: true }; })]]);
+  },
+  lore: function(el) {
+    var rows = indexRows(typeof CONCEPTS !== 'undefined' ? CONCEPTS : []);
+    var kinds = rows.map(function(c) { return titleCase(c.category || 'Lore'); })
+      .filter(function(k, i, a) { return a.indexOf(k) === i; }).sort();
+    renderIndexPage(el, 'lore', 'Lore', 'Lore of Anavale', 'Traditions, events and ideas.',
+      indexGroups(rows, kinds.map(function(k) {
+        return [k, function(c) { return titleCase(c.category || 'Lore') === k; }];
+      })));
+  }
+};
+
+// The Bestiary, whole or one group of it (#creature/common)
+function renderBestiary(el, groupKey) {
+  var seen = indexRows(typeof CREATURES !== 'undefined' ? CREATURES : []);
+  var groups = indexGroups(seen, TIER_GROUPS.map(function(g) {
+    return [g.label, function(c) { return g.tiers.indexOf(c.tier) >= 0; }];
+  }));
+  var one = TIER_GROUPS.filter(function(g) { return g.key === groupKey; })[0];
+  if (one) {
+    renderIndexPage(el, 'creature', 'Bestiary', one.label + ' Creatures', null,
+      [['', groups.filter(function(g) { return g[0] === one.label; })[0][1]]]);
+    el.insertAdjacentHTML('afterbegin', breadcrumb([{ label: 'Creatures', hash: 'creatures' }, { label: one.label, hash: 'creature/' + one.key }]));
+  } else {
+    renderIndexPage(el, 'creature', 'Bestiary', 'Creatures of Anavale', 'Every creature the Compendium has met so far.', groups);
+  }
 }
 
 function isFaithLeader(c) {
@@ -1643,7 +1739,7 @@ function renderRegion(id, el) {
   }
 
   renderMagazine(el, {
-    crumbs: [{ label: 'Regions', hash: 'region/' + id }, { label: region.name, hash: 'region/' + id }],
+    crumbs: [{ label: 'Regions', hash: 'region' }, { label: region.name, hash: 'region/' + id }],
     accent: MZ_REGION_ACCENT[id] || 'mz-accent-gold',
     hero: { img: cfg.heroImg || region.image, caption: region.name },
     eyebrow: 'Region of Pogglewog',
@@ -2638,7 +2734,7 @@ function renderCharacter(id, el) {
   if (vis === 'hidden') { renderNotFound(el, 'character/' + id); return; }
   var categoryLabel = titleCase(character.category || 'Character');
   var base = {
-    crumbs: [{ label: 'Characters', hash: 'character/' + id }, { label: character.name, hash: 'character/' + id }],
+    crumbs: [{ label: 'Characters', hash: 'character' }, { label: character.name, hash: 'character/' + id }],
     accent: character.category === 'god' ? 'mz-accent-purple' : 'mz-accent-gold',
     hero: { img: character.image, portrait: true },
     eyebrow: categoryLabel,
@@ -2692,10 +2788,11 @@ function renderCreature(id, el) {
   if (!creature) { renderNotFound(el, 'creature/' + id); return; }
   var vis = getVisibility(creature);
   if (vis === 'hidden') { renderNotFound(el, 'creature/' + id); return; }
-  var tierLabel = (TIER_GROUPS.filter(function(g) { return g.tiers.indexOf(creature.tier) >= 0; })[0] || {}).label || titleCase(creature.tier || '');
+  var tierGroup = TIER_GROUPS.filter(function(g) { return g.tiers.indexOf(creature.tier) >= 0; })[0];
+  var tierLabel = tierGroup ? tierGroup.label : titleCase(creature.tier || '');
   var regionIds = creature.regions || [];
   var base = {
-    crumbs: [{ label: 'Creatures', hash: 'creatures' }, { label: tierLabel || 'Bestiary', hash: 'creature/' + id }, { label: creature.name, hash: 'creature/' + id }],
+    crumbs: [{ label: 'Creatures', hash: 'creatures' }, { label: tierLabel || 'Bestiary', hash: tierGroup ? 'creature/' + tierGroup.key : 'creatures' }, { label: creature.name, hash: 'creature/' + id }],
     accent: MZ_REGION_ACCENT[regionIds[0]] || 'mz-accent-green',
     hero: { img: creature.image, portrait: true },
     eyebrow: 'Bestiary' + (tierLabel ? ' · ' + tierLabel : ''),
@@ -2823,7 +2920,7 @@ function renderOrg(id, el) {
   if (vis === 'hidden') { renderNotFound(el, 'org/' + id); return; }
   var accent = org.alignment === 'dark' ? 'mz-accent-red' : (org.alignment === 'light' ? 'mz-accent-green' : 'mz-accent-gold');
   var base = {
-    crumbs: [{ label: 'Organizations', hash: 'org/' + id }, { label: org.name, hash: 'org/' + id }],
+    crumbs: [{ label: 'Organizations', hash: 'org' }, { label: org.name, hash: 'org/' + id }],
     accent: accent,
     hero: { img: org.image, caption: org.name },
     eyebrow: 'Organization' + (org.alignment ? ' · ' + titleCase(org.alignment) : ''),
@@ -2951,7 +3048,7 @@ function renderSpeciesPage(id, el) {
   if (!sp || sp.player_facing === false) { renderNotFound(el, 'species/' + id); return; }
   var split = mzSplit(sp.description || '');
   renderMagazine(el, {
-    crumbs: [{ label: 'Peoples', hash: 'species/' + id }, { label: sp.name, hash: 'species/' + id }],
+    crumbs: [{ label: 'Peoples', hash: 'species' }, { label: sp.name, hash: 'species/' + id }],
     accent: mzGgAccent(sp.affinity),
     hero: {},
     eyebrow: 'People of Anavale',
