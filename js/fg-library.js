@@ -380,7 +380,7 @@
       b.className = 'fgl-tab';
       b.textContent = h.getAttribute('data-fgl-tab');
       b.addEventListener('click', function () {
-        main.scrollTo({ top: main.scrollTop + h.getBoundingClientRect().top - main.getBoundingClientRect().top - bar.offsetHeight - 8, behavior: 'smooth' });
+        main.scrollTo({ top: main.scrollTop + h.getBoundingClientRect().top - main.getBoundingClientRect().top - bar.offsetHeight - 8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       });
       bar.appendChild(b);
     });

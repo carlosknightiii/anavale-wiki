@@ -264,7 +264,7 @@ class Component extends DCLogic {
    ggBtns:['none','drained','amplified'].map(m=>{const on=(S.gg||'none')===m;return {n:m.replace(/^./,x=>x.toUpperCase()),bg:on?'#f0b429':'#0a0a0f',c:on?'#0a0a0f':'#c3cadb',on:on,tap:()=>this.setState({gg:m})};}),
    ggOn:!!S.gg&&S.gg!=='none',ggLines:((data.gg||{})[S.gg]||[]),ggEmpty:!!S.gg&&S.gg!=='none'&&!((data.gg||{})[S.gg]||[]).length,
    lootFree:LOOT.filter(([k,,q])=>Object.values(S.loot[k]||{}).reduce((a,b)=>a+b,0)<q).length,
-   pvName:S.pv?F[S.pv].short:'',pvSplit:!!S.split,pvNoCoin:!S.split,poolCount:LOOT.length,scrollMore:e=>e.currentTarget.previousElementSibling.scrollBy({top:420,behavior:'smooth'}),pvSide:!S.solo,pvCoin:S.split?'143 gp, 3 sp, 3 cp':'No coin yet. Split it first.',
+   pvName:S.pv?F[S.pv].short:'',pvSplit:!!S.split,pvNoCoin:!S.split,poolCount:LOOT.length,scrollMore:e=>e.currentTarget.previousElementSibling.scrollBy({top:420,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}),pvSide:!S.solo,pvCoin:S.split?'143 gp, 3 sp, 3 cp':'No coin yet. Split it first.',
    pvItems:LOOT.filter(l=>((S.loot[l[0]]||{})[S.pv]||0)>0).map(l=>({n:l[1],img:l[3]||'',q:S.loot[l[0]][S.pv]>1?'x'+S.loot[l[0]][S.pv]:''})),pvNone:!LOOT.some(l=>((S.loot[l[0]]||{})[S.pv]||0)>0),
    pvTabs:PCS.map(k=>({n:F[k].short,bg:S.pv===k?'#60a5fa':'#1a2236',fg:S.pv===k?'#0a0a0f':'#e8e8f0',tap:()=>this.setState({pv:k})})),
    shares:PCS.map(k=>({n:F[k].short,img:F[k].img,bd:S.split?'#4ade80':'#2c3757'})),

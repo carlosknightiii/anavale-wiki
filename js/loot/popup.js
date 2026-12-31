@@ -74,7 +74,7 @@
     return {
       sending: !mini, miniOn: mini, mini: function () { mini = true; tip = null; paint(); }, maxi: function () { mini = false; paint(); },
       pool: pool, poolCount: row.items.length, lootFree: open, pvName: me.short, pvSplit: row.coin_each_cp > 0, coinParts: coinText(row.coin_each_cp).split(', ').filter(Boolean).map(function (t) { return { n: t, c: { gp: '#f0b429', sp: '#cfd6e4', cp: '#d08a53' }[t.split(' ')[1]] }; }),
-      scrollMore: function (e) { var s = e.currentTarget.previousElementSibling; s.scrollBy({ top: 360, behavior: 'smooth' }); },
+      scrollMore: function (e) { var s = e.currentTarget.previousElementSibling; s.scrollBy({ top: 360, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
       notReady: !ready, isReady: ready, toggleReady: function () { act(function () { return window.LootApi.ready(row.id, me.id, !ready); }); },
       docOpen: !!reading, docName: reading ? reading.name : '', docText: reading ? reading.text : '', closeDoc: function () { doc = null; paint(); },
       doneOpen: false, doneOk: ok
@@ -121,7 +121,7 @@
 
   function loadTemplate() {
     if (tpl) return Promise.resolve();
-    return fetch(window.R6ROOT + 'js/loot/popup.tpl.html?v=3').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }).then(function (html) {
+    return fetch(window.R6ROOT + 'js/loot/popup.tpl.html?v=4').then(function (r) { if (!r.ok) throw new Error('template'); return r.text(); }).then(function (html) {
       var parsed = new DOMParser().parseFromString(html, 'text/html');
       var xdc = parsed.querySelector('x-dc'), helmet = xdc.querySelector('helmet');
       css = helmet.querySelector('style').textContent;

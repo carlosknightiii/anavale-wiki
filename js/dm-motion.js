@@ -1,56 +1,50 @@
 /* Transitions for DM Tools (DM ask 2026-12-30: smooth, organic, nothing
    abrupt; phones first, then desktop too). Wraps the existing open, close and
-   switch functions, so their logic stays where it is. Off when the device asks
-   for less motion. The tools sheet only exists on phones. */
+   switch functions, so their logic stays where it is. Only transform and
+   opacity move (CLAUDE.md "Animation standard"); neighbours are glided by
+   motion.js. When the device asks for less motion, things only fade.
+   The tools sheet only exists on phones. */
 (function() {
   var EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';   // quick start, long soft settle
   var IN = 420, OUT = 300;
   var phone = window.matchMedia('(max-width: 600px)');
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function on() { return !calm.matches && !!Element.prototype.animate; }
+  var LEAVE = 'cubic-bezier(0.4, 0, 1, 1)';
+  function on() { return !!Element.prototype.animate; }
+  function still(frames) {
+    if (!calm.matches) return frames;
+    return frames.map(function(k) {
+      var o = { opacity: 'opacity' in k ? k.opacity : 1 };
+      if ('offset' in k) o.offset = k.offset;
+      return o;
+    });
+  }
 
-  function run(el, frames, ms, done) {
+  function run(el, frames, ms, done, ease) {
     if (el._motion) el._motion.cancel();
-    var a = el._motion = el.animate(frames, { duration: ms, easing: EASE, fill: 'both' });
+    var a = el._motion = el.animate(still(frames), { duration: ms, easing: ease || EASE, fill: 'both' });
     a.onfinish = function() { if (done) done(); a.cancel(); if (el._motion === a) el._motion = null; };
     return a;
   }
-  // Everything that takes up height, so a closing element leaves no jump behind.
-  function shut(el) {
-    var gap = parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
-    return { height: '0px', minHeight: '0px', marginTop: '0px', marginBottom: -gap + 'px',
-      paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0 };
-  }
-  function full(el) {
-    var s = getComputedStyle(el);
-    return { height: el.getBoundingClientRect().height + 'px', minHeight: '0px', marginTop: s.marginTop, marginBottom: s.marginBottom,
-      paddingTop: s.paddingTop, paddingBottom: s.paddingBottom, borderTopWidth: s.borderTopWidth, borderBottomWidth: s.borderBottomWidth, opacity: 1 };
-  }
+  // The layout changes once; only the content moves.
+  var AWAY = { opacity: 0, transform: 'translateY(-8px)' }, HERE = { opacity: 1, transform: 'none' };
   function expand(el, done) {
     if (!on()) return done && done();
-    var to = full(el), was = el.style.overflow;
-    el.style.overflow = 'hidden';
-    run(el, [shut(el), to], IN, function() { el.style.overflow = was; if (done) done(); });
+    run(el, [AWAY, HERE], IN, done);
   }
   function collapse(el, done) {
     if (!on()) return done && done();
-    var from = full(el);
-    el.style.overflow = 'hidden';
-    run(el, [from, shut(el)], OUT, done);
+    run(el, [HERE, AWAY], OUT, done, LEAVE);
   }
   function rise(el, ms, from) {
-    if (on()) run(el, [{ opacity: 0, transform: from || 'translateY(10px)' }, { opacity: 1, transform: 'none' }], ms || IN);
+    if (on()) run(el, [{ opacity: 0, transform: from || 'translateY(10px)' }, HERE], ms || IN);
   }
-  // New content in the same box: the height glides and the content fades in.
+  // New content in the same box fades in.
   function swap(el, change) {
     if (!el || !on()) return change();
-    var before = el.getBoundingClientRect().height;
     if (el._motion) el._motion.cancel();
     var out = change();
-    var after = el.getBoundingClientRect().height;
-    var was = el.style.overflow;
-    el.style.overflow = 'hidden';
-    run(el, [{ height: before + 'px', opacity: 0.35 }, { height: after + 'px', opacity: 1 }], IN, function() { el.style.overflow = was; });
+    run(el, [{ opacity: 0.35 }, { opacity: 1 }], IN);
     return out;
   }
 
@@ -121,7 +115,7 @@
         scroller.scrollTop = at;
         expand(fresh);
         Array.prototype.forEach.call(fresh.children, function(chip, i) {
-          chip.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }],
+          chip.animate(still([AWAY, HERE]),
             { duration: IN, delay: Math.min(i, 6) * 30, easing: EASE, fill: 'backwards' });
         });
       }
@@ -153,19 +147,28 @@
     return function(head) {
       var box = head.closest('.scc-fg-box--collapsible');
       if (!box || !on()) return real.apply(this, arguments);
-      if (box._motion) box._motion.cancel();
-      var before = box.getBoundingClientRect().height;
-      var closing = box.classList.contains('scc-fg-box--open');
-      real.apply(this, arguments);
-      var after = box.getBoundingClientRect().height;
-      var was = box.style.overflow;
-      box.style.overflow = 'hidden';
-      // While shutting, keep the content drawn so it slides away instead of vanishing.
-      if (closing) box.classList.add('scc-fg-box--open');
-      run(box, [{ height: before + 'px' }, { height: after + 'px' }], closing ? OUT : IN, function() {
-        box.style.overflow = was;
-        if (closing) box.classList.remove('scc-fg-box--open');
-      });
+      var args = arguments, self = this;
+      var body = function() { return Array.prototype.filter.call(box.children, function(c) { return c !== head && !c.contains(head); }); };
+      // A second tap while the content is leaving keeps the box open.
+      if (box._leaving) {
+        box._leaving.forEach(function(a) { a.onfinish = null; a.cancel(); });
+        box._leaving = null;
+        return;
+      }
+      if (!box.classList.contains('scc-fg-box--open')) {
+        real.apply(self, args);
+        body().forEach(function(c) { expand(c); });
+        return;
+      }
+      var parts = body();
+      if (!parts.length) return real.apply(self, args);
+      box._leaving = parts.map(function(c) { return c.animate(still([HERE, AWAY]), { duration: OUT, easing: LEAVE, fill: 'forwards' }); });
+      box._leaving[0].onfinish = function() {
+        var was = box._leaving;
+        box._leaving = null;
+        real.apply(self, args);
+        was.forEach(function(a) { a.cancel(); });
+      };
     };
   });
   // Tools sheet: slides up from the bar and back down.

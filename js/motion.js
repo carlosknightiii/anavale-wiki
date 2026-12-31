@@ -6,7 +6,7 @@
    - a popup that closes drifts away.
    It only uses translate, scale and opacity, so it never fights an element's own
    transform, and it leaves alone anything already animating (dm-motion.js).
-   Off when the device asks for less motion. */
+   When the device asks for less motion, things only fade. */
 (function() {
   if (window.anvMotion || !Element.prototype.animate) return;
   window.anvMotion = true;
@@ -15,9 +15,16 @@
   // A quick start with a tiny overshoot; older browsers get a long soft settle.
   var SPRING = 'linear(0, 0.19 7%, 0.53 16%, 0.82 27%, 0.97 37%, 1.02 47%, 1.012 60%, 1)';
   var SOFT = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  var EXIT = 'cubic-bezier(0.4, 0, 1, 1)';
   try { document.createElement('i').animate([], { easing: SPRING }); } catch (e) { SPRING = SOFT; }
 
   function anim(el, frames, ms, ease, extra) {
+    if (calm.matches) {
+      frames = frames.map(function(k) { return { opacity: 'opacity' in k ? k.opacity : 1 }; });
+      if (frames.every(function(k) { return k.opacity === 1; })) frames[0].opacity = 0;
+      ms = Math.min(ms, 250);
+      ease = SOFT;
+    }
     var o = { duration: ms, easing: ease || SPRING };
     for (var k in extra) o[k] = extra[k];
     var a = el.animate(frames, o);
@@ -42,7 +49,7 @@
     anim(h.el, [{ scale: h.to }, { scale: '1' }], 380).id = 'anv-press';
   }
   document.addEventListener('pointerdown', function(e) {
-    if (calm.matches || e.button > 0 || !e.target.closest) return;
+    if (calm.matches || e.button > 0 || !e.target.closest) return;   // press is all movement
     var el = e.target.closest(TAP);
     if (!el || el.disabled) return;
     var w = el.getBoundingClientRect().width;
@@ -106,7 +113,7 @@
     g.style.cssText += ';position:fixed;margin:0;display:' + (f.display || 'block') + ';visibility:visible;pointer-events:none;transform:none;left:' + f.rect.left + 'px;top:' + f.rect.top + 'px;width:' + f.rect.width + 'px;height:' + f.rect.height + 'px;right:auto;bottom:auto;z-index:' + (f.z === 'auto' ? 1000 : f.z);
     document.body.appendChild(g);
     var done = function() { g.remove(); };
-    anim(g, [{ opacity: 1, translate: '0 0', scale: '1' }, { opacity: 0, translate: '0 10px', scale: '0.98' }], 220, 'cubic-bezier(0.4, 0, 1, 1)', { fill: 'forwards' }).onfinish = done;
+    anim(g, [{ opacity: 1, translate: '0 0', scale: '1' }, { opacity: 0, translate: '0 10px', scale: '0.98' }], 220, EXIT, { fill: 'forwards' }).onfinish = done;
     setTimeout(done, 600);
   }
 
@@ -119,10 +126,10 @@
     else if (s.position === 'fixed' && r.width >= innerWidth - 2 && r.height >= innerHeight * 0.8) {
       // A full-screen layer fades; its panel is what moves.
       anim(el, [{ opacity: 0 }, { opacity: 1 }], 260, SOFT);
-      if (el.firstElementChild) anim(el.firstElementChild, [{ translate: '0 18px', scale: '0.97' }, { translate: '0 0', scale: '1' }], 460);
+      if (el.firstElementChild) anim(el.firstElementChild, [{ translate: '0 18px', scale: '0.97' }, { translate: '0 0', scale: '1' }], 440);
     } else {
       var small = r.height < 60;
-      anim(el, [{ opacity: 0, translate: '0 ' + (small ? -5 : -10) + 'px', scale: small ? '0.97' : '0.99' }, { opacity: 1, translate: '0 0', scale: '1' }], 440);
+      anim(el, [{ opacity: 0, translate: '0 ' + (small ? -5 : -10) + 'px', scale: small ? '0.97' : '0.99' }, { opacity: 1, translate: '0 0', scale: '1' }], 420);
     }
     return true;
   }
@@ -219,9 +226,9 @@
   }
   var stop = null;
   function begin(e) {
-    if (calm.matches || !document.body) return;
+    if (!document.body) return;
     var target = e && e.target && e.target.nodeType === 1 ? e.target : document.body;
-    watch = { hidden: hiddenNow(), near: neighbours(target), floats: floating(), href: location.href, added: [], all: [], gone: new Set(), done: new WeakSet() };
+    watch = { hidden: hiddenNow(), near: calm.matches ? [] : neighbours(target), floats: floating(), href: location.href, added: [], all: [], gone: new Set(), done: new WeakSet() };
     seen.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
     clearTimeout(stop);
     // Long enough for a screen that loads its data first.
