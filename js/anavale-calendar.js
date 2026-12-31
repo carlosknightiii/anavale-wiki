@@ -41,10 +41,10 @@
     4:  { day: 20, chip: 'Maybloom 20 · Accord Day', name: 'Accord Day', when: 'MAYBLOOM 20 · CAPARIA', gridLabel: 'Accord Day (Caparia)',
           what: 'The anniversary of the Signing at Solenveil, the day Anavale started counting its years.',
           doo: 'Every household paints one stripe on a long table set out in the street, and strangers share one meal along it. In Solenveil, children are allowed to sit at the real Signing Table. Nombi and Sohot mostly ignore it.' },
-    5:  { day: 21, chip: 'Junebright 21 · The Dawnburst', name: 'The Dawnburst', when: 'JUNEBRIGHT 21 · SUMMER SOLSTICE', gridLabel: 'The Dawnburst',
+    5:  { day: 21, chip: 'Junebright 21 · Dawnburst', name: 'Dawnburst', when: 'JUNEBRIGHT 21 · SUMMER SOLSTICE', gridLabel: 'Dawnburst',
           what: 'The Brightcreed festival of the longest day, a full day of color offered to Oro.',
           doo: 'A whole day of noise, painting, feasting and setting creatures free. At dusk, people burn small handmade colored things so the smoke carries color up to Oro.' },
-    11: { day: 21, chip: 'Decembell 21 · The Long Vigil', name: 'The Long Vigil', when: 'DECEMBELL 21 · WINTER SOLSTICE', gridLabel: 'The Long Vigil',
+    11: { day: 21, chip: 'Decembell 21 · Long Vigil', name: 'Long Vigil', when: 'DECEMBELL 21 · WINTER SOLSTICE', gridLabel: 'Long Vigil',
           what: 'The Stillkeep vigil on the longest night, kept in honor of Thyun.',
           doo: 'Monks sit in darkness from dusk to dawn, each holding one memory perfectly still. Ordinary families keep a single candle lit and tell one story they never want forgotten.' }
   };

@@ -41,11 +41,11 @@
   ];
   function timelineRows() {
     return [
-      { year: 'Before counting', yc: 'var(--cal-text-3)', title: 'The Partition', pair: ['assets/images/characters/grak.webp', 'Grak', 'assets/images/characters/nara.webp', 'Nara'],
+      { year: 'Before counting', yc: 'var(--cal-text-3)', title: 'Partition', pair: ['assets/images/characters/grak.webp', 'Grak', 'assets/images/characters/nara.webp', 'Nara'],
         text: L('character', 'grak', 'Grak') + ' collides with ' + L('character', 'nara', 'Nara') + ', and three gods become five.' },
       { year: '488 BA', yc: 'var(--cal-ba)', title: 'Thyun’s Thought', img: 'assets/images/characters/thyun.webp', alt: 'Thyun', ring: 'var(--cal-ba-ring)',
         text: 'Monks of the ' + L('religion', 'stillkeep', 'Stillkeep') + ' begin trying to transcribe one complete thought of ' + L('character', 'thyun', 'Thyun') + '. They are still working on it.' },
-      { year: '1 AA', yc: 'var(--gold)', title: 'The Signing', img: 'assets/images/calendar/solenveil-map.webp', alt: 'Solenveil on the map', ring: 'var(--gold)', pos: '45% 55%',
+      { year: '1 AA', yc: 'var(--gold)', title: 'Signing', img: 'assets/images/calendar/solenveil-map.webp', alt: 'Solenveil on the map', ring: 'var(--gold)', pos: '45% 55%',
         text: L('org', 'pogglewog-confederation', 'The Signing') + ' at Solenveil founds the ' + L('org', 'pogglewog-confederation', 'Pogglewog Confederation') + ' and the ' + L('org', 'caldenric-accord', 'Caldenric Accord') + '.' },
       { year: '9 AA', title: 'Dated Forms', stamp: '9 AA',
         text: L('org', 'the-formery', 'The Formery') + ' puts the Accord count on its date line. Everyone else follows, eventually.' },
@@ -53,11 +53,11 @@
         text: 'The ' + L('nation', 'tekhari', 'Tekhari') + ' nation is founded at ' + L('city', 'frostgate', 'Frostgate') + ', the youngest nation in ' + L('region', 'nombi', 'Nombi') + '.' },
       { year: 'c. 12 AA', title: 'Studying the Scar', img: 'assets/images/calendar/partition-scar.webp', alt: 'The Partition Scar on the map', ring: 'var(--cal-stripe-dingurei)',
         text: 'The ' + L('nation', 'dingurei', 'Dingurei') + ' begin their study of the ' + L('poi', 'partition-scar', 'Partition Scar') + '.' },
-      { year: '112 AA', title: 'The Silent Mosskin', img: 'assets/images/calendar/icey-mountains.webp', alt: 'The Icey Mountains on the map', ring: 'var(--cal-icey-ring)',
+      { year: '112 AA', title: 'Silent Mosskin', img: 'assets/images/calendar/icey-mountains.webp', alt: 'The Icey Mountains on the map', ring: 'var(--cal-icey-ring)',
         text: L('poi', 'the-ancient-one', 'The Ancient One') + ', ' + L('region', 'nombi', 'Nombi') + '’s oldest ' + L('org', 'mosskin', 'Mosskin') + ', sends its last clear signal.' },
       { year: '232 AA', title: 'A New Republic', img: 'assets/images/regions/img-jugabi-landscape.webp', alt: 'Jugabi landscape', ring: 'var(--cal-region-jugabi)',
         text: 'The ' + L('nation', 'kalori-republic', 'Kalori Republic') + ' emerges from within the ' + L('nation', 'verdathi', 'Verdathi') + '.' },
-      { year: '252 AA', title: 'The Uninvited Office', office: true,
+      { year: '252 AA', title: 'Uninvited Office', office: true,
         text: L('org', 'the-formery', 'The Formery') + ' opens its uninvited office in ' + L('poi', 'confederation-hall', 'Confederation Hall') + '. ' + L('org', 'deepchill-accord', 'The Deepchill Accord') + ' begins debating its national flag.' },
       { year: '272 AA', title: 'Veilmoot Withdraws', img: 'assets/images/calendar/doopu-peaks.webp', alt: 'The Doopu Peaks on the map', ring: 'var(--cal-stripe-janiveth)',
         text: 'The ' + L('org', 'veilmoot', 'Veilmoot') + ' sends its last ambassador.' },
@@ -100,7 +100,7 @@
     return '<section class="cw-section cw-section--year"><div class="cw-part"><span>PART ONE</span><span></span></div><h2 class="cw-h2">The Year</h2>'
       + '<div class="cw-seal-row"><div class="cw-seal"><div class="cw-seal-in"><small>THE YEAR IS</small><div class="cw-seal-year">312</div><div class="cw-seal-aa">AA</div><em>After the Accord</em></div></div>'
       + '<p class="cw-big">Ask anyone in Anavale what year it is and they will say <strong>three-twelve</strong>. Three hundred and twelve years ago, six quarrelling nations sat down at one painted table in Solenveil and agreed to stop quarrelling, more or less. Everyone has been counting from that day since, even the people who would rather not.</p></div>'
-      + '<div class="cw-block"><h3 class="cw-h3">The Signing at Solenveil</h3><div class="cw-two">'
+      + '<div class="cw-block"><h3 class="cw-h3">Signing at Solenveil</h3><div class="cw-two">'
       + '<figure class="cw-fig"><img src="assets/images/calendar/solenveil-map.webp" alt="Map of central Caparia showing Solenveil on the Mirrenflow River, with Prismhold to the south"><figcaption>Solenveil, on the Mirrenflow in the heart of ' + L('region', 'caparia', 'Caparia') + '.</figcaption></figure>'
       + '<div class="cw-prose"><p>On <strong>Maybloom 20</strong>, after a generation of border squabbles, the six nations of ' + L('region', 'caparia', 'Caparia') + ' met in Solenveil and signed the agreements of the ' + L('org', 'pogglewog-confederation', 'Pogglewog Confederation') + '. They promised four things: no member makes war on another, trade roads belong to everyone, festivals are shared, and every quarrel goes to the ' + L('org', 'pogglewog-confederation', 'Confederation Council') + '.</p>'
       + '<p>The ' + L('nation', 'solenmere', 'Solenmere') + ' wrote their own new government, the ' + L('org', 'caldenric-accord', 'Caldenric Accord') + ', into the same document, and its council sat for the first time that very evening. That day became <strong>1 AA</strong>.</p></div></div>'
@@ -199,10 +199,10 @@
 
   // ── Page ──────────────────────────────────────────────────────────
   function pageHtml() {
-    var tabs = [['cal', 'The Calendar', 'Years, months and weeks'], ['wx', 'Weather', 'Seasons in all four regions']].map(function(t) {
+    var tabs = [['cal', 'Calendar', 'Years, months and weeks'], ['wx', 'Weather', 'Seasons in all four regions']].map(function(t) {
       return '<button type="button" role="tab" class="cw-tab" data-tab="' + t[0] + '" aria-selected="' + (STATE.tab === t[0] ? 'true' : 'false') + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></button>';
     }).join('');
-    return '<div class="cw-page"><div class="cw-inner"><div class="cw-head"><div class="cw-eyebrow">WORLD · TIME</div><h1 class="cw-h1">The Anavale Calendar</h1>'
+    return '<div class="cw-page"><div class="cw-inner"><div class="cw-head"><div class="cw-eyebrow">WORLD · TIME</div><h1 class="cw-h1">Anavale Calendar</h1>'
       + '<p class="cw-lede">Years, months and weeks across ' + L('region', 'caparia', 'Caparia') + ', ' + L('region', 'nombi', 'Nombi') + ', ' + L('region', 'sohot', 'Sohot') + ' and ' + L('region', 'jugabi', 'Jugabi') + ', and what the weather is doing while you count them.</p></div>'
       + '<div class="cw-tabs" role="tablist" aria-label="Calendar page sections">' + tabs + '</div>'
       + '<div class="cw-pane" id="cw-pane">' + (STATE.tab === 'cal' ? partYear() + partMonths() + partWeek() : partWeather()) + '</div></div></div>';
