@@ -1481,7 +1481,7 @@ function renderGods(el) {
 
     cardsHtml += '<div style="' + cardStyle + '">'
       + imgHtml
-      + '<div style="padding:' + (c.image ? '0 1.5rem 1.5rem' : '1.5rem') + ';flex:1;">'
+      + '<div class="god-card-body' + (c.image ? ' has-image' : '') + '">'
       + '<div style="font-family:var(--font-serif);font-size:1.4rem;font-weight:400;color:var(--ink);margin-bottom:0.2rem;' + (c.image ? 'margin-top:1.25rem;' : '') + '">' + esc(c.name) + '</div>'
       + '<div style="font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;font-weight:700;color:' + accent + ';margin-bottom:0.75rem;">' + esc(m.domain || '') + '</div>'
       + '<p style="font-size:0.94rem;line-height:1.78;color:var(--text);margin:0;">' + esc(c.player_knowledge || c.summary || '') + '</p>'
@@ -1503,7 +1503,7 @@ function renderGods(el) {
 
   el.innerHTML = pageHeader('Theology', 'The Gods of Anavale', 'Five gods shaped this world. Four of them are still trying to save it.')
     + '<div class="wiki-body">' + partitionHtml + '</div>'
-    + '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;padding:1.5rem 2rem 2.5rem;">' + cardsHtml + '</div>'
+    + '<div class="gods-grid">' + cardsHtml + '</div>'
     + '<div class="wiki-body"><div class="section-heading">Three Ways of Understanding</div><p>The gods are real. The disagreement is about what that means.</p>' + religionCardsHtml + '</div>';
 }
 
