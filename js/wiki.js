@@ -1550,7 +1550,7 @@ function gloomArt(ids) {
   return '<div class="gloom-art">' + (ids || []).map(function(id) {
     var t = GIGGLEGLOOM_TYPES.filter(function(x) { return x.id === id; })[0];
     if (!t) return '';
-    return '<figure data-nav="gigglegloom" onclick="navigate(\'gigglegloom\')">' + loreArt(id === 'featherflow' ? 'featherflow-v2' : id, t.name) + '<figcaption><span class="wiki-link">' + esc(t.name) + '</span></figcaption></figure>';
+    return '<figure data-nav="gigglegloom/' + id + '" onclick="navigate(\'gigglegloom/' + id + '\')">' + loreArt(id === 'featherflow' ? 'featherflow-v2' : id, t.name) + '<figcaption><span class="wiki-link">' + esc(t.name) + '</span></figcaption></figure>';
   }).join('') + '</div>';
 }
 
