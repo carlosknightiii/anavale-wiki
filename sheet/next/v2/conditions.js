@@ -2,7 +2,7 @@
    one window with every condition as an on/off button, plus the exhaustion level. */
 (function(){
   var ov=null,row=null,busy=false;
-  function key(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^fadingstage.*/,'fading').replace('colordrained','drained')}
+  function key(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^(fadingstage.*|faded)$/,'fading').replace(/^(colordrained|dimmed)$/,'drained')}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function table(){return window.R6M.client().from('character_sheet')}
   function read(){return table().select('conditions,exhaustion').eq('character_id',window.R6D.ch.id).single().then(function(r){if(r.error)throw r.error;return r.data})}

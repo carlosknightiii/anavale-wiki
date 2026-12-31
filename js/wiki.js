@@ -724,11 +724,8 @@ function buildWikiLinkMap() {
     { term: 'Steelfist',        hash: 'gigglegloom' },
     { term: 'Flamerage',        hash: 'gigglegloom' },
     { term: 'the Dimming',      hash: 'color' },
-    { term: 'the Fading',       hash: 'color' },
     { term: 'The Dimming',      hash: 'color' },
-    { term: 'The Fading',       hash: 'color' },
     { term: 'Dimming',          hash: 'color' },
-    { term: 'Fading',           hash: 'color' },
     { term: 'the Partition',    hash: 'gods' },
     { term: 'The Partition',    hash: 'gods' },
     { term: 'Partition',        hash: 'gods' },
@@ -883,19 +880,19 @@ var GIGGLEGLOOM_TYPES = [
 var GODS_META = {
   oro:     { color: '#e8c84a', domain: 'God of Color · Joy · Laughter',
              faith: 'The Brightcreed',
-             note: 'His presence is felt as attention, not intervention — a Sparkling landing at the right moment, a Gilded Tortoise somewhere it should not be.' },
+             note: 'Their presence is felt as attention, not intervention — a Sparkling landing at the right moment, a Gilded Tortoise somewhere it should not be.' },
   nara:    { color: '#6ac88a', domain: 'Goddess of Wild Magic · Living Things',
              faith: 'The Brightcreed',
              note: 'Appears differently to every observer. Children usually report bright green. She does not intervene. She persists.' },
   thyun:   { color: '#8ab8f8', domain: 'God of Memory · Deep Time · Patience',
              faith: 'The Stillkeep',
-             note: 'The Stillkeep has been trying to transcribe one of his thoughts for eight hundred years. They are close. Probably.' },
-  solvara: { color: '#c098f8', domain: 'Goddess of Secrets · Shadow · Hidden Truth',
+             note: 'The Stillkeep has been trying to transcribe one of their thoughts for eight hundred years. They are close. Probably.' },
+  solvara: { color: '#c098f8', domain: 'God of Secrets · Shadow · Hidden Truth',
              faith: 'The Veilborn',
              note: 'Knows what actually happened at the Partition and has told no one. The Veilborn consider this correct.' },
   grak:    { color: '#888888', domain: 'The Fallen — Once: Order. Now: Silence.',
              faith: null,
-             note: 'Once The Prior white — the color of all Gigglegloom before differentiation. Now flat grey. The grey that does not shine.' }
+             note: 'Flat grey. The grey that does not shine.' }
 };
 
 var REGION_CONFIG = {
@@ -1499,7 +1496,7 @@ function renderGods(el) {
     + '<p>Three faiths have built their entire understanding of the world around this event — and reached very different conclusions about what it means.</p>';
 
   var religionCardsHtml = '<div class="entry-grid" style="margin-top:1rem;">'
-    + '<div class="entry-card" onclick="navigate(\'religion/brightcreed\')" style="cursor:pointer;border-left:4px solid var(--gold);"><div class="entry-name">The Brightcreed</div><div class="entry-tag">Oro · Nara · The Light of the World</div><div class="entry-body">Joy is an act of defiance. Color is proof the world is still alive. Grak\'s jealousy was always its weakness — the Partition was inevitable.</div></div>'
+    + '<div class="entry-card" onclick="navigate(\'religion/brightcreed\')" style="cursor:pointer;border-left:4px solid var(--gold);"><div class="entry-name">The Brightcreed</div><div class="entry-tag">Oro · Nara · The Light of the World</div><div class="entry-body">Joy is an act of defiance. Color is proof the world is still alive. Grak\'s grief grew from a flaw that was always there — the Partition was inevitable.</div></div>'
     + '<div class="entry-card" onclick="navigate(\'religion/stillkeep\')" style="cursor:pointer;border-left:4px solid var(--blue);"><div class="entry-name">The Stillkeep</div><div class="entry-tag">Thyun · Memory · The Long View</div><div class="entry-body">The Partition was preventable. Grak\'s grief was legitimate. The world that exists now is the result of a failure to listen — and we must remember that.</div></div>'
     + '<div class="entry-card" onclick="navigate(\'religion/veilborn\')" style="cursor:pointer;border-left:4px solid var(--purple);"><div class="entry-name">The Veilborn</div><div class="entry-tag">Solvara · Shadow · Hidden Truth</div><div class="entry-body">Solvara knows what actually happened at the Partition and has told no one. The Veilborn consider this correct.</div></div>'
     + '</div>';
@@ -2768,16 +2765,20 @@ function renderReligion(id, el) {
         + '<div class="entry-body">' + esc(bodyFn(r)) + '</div></div>';
     }).join('') + '</div>';
   }
+  // Each faith's own accounts are stored in extra_data. Only these player-safe
+  // keys are read; dm_notes, dm_only and the Vareth note never reach the page.
+  var own = religion.extra_data || {};
+  var account = function(k) { return mzText(religion[k] || own[k]); };
   var practicesList = Array.isArray(religion.practices) ? religion.practices
     : String(religion.practices || '').split(/\n\s*\n|\n/).map(function(x) { return x.trim(); }).filter(Boolean);
   base.lede = mzText(religion.summary);
   base.sections = [
     ['Core Belief', mzText(religion.core_belief || religion.beliefs) + mzPullsHtml(religion, 0)],
-    ['The Partition: Their Account', mzText(religion.partition_account)],
+    ['The Partition: Their Account', account('partition_account')],
     ['Practices', practicesList.length ? '<ul class="nx-customs">' + practicesList.map(function(p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : ''],
-    ['Structure', mzText(religion.structure)],
-    ['Relationship to the Gigglegloom', mzText(religion.relationship_to_gigglegloom)],
-    ['Other Faiths', mzText(religion.relationship_to_other_faiths)],
+    ['Structure', account('structure')],
+    ['Relationship to the Gigglegloom', account('relationship_to_gigglegloom')],
+    ['Other Faiths', account('relationship_to_other_faiths')],
     ['Gods', cards(data.gods, function() { return 'gods'; }, null, function(g) { return g.player_knowledge || g.summary || ''; })],
     ['Holy Sites', data.holy_sites && data.holy_sites.length ? mzPlacesHtml(data.holy_sites, 'poi') : ''],
     ['Associated Organizations', cards(data.organizations, function(o) { return 'org/' + o.id; }, function(o) { return titleCase(o.type || ''); }, function(o) { return o.summary || ''; })],

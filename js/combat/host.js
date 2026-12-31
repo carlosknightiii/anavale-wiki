@@ -4,11 +4,11 @@
 (function () {
   'use strict';
   var KEY = 'anv-combat-';
-  var CONDNAME = { fading: 'Fading Stage 1', drained: 'Color-Drained' };
+  var CONDNAME = { fading: 'Faded', drained: 'Dimmed' };
   var open = null, starts = 0;
 
   function condNames(keys) { return keys.map(function (k) { return CONDNAME[k] || k.charAt(0).toUpperCase() + k.slice(1); }); }
-  function condKey(n) { var k = String(n).toLowerCase().replace(/[^a-z]/g, ''); return /^fadingstage/.test(k) ? 'fading' : k === 'colordrained' ? 'drained' : k; }
+  function condKey(n) { var k = String(n).toLowerCase().replace(/[^a-z]/g, ''); return /^(fadingstage|faded$)/.test(k) ? 'fading' : (k === 'colordrained' || k === 'dimmed') ? 'drained' : k; }
   function condKeys(list) { return (Array.isArray(list) ? list : []).map(condKey); }
   function read(id) { try { return JSON.parse(localStorage.getItem(KEY + id)); } catch (e) { return null; } }
   function write(id, v) { try { localStorage.setItem(KEY + id, JSON.stringify(v)); } catch (e) { /* private window: the fight just is not kept */ } }

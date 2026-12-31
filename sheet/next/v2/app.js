@@ -25,7 +25,7 @@
     sc=sc.replace(/\/_blob\/([0-9a-f]{32})/g,function(m,id){return man[id]?R6BASE+'assets/'+man[id]:'data:,'});
     return sc;
   }
-  var CONDNAME={fading:'Fading Stage 1',drained:'Color-Drained'};
+  var CONDNAME={fading:'Faded',drained:'Dimmed'};
   function condNames(keys){return keys.map(function(k){var n=CONDNAME[k];if(n)return n;var r=(D.condRows||[]).filter(function(c){return String(c.name).toLowerCase().replace(/[^a-z]/g,'')===k})[0];return r?r.name:k.charAt(0).toUpperCase()+k.slice(1)})}
   var saveT=null;
   function persist(prev,next){

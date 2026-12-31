@@ -1609,7 +1609,7 @@ var ANAVALE_SPECIES = [
   },
   {
     id: 'duskborn', name: 'Duskborn', phb: 'Tiefling',
-    region: 'Veilhaven, Reveltown, scattered',
+    region: 'Reveltown, scattered',
     affinity: 'Flamerage, shadow-adjacent',
     desc: 'Duskborn carry something old in their blood — a resonance with the edges of the Gigglegloom that most people never touch. This makes them interesting at parties and occasionally unsettling in quiet rooms.'
   },
