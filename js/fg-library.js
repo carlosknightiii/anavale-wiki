@@ -40,7 +40,7 @@
 
     // ── Boxes ──
     { key: 'read_aloud', name: 'Read Aloud', group: 'Boxes', kind: 'box', match: box('read_aloud'), use: 'Narration you read to the players word for word.', terms: /read[_ ]aloud/i },
-    { key: 'spoken_dialogue', name: 'Spoken Dialogue', group: 'Boxes', kind: 'box', match: box('spoken_dialogue'), use: 'An NPC speaking, with their portrait, name and pronouns. The speaker is pictured once.', terms: /spoken[_ ]dialogue/i },
+    { key: 'spoken_dialogue', name: 'Spoken Dialogue', group: 'Boxes', kind: 'box', match: box('spoken_dialogue'), use: 'An NPC speaking. A large portrait overlaps a card with pronouns, name, voice and manner chips. The speaker is pictured once.', terms: /spoken[_ ]dialogue/i },
     { key: 'dm_only', name: 'DM Only', group: 'Boxes', kind: 'box', match: box('dm_only'), use: 'Rulings and actions only you see.', terms: /dm[_ -]only/i },
     { key: 'background', name: 'Background', group: 'Boxes', kind: 'box', match: box('background'), use: 'DM-only history behind a scene.' },
     { key: 'why_this_works', name: 'Why This Works', group: 'Boxes', kind: 'box', match: box('why_this_works'), use: 'DM-only explanation of why a scene is built this way.' },
@@ -68,7 +68,7 @@
     // ── Add-ons on any block ──
     { key: 'skill_check', name: 'Skill check', group: 'Add-ons', kind: 'addon', match: htmlHas(/&#127922;|&#x1F3B2;|\uD83C\uDFB2/i), use: 'A die line with the check and DC, then Pass and Fail, side by side on desktop.', terms: /DC check/i },
     { key: 'featured', name: 'Faces by names', group: 'Add-ons', kind: 'addon', match: function (b) { return b.type === 'box' && /\[\[(?!block:)[a-z_]+:/.test(b.html || ''); }, use: 'A small face beside a name, the first time it appears in a box. No portrait rows. Player characters never get one, and a dialogue speaker is pictured only in the header.', terms: /featured array/i },
-    { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line: trait chips and three voice sliders. On desktop it sits beside the speaker it describes.', terms: /tone_glance|\[Voice/i },
+    { key: 'tone', name: 'Voice and tone chips', group: 'Add-ons', kind: 'addon', match: has('tone_glance'), use: 'How to play an NPC line, inside the speaker card: a pitch, speed and volume line, with manner chips beside it. Press the voice line for the full note.', terms: /tone_glance|\[Voice/i },
     { key: 'collapsed', name: 'Collapsed box', group: 'Add-ons', kind: 'addon', match: has('collapsed'), use: 'A header row that opens on tap, for rarely used content.' },
     { key: 'linked', name: 'Linked boxes', group: 'Add-ons', kind: 'addon', match: has('link'), use: 'The same moment placed in more than one spot. Marking one Completed or Skipped marks every copy.' },
     { key: 'gate', name: 'Only-if lock', group: 'Add-ons', kind: 'addon', match: has('gate'), use: 'Content locked until you answer a question about what happened.', terms: /only-if|gate/i },
