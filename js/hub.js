@@ -115,7 +115,7 @@
   ];
   var PLAYER_PAGES = [
     { href: WIKI + '#home', img: 'assets/images/hub/player-wiki.webp', name: 'Player Wiki', desc: 'The Traveller\'s Compendium: the world as the players know it.' },
-    { href: 'maps/gobblewump-crossing.html?dm=1', img: 'assets/images/hub/town-map-v2.webp', pos: 'center 30%', name: 'Gobblewump Crossing map', desc: 'Zoomable town map with clickable pins. Opens in DM view.' },
+    { href: 'maps/gobblewump-crossing.html?dm=1', img: 'assets/images/hub/town-map-v3.webp', pos: 'center 30%', name: 'Gobblewump Crossing map', desc: 'Zoomable town map with clickable pins. Opens in DM view.' },
     { href: WIKI + '#calendar', img: 'assets/images/hub/calendar-weather.webp', name: 'Calendar and weather', desc: 'Today\'s date, seasons and weather by region.' },
     { href: WIKI + '#spells', img: 'assets/images/hub/spellbook.webp', name: 'Spellbook', desc: 'Every spell allowed in Anavale.' },
     { href: 'character.html', img: 'assets/images/hub/character-creator.webp', name: 'Character Creator', desc: 'The five-stage story-first character builder.' },
