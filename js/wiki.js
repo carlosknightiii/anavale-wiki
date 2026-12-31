@@ -133,49 +133,15 @@ function teaserFooter(type) {
   return '<div class="teaser-footer">✦ The full story of this ' + type + ' has not yet been discovered.</div>';
 }
 
-// ══ SIDEBAR ══════════════════════════════════════════════════════════════════
-
-// Accordion toggle — called from inline onclick
-function toggleAccordion(btn) {
-  var body = btn.nextElementSibling;
-  if (!body || !body.classList.contains('nav-accordion-body')) return;
-  var isOpen = body.classList.contains('open');
-
-  // Persist state
-  var key = btn.getAttribute('data-key');
-  if (key) {
-    try { sessionStorage.setItem('acc-' + key, isOpen ? '0' : '1'); } catch(e) {}
-  }
-
-  body.classList.toggle('open', !isOpen);
-  btn.classList.toggle('open', !isOpen);
-  btn.setAttribute('aria-expanded', String(!isOpen));
-}
-
-function getAccState(key) {
-  try { return sessionStorage.getItem('acc-' + key); } catch(e) { return null; }
-}
+// ══ TOP MENU ══════════════════════════════════════════════════════════════════
 
 var NAV_CHEVRON = '<svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
-function makeAccordion(key, label, childrenHtml, defaultOpen) {
-  var stored = getAccState(key);
-  var open   = stored !== null ? stored === '1' : !!defaultOpen;
-  var openCls = open ? ' open' : '';
-  return '<button class="nav-accordion-header' + openCls + '" data-key="' + esc(key) + '" aria-expanded="' + open + '" onclick="toggleAccordion(this)">'
-    + NAV_CHEVRON
-    + '<span class="nav-acc-label">' + label + '</span>'
-    + '</button>'
-    + '<div class="nav-accordion-body' + openCls + '"><div class="nav-acc-inner">'
-    + childrenHtml
-    + '</div></div>';
-}
-
-// One top-bar menu: a button and the panel that drops from it
-function makeNavGroup(label, childrenHtml) {
-  return '<div class="wnav-group">'
+// One top-bar menu: a button and the full-width picture panel under it
+function makeNavGroup(label, panelHtml) {
+  return '<div class="wnav-group wnav-group--mega">'
     + '<button type="button" class="wnav-link" aria-expanded="false" onclick="toggleNavGroup(this)">' + esc(label) + NAV_CHEVRON + '</button>'
-    + '<div class="wnav-drop">' + childrenHtml + '</div></div>';
+    + '<div class="wnav-drop mega">' + panelHtml + '</div></div>';
 }
 
 // A top-bar entry that goes straight to its page
@@ -189,10 +155,75 @@ function navLabel(name, vis) {
   return (vis === 'teaser' ? '<span class="nav-rumour" title="Only rumours so far" aria-label="Only rumours so far"></span>' : '') + esc(navSortName(name));
 }
 
-function navLink(label, hash, activeHash, isHtml) {
-  var isActive = (hash === activeHash) ? ' active' : '';
-  return '<button class="nav-link' + isActive + '" data-hash="' + esc(hash) + '" onclick="navigate(\'' + esc(hash) + '\')">'
-    + (isHtml ? label : esc(label)) + '</button>';
+// ── Picture menu panels (DM 2026-12-31, "like the Disneyland nav") ──
+// A tile: { label, hash, img, vis }. A rumoured (teaser) entry never shows its
+// picture here, only its first letter.
+function megaArt(t) {
+  var src = (t.vis === 'teaser') ? '' : t.img;
+  return '<span class="mega-art">'
+    + (src ? '<img data-src="' + esc(anvThumb(src)) + '" alt="" decoding="async">'
+           : '<span class="mega-ph" aria-hidden="true">' + esc(navSortName(t.label).charAt(0)) + '</span>')
+    + '</span>';
+}
+function megaLink(cls, t, inner) {
+  return '<a class="mega-link ' + cls + '" href="#' + esc(t.hash) + '" data-hash="' + esc(t.hash) + '">' + inner + '</a>';
+}
+// A group: { head, tiles, small }. A tile may carry text links under it.
+function megaGroup(g) {
+  if (!g.tiles.length) return '';
+  return (g.head ? '<div class="nav-head">' + esc(g.head) + '</div>' : '')
+    + '<div class="mega-grid' + (g.small ? ' mega-grid--small' : '') + '">' + g.tiles.map(function(t) {
+      var tile = megaLink('mega-tile', t, megaArt(t) + '<span class="mega-name">' + navLabel(t.label, t.vis) + '</span>');
+      if (!t.links || !t.links.length) return tile;
+      return '<div class="mega-cell">' + tile + t.links.map(function(l) {
+        return megaLink('mega-sub', l, navLabel(l.label, l.vis));
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+}
+// A panel: groups of tiles, plus one large picture card on the right
+function megaBody(groups, feature, all) {
+  return '<div class="mega-cols"><div class="mega-main">'
+    + groups.map(megaGroup).join('')
+    + (all ? megaLink('mega-all', all, esc(all.label)) : '')
+    + '</div>'
+    + (feature ? megaLink('mega-feature', feature, megaArt(feature) + '<span class="mega-name">' + esc(feature.label) + '</span>') : '')
+    + '</div>';
+}
+function megaPanel(groups, feature, all) {
+  return '<div class="mega-inner">' + megaBody(groups, feature, all) + '</div>';
+}
+// A panel with picture tabs down the left: [{ label, img, body }]
+function megaTabbed(tabs) {
+  if (!tabs.length) return '';
+  return '<div class="mega-inner mega-inner--tabs"><div class="mega-tabs">'
+    + tabs.map(function(t, i) {
+      return '<button type="button" class="mega-tab' + (i ? '' : ' is-on') + '" aria-pressed="' + !i + '" onclick="showMegaTab(this)" onmouseenter="showMegaTab(this)" onfocus="showMegaTab(this)">'
+        + megaArt(t) + '<span class="mega-name">' + esc(t.label) + '</span></button>';
+    }).join('')
+    + '</div><div class="mega-panels">'
+    + tabs.map(function(t, i) { return '<div class="mega-panel"' + (i ? ' hidden' : '') + '>' + t.body + '</div>'; }).join('')
+    + '</div></div>';
+}
+// Pictures are asked for only when their menu or tab is opened, so visiting a
+// page does not download every menu picture (egress)
+function loadMegaImages(root) {
+  root.querySelectorAll('img[data-src]').forEach(function(img) {
+    if (img.closest('.mega-panel[hidden]')) return;
+    if (img.closest('.mega-feature') && window.matchMedia('(max-width: 1200px)').matches) return;
+    img.src = img.getAttribute('data-src');
+    img.removeAttribute('data-src');
+  });
+}
+function showMegaTab(btn) {
+  var tabs = btn.parentElement.children;
+  var panels = btn.parentElement.nextElementSibling.children;
+  for (var i = 0; i < tabs.length; i++) {
+    var on = tabs[i] === btn;
+    tabs[i].classList.toggle('is-on', on);
+    tabs[i].setAttribute('aria-pressed', String(on));
+    panels[i].hidden = !on;
+    if (on) loadMegaImages(btn.closest('.wnav-group'));
+  }
 }
 
 // Creature tier groups, shared by the Creatures menu and the Bestiary page
@@ -206,7 +237,6 @@ var TIER_GROUPS = [
 // ("The" ignored).
 function navSortName(x) { return String(x || '').replace(/^the\s+/i, ''); }
 function navByName(a, b) { return navSortName(a.name || a.label).localeCompare(navSortName(b.name || b.label)); }
-function navHead(label) { return '<div class="nav-head">' + esc(label) + '</div>'; }
 
 var ORG_KINDS = [
   { label: 'Arcane',                types: ['arcane-authority'] },
@@ -240,91 +270,105 @@ function buildSidebar() {
   var chars     = visible(typeof CHARACTERS    !== 'undefined' ? CHARACTERS    : []);
   var religions = visible(typeof RELIGIONS     !== 'undefined' ? RELIGIONS     : []);
 
-  function entity(x, type) { return navLink(navLabel(x.name, getVisibility(x)), type + '/' + x.id, currentHash, true); }
-  function links(list, type) { return list.map(function(x) { return entity(x, type); }).join(''); }
+  function tile(x, type, img) {
+    return { label: x.name, hash: type + '/' + x.id, img: img === undefined ? x.image : img, vis: getVisibility(x) };
+  }
+  function tiles(list, type) { return list.map(function(x) { return tile(x, type); }); }
+  function firstImage(list) {
+    var hit = list.filter(function(x) { return x.image && getVisibility(x) === 'visible'; })[0];
+    return hit ? hit.image : '';
+  }
+  function page(label, hash, img) { return { label: label, hash: hash, img: img }; }
 
   // Every region, A to Z
   var regionList = ['caparia', 'jugabi', 'nombi', 'sohot'].map(function(id) {
     var r = regions.filter(function(x) { return x.id === id; })[0];
-    return { id: id, name: r ? r.name : titleCase(id) };
+    return { id: id, name: r ? r.name : titleCase(id), image: r && r.image,
+             art: 'assets/images/regions/img-' + id + '-landscape.webp' };
   });
 
   var menus = [];
 
-  // ── Creatures: region, then type ────────────────
-  var creatureHtml = navLink('All Creatures', 'creatures', currentHash);
+  // ── Creatures: region tabs, then type ───────────
   var tiers = TIER_GROUPS.slice().sort(navByName);
+  var creatureTabs = [];
   regionList.forEach(function(r) {
     var here = creatures.filter(function(c) { return (c.regions || []).indexOf(r.id) >= 0; });
-    var inner = tiers.map(function(grp) {
-      var list = here.filter(function(c) { return grp.tiers.indexOf(c.tier) >= 0; });
-      return list.length ? makeAccordion('tier-' + r.id + '-' + grp.key, esc(grp.label), links(list, 'creature')) : '';
-    }).join('');
-    if (inner) creatureHtml += makeAccordion('creatures-' + r.id, esc(r.name), inner);
+    if (!here.length) return;
+    var groups = tiers.map(function(grp) {
+      return { head: grp.label, small: true, tiles: tiles(here.filter(function(c) { return grp.tiers.indexOf(c.tier) >= 0; }), 'creature') };
+    });
+    creatureTabs.push({ label: r.name, img: r.image || r.art,
+      body: megaBody(groups, null, page('All Creatures', 'creatures')) });
   });
-  menus.push(['Creatures', creatureHtml]);
+  menus.push(['Creatures', megaTabbed(creatureTabs)]);
 
   // ── Faith and Religion ──────────────────────────
-  var faithHtml = navLink('Gods', 'gods', currentHash);
-  if (religions.length) {
-    faithHtml += navHead('Religions') + navLink('All Faiths', 'faiths', currentHash) + links(religions, 'religion');
-  }
-  menus.push(['Faith & Religion', faithHtml]);
+  var gods = chars.filter(function(c) { return ['oro', 'nara', 'thyun', 'solvara', 'grak'].indexOf(c.id) >= 0; });
+  menus.push(['Faith & Religion', megaPanel(
+    [{ head: 'Gods', tiles: gods.map(function(g) { var t = tile(g, 'character'); t.hash = 'gods'; return t; }) },
+     { head: 'Religions', tiles: tiles(religions, 'religion') }],
+    null, page('All Faiths', 'faiths'))]);
 
   // ── Items (its own page) ────────────────────────
   if (typeof renderItemsPage === 'function') menus.push(['Items', null, 'items']);
-  else if (items.length) menus.push(['Items', links(items, 'item')]);
+  else if (items.length) menus.push(['Items', megaPanel([{ tiles: tiles(items, 'item') }])]);
 
-  // ── Organizations, by type ──────────────────────
+  // ── Organizations: type tabs ────────────────────
   var kindOf = function(o) { return o.type || o.org_type || ''; };
   var known = [];
-  var orgHtml = ORG_KINDS.map(function(k) {
+  var kinds = ORG_KINDS.map(function(k) {
     var list = orgs.filter(function(o) { return k.types.indexOf(kindOf(o)) >= 0; });
     known = known.concat(list);
-    return list.length ? makeAccordion('orgkind-' + k.types[0], esc(k.label), links(list, 'org')) : '';
-  }).join('');
-  var otherOrgs = orgs.filter(function(o) { return known.indexOf(o) < 0; });
-  if (otherOrgs.length) orgHtml += makeAccordion('orgkind-other', 'Other', links(otherOrgs, 'org'));
-  if (orgHtml) menus.push(['Organizations', orgHtml]);
+    return { label: k.label, list: list };
+  });
+  kinds.push({ label: 'Other', list: orgs.filter(function(o) { return known.indexOf(o) < 0; }) });
+  var orgTabs = kinds.filter(function(k) { return k.list.length; }).map(function(k) {
+    return { label: k.label, img: firstImage(k.list), body: megaBody([{ head: k.label, tiles: tiles(k.list, 'org') }]) };
+  });
+  if (orgTabs.length) menus.push(['Organizations', megaTabbed(orgTabs)]);
 
   // ── People ──────────────────────────────────────
-  if (chars.length) menus.push(['People', navHead('Characters') + links(chars, 'character')]);
+  if (chars.length) menus.push(['People', megaPanel([{ head: 'Characters', small: true, tiles: tiles(chars, 'character') }])]);
 
-  // ── Places: region > nations > settlements, then landmarks ──
-  var placeHtml = '';
+  // ── Places: region tabs > nations > settlements, then landmarks ──
+  var placeTabs = [];
   regionList.forEach(function(r) {
     var rNations = nations.filter(function(n) { return n.region === r.id; });
     var rPois    = pois.filter(function(p) { return p.region === r.id; });
     var rCities  = cities.filter(function(c) { return c.region === r.id; });
     if (!rNations.length && !rPois.length && !rCities.length) return;
-    var inner = navLink('Overview', 'region/' + r.id, currentHash);
-    var nationsHtml = rNations.map(function(n) {
+    var nationTiles = rNations.map(function(n) {
+      var t = tile(n, 'nation', n.image || (window.NationExtra ? NationExtra.sigilUrl(n.id) : null));
       var nCities = cities.filter(function(c) { return c.nation === n.id; });
-      var label = navLabel(n.name, getVisibility(n));
-      if (!nCities.length) return navLink(label, 'nation/' + n.id, currentHash, true);
-      var body = navLink('Overview', 'nation/' + n.id, currentHash)
-        + SETTLEMENT_GROUPS.map(function(g) {
-            var list = nCities.filter(function(c) { return g.types.indexOf(c.type || c.city_type || 'town') >= 0; });
-            return list.length ? navHead(g.label) + links(list, 'city') : '';
-          }).join('');
-      return makeAccordion('nation-' + n.id, label, body);
-    }).join('');
-    if (nationsHtml) inner += makeAccordion('nations-' + r.id, 'Nations', nationsHtml);
-    if (rPois.length) inner += makeAccordion('pois-' + r.id, 'Landmarks & Points of Interest', links(rPois, 'poi'));
-    placeHtml += makeAccordion('region-' + r.id, esc(r.name), inner);
+      // Capital first, then cities, then towns
+      t.links = SETTLEMENT_GROUPS.reduce(function(all, g) {
+        return all.concat(nCities.filter(function(c) { return g.types.indexOf(c.type || c.city_type || 'town') >= 0; })
+          .map(function(c) {
+            var l = tile(c, 'city');
+            if ((c.type || c.city_type) === 'capital') l.label = navSortName(c.name) + ' (Capital)';
+            return l;
+          }));
+      }, []);
+      return t;
+    });
+    var overview = { label: r.name + ' Overview', hash: 'region/' + r.id, img: r.image || r.art };
+    placeTabs.push({ label: r.name, img: r.image || r.art,
+      body: megaBody([{ head: 'Nations', tiles: nationTiles },
+                      { head: 'Landmarks & Points of Interest', small: true, tiles: tiles(rPois, 'poi') }], overview) });
   });
-  if (placeHtml) menus.push(['Places', navHead('Regions') + placeHtml]);
+  if (placeTabs.length) menus.push(['Places', megaTabbed(placeTabs)]);
 
   // ── Spells ──────────────────────────────────────
   menus.push(['Spells', null, 'spells']);
 
   // ── World ───────────────────────────────────────
-  menus.push(['World',
-    navLink('Calendar', 'calendar', currentHash)
-    + navLink('Color & The Dimming', 'color', currentHash)
-    + navLink('Gigglegloom', 'gigglegloom', currentHash)
-    + navLink('Weather', 'weather', currentHash)
-    + navLink('World History', 'history', currentHash)]);
+  menus.push(['World', megaPanel([{ tiles: [
+    page('Calendar', 'calendar', 'assets/images/calendar/gobblewump-map.webp'),
+    page('Color & The Dimming', 'color', 'assets/images/calendar/doopu-peaks.webp'),
+    page('Gigglegloom', 'gigglegloom', 'assets/images/regions/img-caparia-Reveltown.webp'),
+    page('Weather', 'weather', 'assets/images/regions/img-nombi-landscape.webp'),
+    page('World History', 'history', 'assets/images/calendar/partition-scar.webp')] }])]);
 
   nav.innerHTML = menus.sort(function(a, b) { return a[0].localeCompare(b[0]); }).map(function(m) {
     return m[2] ? makeNavLink(m[0], m[2]) : makeNavGroup(m[0], m[1]);

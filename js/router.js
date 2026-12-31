@@ -80,20 +80,16 @@ function handleRoute() {
 
 function updateSidebarActive(hash) {
   // Remove all active states
-  document.querySelectorAll('.nav-link.active, .nav-accordion-header.active').forEach(function(el) {
+  document.querySelectorAll('.mega-link.active').forEach(function(el) {
     el.classList.remove('active');
   });
 
   // Mark matching link active
   document.querySelectorAll('.wnav-link.active').forEach(function(el) { el.classList.remove('active'); });
-  document.querySelectorAll('.nav-link[data-hash]').forEach(function(el) {
-    if (el.getAttribute('data-hash') === hash) el.classList.add('active');
-  });
-  document.querySelectorAll('.nav-accordion-header[data-hash]').forEach(function(el) {
+  document.querySelectorAll('.mega-link[data-hash]').forEach(function(el) {
     if (el.getAttribute('data-hash') === hash) el.classList.add('active');
   });
 
-  // Auto-open parent accordion if nested item is active
   // An item's own page belongs under Items
   var activeLink = document.querySelector('[data-hash="' + hash + '"]')
     || (hash.indexOf('item/') === 0 ? document.querySelector('[data-hash="items"]') : null);
@@ -102,20 +98,6 @@ function updateSidebarActive(hash) {
   document.querySelectorAll('.wnav-link.has-active').forEach(function(el) { el.classList.remove('has-active'); });
   var group = activeLink && activeLink.closest ? activeLink.closest('.wnav-group') : null;
   if (group) group.querySelector('.wnav-link').classList.add('has-active');
-  if (activeLink) {
-    var parent = activeLink.parentElement;
-    while (parent) {
-      if (parent.classList.contains('nav-accordion-body')) {
-        parent.classList.add('open');
-        var hdr = parent.previousElementSibling;
-        if (hdr && hdr.classList.contains('nav-accordion-header')) {
-          hdr.classList.add('open');
-          hdr.setAttribute('aria-expanded', 'true');
-        }
-      }
-      parent = parent.parentElement;
-    }
-  }
 }
 
 // ── Top bar (index.html .wnav): dropdown menus, phone menu and search ──
@@ -131,6 +113,7 @@ function toggleNavGroup(btn) {
   var open = !group.classList.contains('open');
   closeNavGroups(group);
   group.classList.toggle('open', open);
+  if (open && typeof loadMegaImages === 'function') loadMegaImages(group);
   btn.setAttribute('aria-expanded', String(open));
 }
 function setMobileNav(open) {
@@ -159,7 +142,7 @@ document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close
 document.addEventListener('click', function(e) {
   if (!e.target.closest) return;
   // A page link closes the menus, also when it is the page you are on
-  if (e.target.closest('.wnav .nav-link, .wnav .search-result')) closeMobileNav();
+  if (e.target.closest('.wnav .mega-link, .wnav .search-result')) closeMobileNav();
   else if (!e.target.closest('.wnav-group')) closeNavGroups();
 });
 
