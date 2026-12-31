@@ -8700,12 +8700,14 @@ button.qd-person:hover { border-color: var(--blue-100); }
 .scc-fg-colorkey-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .scc-fg-doc { background: var(--scc-surface); }
 .scc-fg-doc-inner { padding: 1.5rem 1.75rem 3rem; margin: 0 auto; }
-/* ── Scene board (DM 2026-12-23) -- full-screen picture tiles to jump by. */
+/* ── Scene board (DM 2026-12-23) -- picture tiles to jump by. Full screen on
+   small screens; a left-third panel on desktop (DM 2026-12-30). */
 .scc-fg-board {
   position: fixed; inset: var(--dm-env-banner-h, 0px) 0 0 0; z-index: 870;
   display: flex; flex-direction: column; background: var(--fg-board-scrim);
   font-family: var(--font-body); color: var(--dm-text);
 }
+.scc-fg-board-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 body.scc-fg-board-open { overflow: hidden; }
 body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .dm-qa-open .scc-fg-board { right: var(--dm-qa-panel-w); }
@@ -8756,6 +8758,25 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   .scc-fg-board-tiles { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
   .scc-fg-board-tile { height: 5.5rem; }
 }
+/* Desktop: scenes stacked in the left third, the guide stays in view. Clicking
+   the dimmed guide closes it. js/dm-motion.js slides it in and out. */
+@media (min-width: 769px) {
+  .scc-fg-board { flex-direction: row; background: var(--fg-board-dim); }
+  .scc-fg-board-panel { flex: 0 0 max(33.333vw, 20rem); background: var(--fg-board-scrim); border-right: 1px solid var(--scc-border-gold); box-shadow: var(--shadow-md); }
+  .scc-fg-board-top { padding: 0.75rem; }
+  .scc-fg-board-input { flex: 1; width: auto; min-width: 0; }
+  .scc-fg-board-body { padding: 0.5rem 0.75rem 2rem; }
+  .scc-fg-board-group { grid-template-columns: minmax(0, 1fr); margin-bottom: 1.25rem; }
+  .scc-fg-board-tiles { grid-template-columns: minmax(0, 1fr); }
+  .scc-fg-board-tile { height: auto; }
+  .scc-fg-board-go { height: 6.75rem; }
+  .scc-fg-board-tile:has(.scc-fg-board-acc) .scc-fg-board-go { border-radius: var(--dm-radius-lg) var(--dm-radius-lg) 0 0; }
+  .scc-fg-board-inside { grid-column: 1; max-width: none; padding-left: 0.75rem; border-left: 2px solid var(--dm-border-mid); }
+}
+.scc-fg-board-acc { display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: pointer; font: inherit; font-size: var(--fg-type-small); text-align: left; padding: 0.4rem 0.75rem; color: var(--dm-text); background: var(--dm-surface-mid); border: 1px solid var(--dm-border-mid); border-radius: 0 0 var(--dm-radius-lg) var(--dm-radius-lg); }
+.scc-fg-board-acc::after { content: '\25BE'; transition: transform 0.25s ease; }
+.scc-fg-board-acc[aria-expanded="true"]::after { transform: rotate(180deg); }
+.scc-fg-board-acc:hover, .scc-fg-board-acc:focus-visible { border-color: var(--dm-gold); }
 .scc-fg-link {
   color: var(--dm-gold); cursor: pointer; text-decoration: underline;
   text-decoration-style: dotted; text-underline-offset: 2px;
@@ -24021,6 +24042,11 @@ function sccFgBoardSubImage(i) {
   return img ? img.src : '';
 }
 
+// Desktop shows the board as a side panel; narrower screens keep it full screen.
+function sccFgBoardSide() { return window.matchMedia('(min-width: 769px)').matches; }
+// Where one tile sits per row, a scene's list opens right under its own tile.
+function sccFgBoardStacked() { return sccFgBoardSide() || window.matchMedia('(max-width: 600px)').matches; }
+
 function sccFgBoardTilesHtml() {
   var b = SCC_FG_BOARD;
   var groups = [];
@@ -24029,7 +24055,7 @@ function sccFgBoardTilesHtml() {
     if (!groups.length || groups[groups.length - 1].act !== act) groups.push({ act: act, scenes: [] });
     groups[groups.length - 1].scenes.push(n);
   });
-  var phone = window.matchMedia('(max-width: 600px)').matches;
+  var stacked = sccFgBoardStacked(), side = sccFgBoardSide();
   return groups.map(function(g) {
     var insideOf = function(n) {
       return '<div class="scc-fg-board-inside">' + b.scenes[n].subs.map(function(i) {
@@ -24046,15 +24072,16 @@ function sccFgBoardTilesHtml() {
           + sccFgBoardPicture(sccFgBoardSceneImage(n), name)
           + '<span class="scc-fg-board-name"><span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span><span>' + sccEsc(name) + '</span></span>'
         + '</button>'
-        + (scene.subs.length ? '<button type="button" class="scc-fg-board-more" aria-expanded="' + (n === b.open) + '" aria-label="Show what is inside ' + sccEsc(name) + '" onclick="sccFgBoardToggle(' + n + ')">' + scene.subs.length + (n === b.open ? ' &#9652;' : ' &#9662;') + '</button>' : '')
+        + (!scene.subs.length ? '' : side
+          ? '<button type="button" class="scc-fg-board-acc" aria-expanded="' + (n === b.open) + '" aria-label="Show what is inside ' + sccEsc(name) + '" onclick="sccFgBoardToggle(' + n + ')">Inside this scene</button>'
+          : '<button type="button" class="scc-fg-board-more" aria-expanded="' + (n === b.open) + '" aria-label="Show what is inside ' + sccEsc(name) + '" onclick="sccFgBoardToggle(' + n + ')">' + scene.subs.length + (n === b.open ? ' &#9652;' : ' &#9662;') + '</button>')
       + '</div>'
-      // Phones show one tile per row, so its sub scenes go right under it.
-      + (phone && openHere && n === b.open ? insideOf(n) : '');
+      + (stacked && openHere && n === b.open ? insideOf(n) : '');
     }).join('');
     return '<div class="scc-fg-board-group' + (g.act ? '' : ' scc-fg-board-group--plain') + '">'
       + (g.act ? '<div class="scc-fg-board-act">' + sccEsc(g.act) + '</div>' : '')
       + '<div class="scc-fg-board-tiles">' + tiles + '</div>'
-      + (!phone && openHere ? insideOf(b.open) : '')
+      + (!stacked && openHere ? insideOf(b.open) : '')
     + '</div>';
   }).join('');
 }
@@ -24120,13 +24147,14 @@ function sccFgOpenBoard() {
   board.setAttribute('role', 'dialog');
   board.setAttribute('aria-modal', 'true');
   board.setAttribute('aria-label', 'Jump to a scene');
-  board.innerHTML = '<div class="scc-fg-board-top">'
+  board.innerHTML = '<div class="scc-fg-board-panel"><div class="scc-fg-board-top">'
       + '<input type="search" id="scc-fg-board-input" class="scc-fg-board-input" placeholder="Type a name or scene" aria-label="Type a name or scene" autocomplete="off">'
       + '<button type="button" class="scc-fg-board-close" aria-label="Close" onclick="sccFgCloseBoard()">&#10005;</button>'
-    + '</div><div class="scc-fg-board-body" id="scc-fg-board-body"></div>';
-  // A click on empty space closes the board.
+    + '</div><div class="scc-fg-board-body" id="scc-fg-board-body"></div></div>';
+  // A click on empty space closes the board; in the side panel, only a click outside it.
   board.addEventListener('click', function(e) {
-    if (e.target.matches('.scc-fg-board, .scc-fg-board-top, .scc-fg-board-body, .scc-fg-board-group, .scc-fg-board-tiles')) sccFgCloseBoard();
+    var empty = sccFgBoardSide() ? '.scc-fg-board' : '.scc-fg-board, .scc-fg-board-panel, .scc-fg-board-top, .scc-fg-board-body, .scc-fg-board-group, .scc-fg-board-tiles';
+    if (e.target.matches(empty)) sccFgCloseBoard();
   });
   document.body.appendChild(board);
   document.body.classList.add('scc-fg-board-open');
@@ -33849,7 +33877,7 @@ function sccHandleUrlRouting() {
 <script src="js/fg-library.js?v=20261230q"></script>
 <script src="js/combat-setup/setup.js?v=20261230s"></script>
 <!-- After the page script: it wraps functions defined there. -->
-<script src="js/dm-motion.js?v=20261231e"></script>
+<script src="js/dm-motion.js?v=20261231f"></script>
 <script src="js/motion.js?v=20261231a"></script>
 <script src="js/dm-header.js?v=20261230b"></script>
 </body>

@@ -72,7 +72,8 @@
     if (typeof real === 'function') window[name] = make(real);
   }
 
-  // Scenes screen: fades and lifts in, drifts away on close.
+  // Scenes screen: on desktop the side panel slides in and out from the left;
+  // full screen it fades and lifts in, and drifts away on close.
   wrap('sccFgOpenBoard', function(real) {
     return function() {
       var had = document.getElementById('scc-fg-board');
@@ -80,6 +81,7 @@
       var board = document.getElementById('scc-fg-board');
       if (had || !board || !on()) return;
       run(board, [{ opacity: 0 }, { opacity: 1 }], OUT);
+      if (sccFgBoardSide()) return run(board.querySelector('.scc-fg-board-panel'), [{ transform: 'translateX(-100%)' }, { transform: 'none' }], IN);
       rise(board.querySelector('.scc-fg-board-body'), IN, 'translateY(28px)');
     };
   });
@@ -92,7 +94,11 @@
       board.querySelectorAll('[id]').forEach(function(x) { x.removeAttribute('id'); });
       document.body.classList.remove('scc-fg-board-open');
       board.style.pointerEvents = 'none';
-      run(board, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(24px)' }], OUT, function() { board.remove(); });
+      var gone = function() { board.remove(); };
+      if (sccFgBoardSide()) {
+        run(board.querySelector('.scc-fg-board-panel'), [{ transform: 'none' }, { transform: 'translateX(-100%)' }], OUT);
+        run(board, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], OUT, gone);
+      } else run(board, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(24px)' }], OUT, gone);
     };
   });
   // Sub scenes: opened and closed in place, without redrawing the list.
@@ -108,12 +114,14 @@
       var next = document.createElement('div');
       next.innerHTML = sccFgBoardTilesHtml();
       var mark = function(i, isOpen) {
-        var btn = tiles[i] && tiles[i].querySelector('.scc-fg-board-more');
+        var btn = tiles[i] && tiles[i].querySelector('.scc-fg-board-more, .scc-fg-board-acc');
         if (!btn) return;
         btn.setAttribute('aria-expanded', isOpen);
+        // The side panel's accordion header shows its arrow with CSS.
+        if (btn.classList.contains('scc-fg-board-acc')) return;
         btn.innerHTML = SCC_FG_BOARD.scenes[i].subs.length + (isOpen ? ' &#9652;' : ' &#9662;');
       };
-      // Phones keep the list under its tile; wider screens under the group.
+      // Stacked tiles keep the list under its tile; a tile grid puts it under the group.
       var old = board.querySelector('.scc-fg-board-inside:not([data-closing])');
       if (old) {
         old.dataset.closing = '1';
@@ -123,7 +131,7 @@
       if (opening) {
         var fresh = next.querySelector('.scc-fg-board-inside');
         if (!fresh) return;
-        if (phone.matches) tiles[n].after(fresh); else tiles[n].closest('.scc-fg-board-group').appendChild(fresh);
+        if (sccFgBoardStacked()) tiles[n].after(fresh); else tiles[n].closest('.scc-fg-board-group').appendChild(fresh);
         mark(n, true);
         scroller.scrollTop = at;
         expand(fresh);
