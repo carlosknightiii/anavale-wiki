@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30: Phones get the same scene panel
+
+DM ask: apply the desktop updates to mobile. One layout for every width now: stacked tiles, accordion arrow on the name row (no count chips), larger gold group headings, slide in from the right. Only the width differs (a third from 769px, full screen below).
+
 ## 2026-12-30: Desktop scene panel moved to the right, arrow on the name row
 
 DM review of PR 233: the panel slid in from the wrong side. It now sits on the right third, the side its button is on, and slides in from the right. The "Inside this scene" header is gone; the accordion arrow sits on the scene name's row. The group headings are larger and gold, as in the DM's second screenshot. Library entry for the scene board updated and stamped.
