@@ -31731,7 +31731,13 @@ function sccShopTabsHtml(collection, entityId, tab) {
 function sccShopSetTab(collection, entityId, tab) {
   SCC_SHOP_TAB[sccShopKey(collection, entityId)] = tab;
   sccVendorRedraw(collection, entityId);
-  if (tab === 'sell') sccVendorSellLoad(collection, entityId);
+  if (tab === 'sell') {
+    // Reload the pack each time Sell is opened: loot, buys at another shop
+    // or sheet edits may have changed it.
+    var p = sccShopPlayer(collection, entityId);
+    if (p && SCC_SHOP_SELL_ROWS[p.id]) delete SCC_SHOP_SELL_ROWS[p.id];
+    sccVendorSellLoad(collection, entityId);
+  }
 }
 
 // gp/sp/cp inputs, same gold/silver/copper badges as the Players tab currency.
@@ -32103,6 +32109,7 @@ function sccVendorBuyConfirm(btn, collection, entityId) {
     sccSyncGoldCaches(player.id, d.gold_cp);
     if (d.stock_left != null) stock.quantity = d.stock_left;
     delete SCC_SHOP_PENDING[key];
+    delete SCC_SHOP_SELL_ROWS[player.id]; // so Sell lists what was just bought
     showDMToast(player.name + ' bought ' + (pending.qty > 1 ? pending.qty + ' \u00d7 ' : '') + name + ' for ' + sccShopMoney(d.total_cp) + (mount ? ' (now a companion)' : '') + '. Gold left: ' + sccShopMoney(d.gold_cp), 'success');
     sccVendorRedraw(collection, entityId);
     if (mount) {
