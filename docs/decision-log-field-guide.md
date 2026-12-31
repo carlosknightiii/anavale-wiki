@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30: Desktop scene panel moved to the right, arrow on the name row
+
+DM review of PR 233: the panel slid in from the wrong side. It now sits on the right third, the side its button is on, and slides in from the right. The "Inside this scene" header is gone; the accordion arrow sits on the scene name's row. The group headings are larger and gold, as in the DM's second screenshot. Library entry for the scene board updated and stamped.
+
 ## 2026-12-30: Scene list is a left-third panel on desktop
 
 DM ask: the side scene button should open the scenes in only the left third, sliding in and out, scenes stacked, with sub scenes in an accordion instead of the yellow count chip. From 769px up, `.scc-fg-board` is a dimmed overlay holding `.scc-fg-board-panel`; a click on the dimmed guide closes it. Smaller screens keep the full screen board with count chips. PR 233.

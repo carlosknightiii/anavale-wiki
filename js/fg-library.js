@@ -88,7 +88,7 @@
     { key: 'recap', name: 'Session Recap opening', group: 'Page controls', kind: 'page', use: 'Top of every guide: location, recap to read and DM notes. Built from the session record.' },
     { key: 'time_bar', name: 'Time of day bar', group: 'Page controls', kind: 'page', use: 'Pinned in-world time and weather.' },
     { key: 'section_strip', name: 'Current scene strip', group: 'Page controls', kind: 'page', use: 'Pinned black bar naming the scene you are in. The gold act label opens the scenes overview; the gold scene name jumps to the top of that scene. The scene banner fades in at the far right.' },
-    { key: 'scene_board', name: 'Scene board', group: 'Page controls', kind: 'page', use: 'Picture tiles for jumping to any scene. Opens with "/".' },
+    { key: 'scene_board', name: 'Scene board', group: 'Page controls', kind: 'page', use: 'Picture tiles for jumping to any scene. Opens with "/". On desktop it slides in as a panel on the right third, with a gold heading over each group and an arrow on the scene name that opens what is inside.' },
     { key: 'back_pill', name: 'Back button after a jump', group: 'Page controls', kind: 'page', use: 'Gold button in the pinned scene bar after any jump in the guide. It stays until you use it or close it.' },
     { key: 'image_view', name: 'Full screen picture', group: 'Page controls', kind: 'page', use: 'Opens when you click a portrait.' },
     { key: 'mark_done', name: 'Status menu', group: 'Page controls', kind: 'page', use: 'Mark a box, card or question as done.', terms: /mark-completed|status storage/i }
