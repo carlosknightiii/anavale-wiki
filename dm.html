@@ -13211,7 +13211,7 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-choices]::after,
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-has-sub]:not(:where([data-solo]))::after { content: 'Change'; flex: none; margin-left: auto; box-sizing: border-box; width: 92px; padding: 12px 0; text-align: center; border-radius: var(--dm-radius-sm); background: var(--dm-gold); color: var(--dm-gold-text-on); font: 700 var(--fg-type-body) var(--font-sans); }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--menu > .scc-fg-sc-tile--active::after { content: 'Cancel'; }
-  html .scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile-title[data-path]:not([data-path=''])::after { content: attr(data-path); display: block; white-space: pre-line; margin-top: 6px; font-size: var(--fg-type-body); line-height: 1.4; font-weight: 600; color: var(--dm-gold); }
+  html .scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile-title[data-path]:not([data-path=''])::after { content: attr(data-path); display: block; white-space: pre-line; margin-top: 6px; font-size: var(--fg-type-body); line-height: 1.4; font-weight: 600; color: var(--dm-text); }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--menu { overflow: visible; max-height: none; z-index: 40; }
   html .scc-fg-doc .scc-fg-scenario-cards:has(.scc-fg-row--menu) { position: relative; z-index: 40; }
   .scc-fg-pm { position: absolute; top: 100%; left: 0; right: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: var(--dm-surface-high); border: 2px solid var(--dm-gold); border-radius: var(--dm-radius-lg); box-shadow: 0 18px 32px var(--dm-menu-shadow); animation: scc-fg-acc-open 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
@@ -24554,13 +24554,15 @@ document.addEventListener('click', function(e) {
 var SCC_FG_PM_PICKED = {};
 // What is showing under the open choice, one line each, on the closed phone bar.
 // It names what you are reading, tapped or not; gold in the menu stays for taps.
-function sccFgAccPath(card) {
+// Each level steps in and hangs off its parent with an elbow arrow.
+function sccFgAccPath(card, depth) {
+  depth = depth || 0;
   return sccFgSetChildren(card).map(function(child) {
     var t = child.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile--active');
     var name = t && t.querySelector('.scc-fg-sc-tile-title');
     if (!name) return '';
-    var deeper = sccFgAccPath(child);
-    return '\u203A ' + name.textContent + (deeper ? '\n' + deeper : '');
+    var deeper = sccFgAccPath(child, depth + 1);
+    return '\u00A0'.repeat(depth * 5) + '\u21B3 ' + name.textContent + (deeper ? '\n' + deeper : '');
   }).filter(Boolean).join('\n');
 }
 // Phones: the menu is built from the guide's data, so opening sections never
