@@ -142,8 +142,10 @@ document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close
 document.addEventListener('click', function(e) {
   if (!e.target.closest) return;
   // A page link closes the menus, also when it is the page you are on
+  if (e.defaultPrevented) return; // a tap that only chose something in a menu
   if (e.target.closest('.wnav .mega-link, .wnav .search-result')) closeMobileNav();
-  else if (!e.target.closest('.wnav-group')) closeNavGroups();
+  // View All removes itself before this runs, so it is no longer inside its menu
+  else if (document.contains(e.target) && !e.target.closest('.wnav-group')) closeNavGroups();
 });
 
 // Scroll memory (DM 2026-12-21): Back and Forward return to where you were on

@@ -197,6 +197,13 @@
       + '<div class="cw-mcards">' + cards + '</div></div></div></section>';
   }
 
+  // The same region weather for the banners in the top menus. The heat
+  // shimmer gets its own filter id so the two pages never share one.
+  root.anvRegionFx = function(key) {
+    return '<div class="cw-fx" aria-hidden="true">' + fxHtml(key) + '</div>'
+      + (key === 'sohot' ? mirageSvg().replace(/sohotMirage/g, 'sohotMirageMenu') : '');
+  };
+
   // ── Page ──────────────────────────────────────────────────────────
   function pageHtml() {
     var tabs = [['cal', 'Calendar', 'Years, months and weeks'], ['wx', 'Weather', 'Seasons in all four regions']].map(function(t) {
