@@ -216,6 +216,20 @@ function navLink(label, hash, activeHash, isHtml) {
     + (isHtml ? label : esc(label)) + '</button>';
 }
 
+// Creature tier groups, shared by the sidebar and the Bestiary page
+var TIER_GROUPS = [
+  { key: 'merry',      label: 'The Merry',       tiers: ['merry'] },
+  { key: 'common',     label: 'Common',           tiers: ['common'] },
+  { key: 'uncommon',   label: 'Uncommon',         tiers: ['uncommon'] },
+  { key: 'rare',       label: 'Rare',             tiers: ['rare'] },
+  { key: 'sparked',    label: 'The Sparked',      tiers: ['sparked'] },
+  { key: 'dimmed',     label: 'The Dimmed',       tiers: ['dimmed'] },
+  { key: 'corrupted',  label: 'Corrupted',        tiers: ['corrupted'] },
+  { key: 'ancient',    label: 'Ancient & Mythic', tiers: ['ancient', 'unseen', 'unknown'] },
+  { key: 'regional',   label: 'Region-Exclusive', tiers: ['region-exclusive'] },
+  { key: 'humanoid',   label: 'Humanoids',        tiers: ['humanoid'] }
+];
+
 function buildSidebar() {
   var currentHash = getHash();
   var nav = document.getElementById('sidebar-nav');
@@ -316,16 +330,6 @@ function buildSidebar() {
   }
 
   // ── Creatures (accordion by tier group, visibility-filtered) ────────────
-  var TIER_GROUPS = [
-    { key: 'merry',      label: 'The Merry',       tiers: ['merry'] },
-    { key: 'common',     label: 'Common',           tiers: ['common'] },
-    { key: 'rare',       label: 'Rare',             tiers: ['rare'] },
-    { key: 'sparked',    label: 'The Sparked',      tiers: ['sparked'] },
-    { key: 'dimmed',     label: 'The Dimmed',       tiers: ['dimmed'] },
-    { key: 'corrupted',  label: 'Corrupted',        tiers: ['corrupted'] },
-    { key: 'ancient',    label: 'Ancient & Mythic', tiers: ['ancient', 'unseen', 'unknown'] },
-    { key: 'regional',   label: 'Region-Exclusive', tiers: ['region-exclusive'] }
-  ];
 
   var creatureInner = '';
   var hasCreatures = false;
@@ -345,9 +349,10 @@ function buildSidebar() {
       + '</div>';
   });
   if (hasCreatures) {
-    var creatActive = currentHash.indexOf('creature/') === 0;
+    var creatActive = currentHash === 'creatures' || currentHash.indexOf('creature/') === 0;
     html += '<div class="nav-section">'
-      + makeSectionAccordion('creatures-section', 'creatures', 'Creatures', creatureInner, creatActive)
+      + makeSectionAccordion('creatures-section', 'creatures', 'Creatures',
+          navLink('All Creatures', 'creatures', currentHash) + creatureInner, creatActive)
       + '</div>';
   }
 
@@ -436,9 +441,10 @@ function buildSidebar() {
       var rLabel = navLabel(r.name, rVis);
       faithContent += navLink(rLabel, 'religion/' + r.id, currentHash, true);
     });
-    var faithActive = currentHash.indexOf('religion/') === 0;
+    faithContent = navLink('Overview', 'faiths', currentHash) + faithContent;
+    var faithActive = currentHash === 'faiths' || currentHash.indexOf('religion/') === 0;
     html += '<div class="nav-section">'
-      + makeSectionAccordion('faiths-section', 'faiths', 'Faiths', faithContent, faithActive)
+      + makeSectionAccordion('faiths-section', 'faiths', 'Faith & Religion', faithContent, faithActive)
       + '</div>';
   }
 
@@ -538,6 +544,8 @@ function buildSearchIndex() {
     { hash: 'home',        title: 'Welcome, To Anavale', text: 'welcome home introduction anavale pogglewog',                                  player_facing: true },
     { hash: 'gigglegloom', title: 'The Gigglegloom',    text: 'gigglegloom magic bubbleseed featherflow steelfist flamerage prior conclave',   player_facing: true },
     { hash: 'color',       title: 'Color & The Dimming',text: 'color dimming fading stage grey quietude',                              player_facing: true },
+    { hash: 'creatures',   title: 'All Creatures',      text: 'creatures bestiary animals gallery all', player_facing: true },
+    { hash: 'faiths',      title: 'Faith & Religion',   text: 'faith religion brightcreed stillkeep veilborn overview', player_facing: true },
     { hash: 'gods',        title: 'The Gods',           text: 'gods oro nara thyun solvara grak partition brightcreed stillkeep veilborn',     player_facing: true },
     { hash: 'religion/brightcreed', title: 'The Brightcreed', text: 'The Brightcreed brightcreed oro nara faith color festivals joy practices lumenites wardens',  player_facing: true },
     { hash: 'religion/stillkeep',   title: 'The Stillkeep',   text: 'The Stillkeep stillkeep thyun memory records archive monastic patience partition history',   player_facing: true },
@@ -1537,6 +1545,53 @@ function renderRumors(el) {
     + '<p>The following accounts have been gathered from various sources across Pogglewog. The editorial committee takes no responsibility for their accuracy. The editorial committee does note, however, that several rumors from the previous edition that were considered implausible have since been confirmed.</p>'
     + rumorHtml
     + '</div>';
+}
+
+// Every visible creature together, grouped by tier
+function renderBestiary(el) {
+  var all = typeof CREATURES !== 'undefined' ? CREATURES : [];
+  var seen = all.filter(function(c) { return getVisibility(c) !== 'hidden'; })
+    .sort(function(a, b) { return a.name.localeCompare(b.name); });
+  var grouped = TIER_GROUPS.map(function(g) {
+    return { label: g.label, list: seen.filter(function(c) { return g.tiers.indexOf(c.tier) >= 0; }) };
+  });
+  grouped.push({ label: 'Others', list: seen.filter(function(c) {
+    return !TIER_GROUPS.some(function(g) { return g.tiers.indexOf(c.tier) >= 0; });
+  }) });
+  var body = grouped.filter(function(g) { return g.list.length; }).map(function(g) {
+    return '<div class="section-heading">' + esc(g.label) + '</div>'
+      + '<div class="nx-creatures nx-creatures--grid">' + g.list.map(function(c) {
+        var art = c.image
+          ? '<img src="' + esc(anvThumb(c.image)) + '" alt="" loading="lazy">'
+          : '<div class="nx-creature-ph">' + esc(c.name.charAt(0)) + '</div>';
+        return '<figure class="nx-creature" data-nav="creature/' + esc(c.id) + '" onclick="navigate(\'creature/' + esc(c.id) + '\')">'
+          + art + '<figcaption>' + navLabel(c.name, getVisibility(c)) + '</figcaption></figure>';
+      }).join('') + '</div>';
+  }).join('');
+  el.innerHTML = pageHeader('Bestiary', 'Creatures of Anavale', 'Every creature the Compendium has met so far.')
+    + '<div class="wiki-body">' + body + '</div>';
+}
+
+function faithSigil(id) { return 'assets/images/sigils/sigil-' + id + '.svg'; }
+
+// Overview of every visible faith, with the gods each one follows
+function renderFaiths(el) {
+  var all = typeof RELIGIONS !== 'undefined' ? RELIGIONS : [];
+  var cards = all.filter(function(r) { return getVisibility(r) !== 'hidden'; })
+    .sort(function(a, b) { return a.name.localeCompare(b.name); })
+    .map(function(r) {
+      var gods = String(r.deity || '').split(',').filter(Boolean)
+        .map(function(g) { return titleCase(g.trim()); }).join(' and ');
+      return '<div class="entry-card faith-card" data-nav="religion/' + esc(r.id) + '" onclick="navigate(\'religion/' + esc(r.id) + '\')">'
+        + (r.image ? '<img class="faith-card-art" src="' + esc(anvThumb(r.image)) + '" alt="" loading="lazy">' : '')
+        + '<img class="faith-card-sigil" src="' + esc(faithSigil(r.id)) + '" alt="" onerror="this.style.display=\'none\'">'
+        + '<div class="entry-name">' + navLabel(r.name, getVisibility(r)) + '</div>'
+        + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
+        + '<div class="entry-body">' + esc(r.summary || '') + '</div></div>';
+    }).join('');
+  el.innerHTML = pageHeader('Theology', 'Faith & Religion', 'The same gods, understood in very different ways.')
+    + '<div class="wiki-body"><p>Five gods shaped <strong>Anavale</strong>, and the faiths that follow them disagree about what the Partition meant. Read about <a class="wiki-link" href="#gods">the gods themselves</a>, or choose a faith.</p>'
+    + '<div class="entry-grid">' + cards + '</div></div>';
 }
 
 function renderSpellsPage(el) {
@@ -2697,7 +2752,7 @@ function renderCreature(id, el) {
   var tierLabel = titleCase(creature.tier || '');
   var regionIds = creature.regions || [];
   var base = {
-    crumbs: [{ label: 'Creatures', hash: 'creature/' + id }, { label: tierLabel || 'Bestiary', hash: 'creature/' + id }, { label: creature.name, hash: 'creature/' + id }],
+    crumbs: [{ label: 'Creatures', hash: 'creatures' }, { label: tierLabel || 'Bestiary', hash: 'creature/' + id }, { label: creature.name, hash: 'creature/' + id }],
     accent: MZ_REGION_ACCENT[regionIds[0]] || 'mz-accent-green',
     hero: { img: creature.image, portrait: true },
     eyebrow: 'Bestiary' + (tierLabel ? ' · ' + tierLabel : ''),
@@ -2743,7 +2798,7 @@ function renderReligion(id, el) {
   var vis = getVisibility(religion);
   if (vis === 'hidden') { renderNotFound(el, 'religion/' + id); return; }
   var base = {
-    crumbs: [{ label: 'Faiths', hash: 'religion/' + id }, { label: religion.name, hash: 'religion/' + id }],
+    crumbs: [{ label: 'Faith & Religion', hash: 'faiths' }, { label: religion.name, hash: 'religion/' + id }],
     accent: 'mz-accent-purple',
     hero: { img: religion.image },
     eyebrow: 'Faith',
@@ -2791,6 +2846,7 @@ function renderReligion(id, el) {
   ];
   base.infobox = {
     name: religion.name, sub: 'Faith',
+    figure: { img: faithSigil(religion.id) },
     rows: [
       ['Symbol', esc(religion.symbol || '')],
       ['Deity', (data.gods || []).map(function(g) { return mzLink('gods', g.name); }).join(', ')],
