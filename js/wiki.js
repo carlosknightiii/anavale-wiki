@@ -2862,6 +2862,7 @@ function renderReligion(id, el) {
   base.lede = mzText(religion.summary);
   base.sections = [
     ['Known Leaders', faithLeadersHtml(religion.id)],
+    ['How They Lead', account('leadership')],
     ['The Schism', account('schism')],
     ['Core Belief', mzText(religion.core_belief || religion.beliefs) + mzPullsHtml(religion, 0)],
     ['The Partition: Their Account', account('partition_account')],
