@@ -3,6 +3,7 @@
 // URL format: #section   or   #type/id
 //   #home          → home page
 //   #gigglegloom   → Gigglegloom page
+//   #gigglegloom/featherflow → that type on the page
 //   #color         → Color & The Dimming
 //   #gods          → Gods
 //   #rumors        → Rumours
@@ -74,8 +75,13 @@ function handleRoute() {
 
   wikiRestoreScroll();
   if (typeof closeMobileNav === 'function') closeMobileNav();
-  updateSidebarActive(hash);
+  updateSidebarActive(id && type === 'gigglegloom' ? type : hash);
   addWikiLinks();
+  // #gigglegloom/<type> lands on that type's card
+  if (type === 'gigglegloom' && id) setTimeout(function() {
+    var card = document.querySelector('.gg-type.gg-c-' + id.replace(/[^a-z]/g, ''));
+    if (card) card.scrollIntoView({ block: 'start' });
+  }, 80);
 }
 
 function updateSidebarActive(hash) {

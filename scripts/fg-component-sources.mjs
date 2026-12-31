@@ -34,6 +34,7 @@ export const SOURCES = {
   combat_button: ['sccFgCombatCardHtml', '.scc-fg-combat*'],
   interrogation: ['file:js/fg-interrogation.js', 'file:css/fg-interrogation.css'],
   scene_cast: ['sccFgRenderSceneCastBlock', 'sccFgSceneCastEntryHtml', '.scc-fg-scene-cast*', '.scc-fg-sc-entry*'],
+  jump_bar: ['sccFgRenderJumpBar', '.scc-fg-jumpbar*'],
   take_items: ['sccFgRenderTakeItemsBlock', '.scc-fg-take*'],
   wanderkeep_report: ['sccFgRenderWanderkeepReportBlock', '.scc-fg-wk*'],
   skill_check: ['sccFgStyleSkillChecks', 'sccFgCheckForHtml', 'sccFgCheckDieHtml', '.scc-fg-check*'],
