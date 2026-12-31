@@ -1710,7 +1710,7 @@ function renderNation(id, el) {
 
 // ══ MAGAZINE PAGE (shared by every wiki entry page) ═══════════════════════════
 // One layout for region, nation, city, POI, creature, organization, faith,
-// character and item pages: hero, drop-cap lede, contents, section headers,
+// character and item pages: hero, drop-cap lede, section headers,
 // pull quotes, a Wikipedia-style infobox. The homepage does not use it.
 //
 // o = {
@@ -1742,11 +1742,6 @@ function renderMagazine(el, o) {
     + '</header>';
 
   var pageId = nxSlug(o.title);
-  var toc = sections.length > 2 ? '<nav class="nx-toc"><div class="nx-toc-title">Contents</div><ol>'
-    + sections.map(function(s) {
-        return '<li><a onclick="var t=document.getElementById(\'mz-' + nxSlug(s[0]) + '\');if(t)t.scrollIntoView({behavior:\'smooth\'});return false;" href="#' + esc(getHash()) + '">' + esc(s[0]) + '</a></li>';
-      }).join('') + '</ol></nav>' : '';
-
   var ib = o.infobox || null;
   var ibHtml = '';
   if (ib) {
@@ -1771,7 +1766,6 @@ function renderMagazine(el, o) {
     + '<div class="nx-layout' + (ibHtml ? '' : ' no-infobox') + '">'
       + '<article class="nx-article nation-body">'
         + (o.lede ? '<div class="nx-lede">' + o.lede + '</div>' : '')
-        + toc
         + sections.map(function(s) {
             return '<section class="nx-sec" id="mz-' + nxSlug(s[0]) + '"><h2 class="nx-sec-h">' + esc(s[0]) + '</h2><div class="nx-body">' + s[1] + '</div></section>';
           }).join('')
@@ -2057,12 +2051,6 @@ function renderNationMagazine(nation, el) {
     }).join('') + '</div>']);
   }
 
-  // Contents
-  var toc = sections.length > 2 ? '<nav class="nx-toc"><div class="nx-toc-title">Contents</div><ol>'
-    + sections.map(function(s) {
-        return '<li><a onclick="var t=document.getElementById(\'nx-' + nxSlug(s[0]) + '\');if(t)t.scrollIntoView({behavior:\'smooth\'});return false;" href="#nation/' + esc(id) + '">' + esc(s[0]) + '</a></li>';
-      }).join('') + '</ol></nav>' : '';
-
   var hero = '<header class="nx-hero nx-k-' + esc(id) + (cfg.hero ? ' has-img' : '') + '">'
     + (cfg.hero ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(cfg.hero) + '" alt="' + esc(cfg.heroCaption || nation.name) + '">' : '')
     + (!cfg.hero && NX && NX.sigilUrl(id) ? '<img class="nx-hero-sigil" src="' + esc(NX.sigilUrl(id)) + '" alt="" aria-hidden="true">' : '')
@@ -2086,7 +2074,6 @@ function renderNationMagazine(nation, el) {
     + '<div class="nx-layout">'
       + '<article class="nx-article nation-body">'
         + (lede ? '<div class="nx-lede">' + nxMdParas([lede]) + '</div>' : '')
-        + toc
         + sections.map(function(s) {
             return '<section class="nx-sec" id="nx-' + nxSlug(s[0]) + '"><h2 class="nx-sec-h">' + esc(s[0]) + '</h2><div class="nx-body">' + s[1] + '</div></section>';
           }).join('')
