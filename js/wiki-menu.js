@@ -42,16 +42,49 @@ var MENU_NATION_LINES = {
   vokrath:             'Desert raiders with a code'
 };
 
-// Menu pictures are only asked for once they can be seen (egress)
-function mmImg(src, cls) {
-  return src ? '<img class="' + (cls || '') + '" data-src="' + esc(src) + '" alt="" decoding="async">' : '';
+// Menu copies of the region pictures, cut to the size the menu draws them
+function mmArt(name, w) { return 'assets/images/menu/' + name + '-' + w + '.webp'; }
+
+// Only the pictures a panel is showing are asked for (egress). sizes is
+// given with a srcset so a phone takes the smaller banner.
+function mmImg(src, cls, srcset) {
+  return src ? '<img class="' + (cls || '') + '"' + (srcset ? ' data-srcset="' + esc(srcset) + '" sizes="(max-width: 640px) 110vw, 1344px"' : '')
+    + ' data-src="' + esc(src) + '" alt="">' : '';
 }
 function loadMegaImages(root) {
   root.querySelectorAll('img[data-src]').forEach(function(img) {
-    if (img.closest('[hidden]')) return;
-    img.src = img.getAttribute('data-src');
-    img.removeAttribute('data-src');
+    if (!img.closest('[hidden]')) mmLoad(img);
   });
+}
+function mmLoad(img) {
+  if (img.hasAttribute('data-srcset')) img.srcset = img.getAttribute('data-srcset');
+  img.src = img.getAttribute('data-src');
+  img.removeAttribute('data-src');
+  img.removeAttribute('data-srcset');
+}
+
+// Pictures are fetched before a menu opens: with a mouse, what each panel
+// shows first is fetched once the page is idle; otherwise as soon as a
+// finger, pointer or keyboard reaches the menu.
+function mmWarm(e) {
+  var group = e.target.closest && e.target.closest('.wnav-group--mega');
+  if (group) loadMegaImages(group);
+}
+['pointerover', 'pointerdown', 'focusin'].forEach(function(type) {
+  document.addEventListener(type, mmWarm, { passive: true });
+});
+function mmWarmWhenIdle(nav) {
+  if (!navHovers() || (navigator.connection && navigator.connection.saveData)) return;
+  var run = function() {
+    var go = function() {
+      loadMegaImages(nav);
+      // The other regions' banners and emblems are small site files, not
+      // storage pictures, so they are fetched too and switching is instant
+      nav.querySelectorAll('.mm-banner img[data-src], .mm-em img[data-src]').forEach(mmLoad);
+    };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 600);
+  };
+  if (document.readyState === 'complete') run(); else window.addEventListener('load', run, { once: true });
 }
 
 // A rumoured (teaser) entry never shows its picture, only its first letter
@@ -137,7 +170,8 @@ function mmPane(group, id, on, html) {
 function mmHead(label) { return '<div class="nav-head">' + esc(label) + '</div>'; }
 // The picture drifts slowly right to left under that region's weather
 function mmBanner(t, key) {
-  return '<div class="mm-banner mm-banner--' + esc(key) + '">' + mmImg(t.img, 'mm-pan')
+  return '<div class="mm-banner mm-banner--' + esc(key) + '">'
+    + mmImg(t.img, 'mm-pan', mmArt(key, 660) + ' 660w, ' + mmArt(key, 1400) + ' 1400w')
     + (window.anvRegionFx ? anvRegionFx(key) : '') + '<div class="mm-banner-cap">' + mmName(t, 'mm-title--xl') + '</div></div>';
 }
 
@@ -224,7 +258,7 @@ function mmCreatures(data) {
   var tiles = tabs.map(function(x, i) {
     var r = x.r;
     return mmSelector('beast', r.id, !i, 'region/' + r.id,
-      mmImg(r.art, 'mm-pan') + (window.anvRegionFx ? anvRegionFx(r.id) : '')
+      mmImg(mmArt(r.id, 660), 'mm-pan') + (window.anvRegionFx ? anvRegionFx(r.id) : '')
       + '<span class="mm-region-name"><span class="mm-text">' + esc(r.name) + '</span></span>',
       'mm-region mm-banner--' + r.id);
   }).join('');
@@ -309,7 +343,7 @@ function buildSidebar() {
     regions: ['caparia', 'jugabi', 'nombi', 'sohot'].map(function(id) {
       var r = regions.filter(function(x) { return x.id === id; })[0];
       return { id: id, name: r ? r.name : titleCase(id),
-               art: 'assets/images/regions/img-' + id + '-landscape.webp' };
+               art: mmArt(id, 1400) };
     }),
     tile: function(x, type) { return { label: x.name, hash: type + '/' + x.id, img: x.image, vis: getVisibility(x) }; }
   };
@@ -339,12 +373,13 @@ function buildSidebar() {
   add('World', mmCards([{ cols: 5, cards: [
     { label: 'Calendar', hash: 'calendar', img: 'assets/images/calendar/gobblewump-map.webp' },
     { label: 'Color & The Dimming', hash: 'color', img: 'assets/images/calendar/doopu-peaks.webp' },
-    { label: 'Gigglegloom', hash: 'gigglegloom', img: 'assets/images/regions/img-caparia-Reveltown.webp' },
-    { label: 'Weather', hash: 'weather', img: 'assets/images/regions/img-nombi-landscape.webp' },
+    { label: 'Gigglegloom', hash: 'gigglegloom', img: mmArt('reveltown', 660) },
+    { label: 'Weather', hash: 'weather', img: mmArt('nombi', 660) },
     { label: 'World History', hash: 'history', img: 'assets/images/calendar/partition-scar.webp' }] }]));
 
   nav.innerHTML = menus.sort(function(a, b) { return a[0].localeCompare(b[0]); }).map(function(m) {
     return m[2] ? makeNavLink(m[0], m[2]) : makeNavGroup(m[0], m[1]);
   }).join('');
   updateSidebarActive(currentHash);
+  mmWarmWhenIdle(nav);
 }
