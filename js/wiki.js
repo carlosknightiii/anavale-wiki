@@ -932,52 +932,7 @@ var REGION_CONFIG = {
 
 // ══ HOME PAGE HELPERS ════════════════════════════════════════════════════════
 
-var _homeParallaxHandler = null;
 var _darkWhisperHandler  = null;
-
-// Generate floating color particles inside a container element.
-// direction: 'up' → float upward (hero); 'down' → sink downward (dark section).
-function createParticles(container, count, colors, direction) {
-  var cls = direction === 'down' ? 'home-particle-dark' : 'home-particle';
-  for (var i = 0; i < count; i++) {
-    var p   = document.createElement('div');
-    var sz  = Math.random() * 6 + 4;           // 4–10px
-    var col = colors[Math.floor(Math.random() * colors.length)];
-    p.className = cls;
-    p.style.cssText = [
-      'left:'               + (Math.random() * 100)              + '%',
-      'width:'              + sz                                  + 'px',
-      'height:'             + sz                                  + 'px',
-      'background:'         + col,
-      'box-shadow:0 0 '     + Math.round(sz * 1.6)               + 'px ' + col,
-      'animation-duration:' + (Math.random() * 8 + 8)            + 's',
-      'animation-delay:'    + (Math.random() * 8)                + 's',
-      'border-radius:50%',
-      'opacity:'            + (Math.random() * 0.4 + 0.5).toFixed(2)  // 0.50–0.90
-    ].join(';');
-    container.appendChild(p);
-  }
-}
-
-// Parallax scroll handler for the hero map image.
-// Replaces any previous handler to avoid accumulation on re-render.
-function initParallax() {
-  var heroImg = document.getElementById('home-map-image');
-  if (!heroImg) return;
-  if (_homeParallaxHandler) {
-    window.removeEventListener('scroll', _homeParallaxHandler);
-  }
-  _homeParallaxHandler = function() {
-    var img = document.getElementById('home-map-image');
-    if (!img) {
-      window.removeEventListener('scroll', _homeParallaxHandler);
-      _homeParallaxHandler = null;
-      return;
-    }
-    img.style.transform = 'translateY(' + (window.pageYOffset * 0.3) + 'px)';
-  };
-  window.addEventListener('scroll', _homeParallaxHandler, { passive: true });
-}
 
 // IntersectionObserver reveal — adds .revealed to any .reveal element
 // that enters the viewport with ≥15% visibility. Called after DOM renders.
@@ -1064,29 +1019,6 @@ function renderHome(el) {
   }).join('');
 
   el.innerHTML = '<div class="home-page-wrap">'
-
-  // ── Section 1: Hero ──────────────────────────────────────────────────────
-  + '<section class="home-hero" id="home-hero">'
-    + '<div class="home-hero-map-wrap">'
-      + '<img id="home-map-image" class="home-hero-map"'
-      + ' src="assets/images/pogglewog-map.webp"'
-      + ' alt="The continent of Pogglewog">'
-    + '</div>'
-    + '<div class="home-hero-overlay"></div>'
-    + '<div class="home-particles-container" id="home-particles-container"></div>'
-    + '<div class="home-hero-content">'
-      + '<div class="home-hero-eyebrow">✦ THE TRAVELLER\'S COMPENDIUM ✦</div>'
-      + '<h1 class="home-hero-title home-tagline-line" style="animation-delay:0.3s">Welcome To Anavale</h1>'
-      + '<div class="home-hero-taglines">'
-        + '<p class="home-tagline-line" style="animation-delay:0.6s">A world of color, wild magic, and the ancient struggle between joy and silence.</p>'
-      + '</div>'
-      + '<button class="home-explore-btn"'
-        + ' onclick="document.getElementById(\'home-section-2\').scrollIntoView({behavior:\'smooth\'})">'
-        + '✦ · BEGIN EXPLORING · ✦'
-      + '</button>'
-    + '</div>'
-    + '<div class="home-hero-bottom-fade"></div>'
-  + '</section>'
 
   // ── Section 2: World at a Glance ─────────────────────────────────────────
   + '<section class="home-section home-glance-section" id="home-section-2">'
@@ -1215,14 +1147,7 @@ function renderHome(el) {
   // Initialize after DOM has rendered
   setTimeout(function() {
     initScrollAnimations();
-    initParallax();
     initDarkWhisperEffect();
-    var heroParticles = document.getElementById('home-particles-container');
-    if (heroParticles) {
-      createParticles(heroParticles, 40,
-        ['#2a7a3a', '#2266b8', '#6a3aaa', '#aa3a1a'],
-        'up');
-    }
   }, 50);
 }
 
