@@ -212,7 +212,8 @@ var MENU_SHELF = 8;
 function mmCreatures(data) {
   var tiers = TIER_GROUPS.slice().sort(navByName);
   var tabs = data.regions.map(function(r) {
-    var here = data.creatures.filter(function(c) { return (c.regions || []).indexOf(r.id) >= 0; });
+    // People with stat blocks (tier "humanoid", like the Grusk) are not creatures
+    var here = data.creatures.filter(function(c) { return c.tier !== 'humanoid' && (c.regions || []).indexOf(r.id) >= 0; });
     return { r: r, shelves: tiers.map(function(g) {
       return { g: g, list: here.filter(function(c) { return g.tiers.indexOf(c.tier) >= 0; }) };
     }).filter(function(x) { return x.list.length; }) };
