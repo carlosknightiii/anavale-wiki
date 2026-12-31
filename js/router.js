@@ -14,7 +14,10 @@
 //   #region/caparia        → Region page
 //   #nation/solenmere      → Nation entry
 //   #city/solenveil        → City entry
-//   #creatures             → All creatures
+//   #creatures, #creature  → All creatures
+//   #creature/common       → One group (common, rare, dangerous)
+//   #region #nation #city #poi #org #character #species #lore
+//                          → Parent page listing everything of that kind
 //   #creature/fluffets     → Creature entry
 //   #org/the-formery       → Organization entry
 //   #item/voidblush-vial   → Item entry
@@ -24,7 +27,8 @@
 // ======================================================================
 
 function getHash() {
-  return window.location.hash.replace(/^#/, '') || 'home';
+  // Tolerates doubled or trailing marks: #creature/#common, #org/
+  return window.location.hash.replace(/#/g, '').replace(/\/+$/, '') || 'home';
 }
 
 function parseHash(hash) {
@@ -54,16 +58,19 @@ function handleRoute() {
   else if (type === 'gods')          renderGods(el);
   else if (type === 'rumors')        renderRumors(el);
   else if (type === 'spells')        renderSpellsPage(el);
-  else if (type === 'items')         renderItemsPage(el);
-  else if (type === 'creatures')     renderBestiary(el);
-  else if (type === 'faiths')        renderFaiths(el);
+  else if (type === 'items' || (type === 'item' && !id)) renderItemsPage(el);
+  else if (type === 'creatures' || type === 'creature') {
+    if (!id || TIER_GROUPS.some(function(g) { return g.key === id; })) renderBestiary(el, id);
+    else                             renderCreature(id, el);
+  }
+  else if (type === 'faiths' || (type === 'religion' && !id)) renderFaiths(el);
+  else if (!id && INDEX_PAGES[type]) INDEX_PAGES[type](el);
   else if (type === 'history')       renderHistoryPage(el);
   else if (type === 'calendar')      renderCalendarPage(el, 'cal');
   else if (type === 'weather')       renderCalendarPage(el, 'wx');
   else if (type === 'region'  && id) renderRegion(id, el);
   else if (type === 'nation'  && id) renderNation(id, el);
   else if (type === 'city'    && id) renderCity(id, el);
-  else if (type === 'creature'&& id) renderCreature(id, el);
   else if (type === 'org'     && id) renderOrg(id, el);
   else if (type === 'item'    && id) renderItem(id, el);
   else if (type === 'poi'     && id) renderPOI(id, el);
@@ -98,7 +105,8 @@ function updateSidebarActive(hash) {
 
   // An item's own page belongs under Items
   var activeLink = document.querySelector('[data-hash="' + hash + '"]')
-    || (hash.indexOf('item/') === 0 ? document.querySelector('[data-hash="items"]') : null);
+    || (hash.indexOf('item/') === 0 ? document.querySelector('[data-hash="items"]') : null)
+    || (/^[a-z]+$/.test(hash) ? document.querySelector('.mega-link[data-hash^="' + (hash === 'region' ? 'nation' : hash) + '/"]') : null);
 
   // Highlight the top-bar menu that holds the current page
   document.querySelectorAll('.wnav-link.has-active').forEach(function(el) { el.classList.remove('has-active'); });
