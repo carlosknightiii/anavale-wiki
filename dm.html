@@ -13926,6 +13926,8 @@ function sccJumpScrollTo(targetEl, extra, behavior) {
   var top = targetEl.getBoundingClientRect().top + window.scrollY;
   var y = Math.max(0, top - sccFgStickyTopOffset(targetEl) - (extra || 12));
   window.scrollTo({ top: y, behavior: behavior || 'auto' });
+  // A jump that ends at the top may not scroll at all, so no event would undo the hide.
+  if (header && y <= SCC_HEADER_HIDE_THRESHOLD) header.classList.remove('dm-shell-header--hidden');
   SCC_HEADER_SCROLL_LAST = y;
 }
 // Phones (DM 2026-12-30): a tap on a tab or box can move the page up by itself,
@@ -13941,18 +13943,30 @@ function sccUpdateHeaderScrollState() {
   var header = document.querySelector('.dm-shell-header');
   if (!header) return;
   var y = window.scrollY || window.pageYOffset || 0;
+  // At the top of the page the header always shows, whatever hid it.
+  if (y <= SCC_HEADER_HIDE_THRESHOLD) {
+    header.classList.remove('dm-shell-header--hidden');
+    SCC_HEADER_SCROLL_LAST = y;
+    if (window.DmClock) DmClock.syncHeaderOffset();
+    return;
+  }
   if (Date.now() < SCC_HEADER_SUPPRESS_UNTIL) { SCC_HEADER_SCROLL_LAST = y; return; }
   var goingDown = y > SCC_HEADER_SCROLL_LAST;
   SCC_HEADER_UP = goingDown || SCC_HEADER_TAP_HOLD ? 0 : SCC_HEADER_UP + (SCC_HEADER_SCROLL_LAST - y);
   if (goingDown && y > SCC_HEADER_HIDE_THRESHOLD) {
     header.classList.add('dm-shell-header--hidden');
-  } else if (!SCC_HEADER_TAP_HOLD && (y <= SCC_HEADER_HIDE_THRESHOLD || SCC_HEADER_UP >= SCC_HEADER_REVEAL_PX)) {
+  } else if (!SCC_HEADER_TAP_HOLD && SCC_HEADER_UP >= SCC_HEADER_REVEAL_PX) {
     header.classList.remove('dm-shell-header--hidden');
   }
   SCC_HEADER_SCROLL_LAST = y;
   if (window.DmClock) DmClock.syncHeaderOffset();
 }
+var SCC_HEADER_SCROLL_TAIL = 0;
 function sccOnHeaderScroll() {
+  // The throttle below can skip the last scroll of a gesture, so always look
+  // once more after scrolling stops.
+  clearTimeout(SCC_HEADER_SCROLL_TAIL);
+  SCC_HEADER_SCROLL_TAIL = setTimeout(sccUpdateHeaderScrollState, 120);
   var now = Date.now();
   if (now - SCC_HEADER_SCROLL_LAST_CHECK_MS < SCC_HEADER_SCROLL_THROTTLE_MS) return;
   SCC_HEADER_SCROLL_LAST_CHECK_MS = now;
