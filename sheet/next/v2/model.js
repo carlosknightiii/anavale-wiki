@@ -5,7 +5,7 @@
   var EMB={str:'7b46b790c3f4bbdde756019f8d1c28f5',dex:'ebfe8e4ea4d64c86e64b7c55a551158b',con:'91236940a65bd4a8ec5e156052fd1495',int:'f6f4c309f6bf0eeef50f6865e6419e2b',wis:'891a9f6a12362d1ea775b2819836842c',cha:'b48438da72039f89e7e01912d44e8b31'};
   var IMG={shield:'e4450142f28215607ecf9fbf8ae94661',legs:'6b528925c3de6a58b405130faaeb6c82',init:'6ce53b4b84b63360a6da880b040c7d71'};
   /* colors mirror the --<type> and --<type>-bright tokens in css/tokens.css */
-  var GG={featherflow:{name:'Featherflow',element:'Wind · Water · Freedom',desc:'Never goes straight, quietly resists anything that feels like a cage, and can push back early Fading.',color:'#2266b8',color2:'#4a90d9'},
+  var GG={featherflow:{name:'Featherflow',element:'Wind · Water · Freedom',desc:'Never goes straight, quietly resists anything that feels like a cage, and can push back early Dimming.',color:'#2266b8',color2:'#4a90d9'},
     bubbleseed:{name:'Bubbleseed',element:'Earth · Growth · Joy',desc:'Warm, generous, and emotionally invested in everything it touches. Tends to overshoot.',color:'#2a7a3a',color2:'#4caf64'},
     steelfist:{name:'Steelfist',element:'Metal · Resolve · Order',desc:'Does exactly what it is told. Rewards discipline and punishes sloppiness.',color:'#6a3aaa',color2:'#9b6fd9'},
     flamerage:{name:'Flamerage',element:'Fire · Destruction · Fury',desc:'Responds to emotion before intent. Spectacular in every sense.',color:'#aa3a1a',color2:'#e85a38'}};
@@ -73,7 +73,7 @@
     return {name:ch.name,photo:D.photoUrl||(R6ROOT+'assets/images/species/sp-'+(ch.species||'')+'-'+(ch.gender==='female'?'f':ch.gender==='non-binary'?'nb':'m')+'.webp'),
       classLine:'Level '+(ch.level||1)+' '+cap(ch.class_id)+' · '+(sp.name||cap(ch.species)),
       pb:pb,exh:exh,pen:pen,abilities:abilities,hpMax:hpMax,hp:Math.max(0,parseInt(sh.hp_current)||0),temp:parseInt(sh.hp_temp)||0,insp:!!sh.has_inspiration,
-      conds:(Array.isArray(sh.conditions)?sh.conditions:[]).map(function(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^fadingstage.*/,'fading').replace('colordrained','drained')}),
+      conds:(Array.isArray(sh.conditions)?sh.conditions:[]).map(function(n){return String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^(fadingstage.*|faded)$/,'fading').replace(/^(colordrained|dimmed)$/,'drained')}),
       coins:{gp:gp,sp:sv,cp:cp,total:(gold/100).toFixed(2).replace(/\.?0+$/,'')},
       ac:{n:ac.n,tip:acTip},speed:{n:speed,tip:'<b>Speed '+speed+' ft</b><br>'+esc(sp.name||cap(ch.species))+' walking speed.'+(exh?'<br><b style="color: #f59e0b">Exhaustion -'+(5*exh)+' ft</b> (normally '+baseSpeed+' ft)':'')+'<br><span style="color: #9aa5c2">About '+Math.round(speed/5)+' squares on a grid each turn. Dash doubles it.</span>'},
       init:{n:sgn(initN),tip:'<b>Initiative '+sgn(initN)+'</b><br>DEX <b style="color: #f9ff4d">'+sgn(dm)+'</b>'+(alert?'<br>+ Alert feat <b>+5</b>':'')+(exh?'<br><b style="color: #f59e0b">Exhaustion -'+pen+'</b>':'')+'<br><span style="color: #9aa5c2">Add this to a d20 when combat starts. Higher goes first.</span>'},
