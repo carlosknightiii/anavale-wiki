@@ -1572,6 +1572,22 @@ function renderBestiary(el) {
     + '<div class="wiki-body">' + body + '</div>';
 }
 
+function isFaithLeader(c) {
+  return c.category === 'leader' && (c.associated || []).some(function(a) { return a.collection === 'religions'; });
+}
+
+function faithLeadersHtml(id) {
+  var list = getAssociatedCharacters('religions', id).filter(isFaithLeader);
+  if (!list.length) return '';
+  return '<div class="nx-creatures nx-creatures--grid">' + list.map(function(c) {
+    var art = c.image
+      ? '<img src="' + esc(anvThumb(c.image)) + '" alt="" loading="lazy">'
+      : '<div class="nx-creature-ph">' + esc(c.name.charAt(0)) + '</div>';
+    return '<figure class="nx-creature" data-nav="character/' + esc(c.id) + '" onclick="navigate(\'character/' + esc(c.id) + '\')">'
+      + art + '<figcaption>' + navLabel(c.name, getVisibility(c)) + '<br><small>' + esc(c.role || '') + '</small></figcaption></figure>';
+  }).join('') + '</div>';
+}
+
 function faithSigil(id) { return 'assets/images/sigils/sigil-' + id + '.svg'; }
 
 // Overview of every visible faith, with the gods each one follows
@@ -2728,6 +2744,13 @@ function renderCharacter(id, el) {
     ['The Gigglegloom', mzText(character.gigglegloom_relationship)],
     ['What You Know', mzText(character.player_knowledge)]
   ];
+  // Heads of a faith are public figures: the wiki gives only what anyone would know
+  var faithLeader = isFaithLeader(character);
+  if (faithLeader) {
+    base.sections = base.sections.filter(function(s) {
+      return ['Who They Are', 'Appearance', 'What You Know'].indexOf(s[0]) >= 0;
+    });
+  }
   base.after = mzTagsRow(character.tags);
   base.infobox = {
     name: character.name, sub: character.role || categoryLabel,
@@ -2828,6 +2851,7 @@ function renderReligion(id, el) {
     : String(religion.practices || '').split(/\n\s*\n|\n/).map(function(x) { return x.trim(); }).filter(Boolean);
   base.lede = mzText(religion.summary);
   base.sections = [
+    ['Known Leaders', faithLeadersHtml(religion.id)],
     ['Core Belief', mzText(religion.core_belief || religion.beliefs) + mzPullsHtml(religion, 0)],
     ['The Partition: Their Account', account('partition_account')],
     ['Practices', practicesList.length ? '<ul class="nx-customs">' + practicesList.map(function(p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : ''],
