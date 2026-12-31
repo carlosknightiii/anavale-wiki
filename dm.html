@@ -24543,12 +24543,15 @@ document.addEventListener('click', function(e) {
   sccFgSyncAccordion();
   sccJumpScrollTo(document.getElementById(id), 12, 'smooth');
 });
+// Which tab the DM has tapped in each set, this visit. A set opens on its first
+// tab by itself, and that must never look like a pick (DM 2026-12-31).
+var SCC_FG_PM_PICKED = {};
 // The picks under the open choice, shown on the closed phone bar.
 function sccFgAccPath(card) {
   return sccFgSetChildren(card).map(function(child) {
     var t = child.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile--active');
     var name = t && t.querySelector('.scc-fg-sc-tile-title');
-    if (!name) return '';
+    if (!name || SCC_FG_PM_PICKED[child.id] !== sccFgPmShown(child.id)) return '';
     var deeper = sccFgAccPath(child);
     return name.textContent + (deeper ? ' \u203A ' + deeper : '');
   }).filter(Boolean).join(' \u00B7 ');
@@ -24588,6 +24591,7 @@ function sccFgPmEl(tag, cls, text) {
 // path: the [set, tab] steps to reach this row; onPage: every step above is showing.
 function sccFgPmList(box, block, domId, path, onPage, pick) {
   var shown = onPage ? sccFgPmShown(domId) : -1;
+  var chosen = SCC_FG_PM_PICKED[domId] === shown ? shown : -1;
   (block.cards || []).forEach(function(card, i) {
     var steps = path.concat([[domId, i]]);
     var locked = sccFgPmLocked(card);
@@ -24601,12 +24605,12 @@ function sccFgPmList(box, block, domId, path, onPage, pick) {
     box.appendChild(row);
     if (!sets.length) {
       if (locked) row.appendChild(sccFgPmEl('span', 'scc-fg-pm-lock', '\uD83D\uDD12'));
-      if (i === shown) row.classList.add('scc-fg-pm-row--picked');
-      row.setAttribute('aria-pressed', i === shown);
+      if (i === chosen) row.classList.add('scc-fg-pm-row--picked');
+      row.setAttribute('aria-pressed', i === chosen);
       row.addEventListener('click', function() { pick(steps); });
       return;
     }
-    if (i === shown) row.classList.add('scc-fg-pm-row--current');
+    if (i === chosen) row.classList.add('scc-fg-pm-row--current');
     var chev = sccFgPmEl('span', 'scc-fg-pm-chev');
     chev.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
     row.appendChild(chev);
@@ -24649,6 +24653,7 @@ function sccFgPmOpen(row) {
     sccFgPmClose();
     var last = steps[steps.length - 1][0];
     steps.forEach(function(step) {
+      SCC_FG_PM_PICKED[step[0]] = step[1];
       if (sccFgPmShown(step[0]) === step[1]) return;
       var set = document.getElementById(step[0]);
       var tile = set && set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile')[step[1]];
