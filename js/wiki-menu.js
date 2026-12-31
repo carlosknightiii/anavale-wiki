@@ -22,6 +22,25 @@ var MENU_RELIGION_LINES = {
   veilborn:    'A secretive faith that believes Solvara guards a hidden truth.'
 };
 
+// A few words under each nation, from player-safe text only
+var MENU_NATION_LINES = {
+  bunari:              'Seafarers who think leaving is good',
+  dingurei:            'Scholars studying the Partition Scar',
+  janiveth:            'Steadfast keepers of the mountain passes',
+  opuri:               'Quiet listeners of Opu Forest',
+  solenmere:           'Colorful diplomats who welcome everyone',
+  zippan:              'Proud bakers, crafters and festival champions',
+  'kalori-republic':   'Young republic where all are equal',
+  verdathi:            'Ancient keepers of the rainforest',
+  solvanu:             'Patient contemplatives who read color',
+  tekhari:             'Inventors who trust evidence over tradition',
+  vorrkai:             'Fjord warriors who earn honor',
+  'auvari-remnance':   'Proud heirs of a fallen empire',
+  'sorvathi-conclave': 'Devout worshippers of Oro',
+  'telvari-exchange':  'Charming merchants who remember everything',
+  vokrath:             'Desert raiders with a code'
+};
+
 // Menu pictures are only asked for once they can be seen (egress)
 function mmImg(src, cls) {
   return src ? '<img class="' + (cls || '') + '" data-src="' + esc(src) + '" alt="" decoding="async">' : '';
@@ -140,7 +159,8 @@ function mmPlaces(data) {
       var icon = '<span class="mm-em' + (sigil ? '' : ' is-empty') + '">'
         + (sigil ? mmImg(sigil) : '<span aria-hidden="true">' + esc(navSortName(n.name).charAt(0)) + '</span>') + '</span>';
       return mmSelector(group, n.id, n.id === first, 'nation/' + n.id,
-        icon + '<span class="mm-text">' + navLabel(n.name, getVisibility(n)) + '</span>');
+        icon + '<span class="mm-stack"><span class="mm-text">' + navLabel(n.name, getVisibility(n)) + '</span>'
+          + (MENU_NATION_LINES[n.id] && getVisibility(n) !== 'teaser' ? '<span class="mm-note">' + esc(MENU_NATION_LINES[n.id]) + '</span>' : '') + '</span>');
     }).join('');
     if (x.pois.length) list += mmHead('Also here') + mmSelector(group, 'landmarks', first === 'landmarks', null,
       '<span class="mm-text">Landmarks &amp; Points of Interest</span>');
