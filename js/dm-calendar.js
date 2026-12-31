@@ -412,12 +412,12 @@
   function paintControl(el) {
     var m = fieldsMinutes(el), rib = el.querySelector('[data-sct-minutes]'), btn = el.querySelector('.sct-btn--gold');
     if (rib) { rib.setAttribute('data-sct-minutes', m); rib.innerHTML = ribbonHtml(m); }
-    if (el.getAttribute('data-sct-mode') === 'edit') {
-      btn.textContent = m > 0 ? 'Save ' + Cal.durStr(m) : 'Remove time';
-      btn.disabled = m < 0;
+    if (el.getAttribute('data-sct-mode') === 'add') {
+      btn.textContent = m > 0 ? 'Add ' + Cal.durStr(m) : 'Add time';
+      btn.disabled = m <= 0;
     } else {
       btn.textContent = m < 0 ? 'Go back ' + Cal.durStr(-m) : 'Advance ' + Cal.durStr(m);
-      btn.disabled = !m || (m < 0 && el.getAttribute('data-sct-mode') === 'card');
+      btn.disabled = !m;
     }
   }
   // Now and After follow the clock while a card is open.
@@ -456,42 +456,87 @@
     return '<div class="sct-box' + (advanced ? ' sct-box--active' : '') + '">' + inner + '</div>';
   };
 
-  // The "Add time" pill under a card. With no time cost yet it is the same
-  // day ribbon control, and the gold button saves the length on the card and
-  // advances the clock. With a cost, the same ribbon previews the new length
-  // and the button only saves it.
+  // The one "Add time" button (DM 2026-12-31). Every card renders the pill,
+  // sccCalTimeDock() shows only the one for the innermost open choice, so
+  // nested sets never stack buttons. Each press adds to the clock again, with a
+  // running total and undo under the button.
+  var LAST_SET = '';
   root.sccCalCardEditHtml = function(card, domId, idx) {
     if (locked()) return '';
     var v = card && Number(card.duration_minutes) > 0 ? Number(card.duration_minutes) : 0;
-    var lbl = card && card.duration_label ? String(card.duration_label) : '';
     var k = '\'' + esc(domId) + '\',' + idx;
-    // Names the choice, since nested sets each have their own.
-    var sum = (v ? 'Change ' + esc(Cal.durStr(v)) : 'Add time') + (card && card.title ? '<small>' + esc(card.title) + '</small>' : '');
-    var start = v || 60;
+    var sum = 'Add time' + (card && card.title ? '<small>' + esc(card.title) + '</small>' : '');
+    var start = v || 10;
     return '<details class="sct-edit-wrap"><summary><span aria-hidden="true">&#9201;</span><span class="sct-edit-sum">' + sum + '</span></summary>'
-      + '<div class="sct-box" data-sct-mode="' + (v ? 'edit' : 'card') + '">'
-      + '<label class="sct-field">What takes this long<input type="text" data-sct-label value="' + esc(lbl) + '" placeholder="Time passes"></label>'
+      + '<div class="sct-box" data-sct-mode="add">'
       + fieldsHtml(start, 'oninput="sccCalControlInput(this)"')
       + '<div class="sct-when-block" data-sct-minutes="' + start + '">' + ribbonHtml(start) + '</div>'
-      + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" onclick="sccCalCardAdd(this,' + k + ')">' + (v ? 'Save ' : 'Advance ') + esc(Cal.durStr(start)) + '</button>'
-      + (!v && card && card.decision ? '<span class="sct-note">Also logs the decision</span>' : '') + '</div></div></details>';
+      + '<label class="sct-keep"><input type="checkbox" data-sct-keep> Save as the usual time for this choice</label>'
+      + '<div class="sct-row"><button type="button" class="sct-btn sct-btn--gold" onclick="sccCalCardAdd(this,' + k + ')">Add ' + esc(Cal.durStr(start)) + '</button></div></div></details>'
+      + '<div class="sct-total" hidden></div>';
   };
   root.sccCalControlInput = function(input) { paintControl(input.closest('[data-sct-mode]')); };
+
+  // Running total per outer section, kept on this device so a reload keeps it.
+  function addsKey(set) {
+    var found = root.sccFgFindScenarioCardsBlockByDomId(set.id);
+    return 'sctAdds:' + root.sccFgActiveSessionNum() + ':' + (found && found.block.label || set.id);
+  }
+  function addsGet(key) { try { return JSON.parse(root.localStorage.getItem(key)) || []; } catch (e) { return []; } }
+  function addsPut(key, list) { try { root.localStorage.setItem(key, JSON.stringify(list)); } catch (e) {} }
+  function outerSet(el) {
+    var set = el.closest('.scc-fg-scenario-cards'), up;
+    while (set && (up = set.parentElement.closest('.scc-fg-scenario-cards'))) set = up;
+    return set;
+  }
+  root.sccCalTimeDock = function(touched) {
+    if (touched) LAST_SET = touched;
+    document.querySelectorAll('#scc-fg-doc .scc-fg-scenario-cards').forEach(function(set) {
+      if (set.parentElement.closest('.scc-fg-scenario-cards')) return;
+      var wraps = Array.prototype.slice.call(set.querySelectorAll('.sct-edit-wrap'));
+      var best = null, bestScore = -1;
+      wraps.forEach(function(w) {
+        var own = w.closest('.scc-fg-scenario-cards'), depth = 0, p = own;
+        // A locked or hidden set has no box, so it cannot hold the button.
+        if (!own.getClientRects().length) return;
+        while ((p = p.parentElement.closest('.scc-fg-scenario-cards'))) depth++;
+        var score = depth * 2 + (own.id === LAST_SET ? 1 : 0);
+        if (score > bestScore) { best = w; bestScore = score; }
+      });
+      if (!best) return;
+      var list = addsGet(addsKey(set)), sum = list.reduce(function(t, m) { return t + m; }, 0);
+      wraps.forEach(function(w) {
+        var on = w === best, total = w.nextElementSibling;
+        if (w.classList.contains('sct-off') === on) w.classList.toggle('sct-off', !on);
+        var html = on && sum ? '<span>' + esc(Cal.durStr(sum)) + ' added</span><button type="button" class="sct-undo" onclick="sccCalTimeUndo(this)">Undo ' + esc(Cal.durStr(list[list.length - 1])) + '</button>' : '';
+        if (total.sctHtml !== html) { total.sctHtml = html; total.innerHTML = html; total.hidden = !html; }
+      });
+    });
+  };
   root.sccCalCardAdd = function(btn, domId, idx) {
     if (locked()) return;
     var found = root.sccFgFindScenarioCardsBlockByDomId(domId);
     var card = found && found.block.cards && found.block.cards[idx];
     if (!card) return;
     var el = btn.closest('[data-sct-mode]');
-    var go = el.getAttribute('data-sct-mode') === 'card';
-    var n = fieldsMinutes(el), label = el.querySelector('[data-sct-label]').value.trim();
-    if (n < 0 || (go && !n)) return;
-    btn.disabled = true;
-    delete CARD[ckey(domId, idx)];
-    saveCard(domId, idx, card, function(c) {
-      if (n > 0) c.duration_minutes = n; else delete c.duration_minutes;
-      if (label) c.duration_label = label; else delete c.duration_label;
-    }, go ? '' : 'Time cost saved', 'Could not save the time cost', go ? function() { root.sccCalCardGo(domId, idx); } : null);
+    var n = fieldsMinutes(el), keep = el.querySelector('[data-sct-keep]').checked;
+    if (n <= 0) return;
+    Clock.ensure();
+    var key = addsKey(outerSet(btn)), list = addsGet(key);
+    list.push(n); addsPut(key, list);
+    Clock.set(Clock.minutes() + n);
+    toast('Clock advanced ' + Cal.durStr(n), 'success');
+    el.closest('details').open = false;
+    root.sccCalTimeDock(domId);
+    if (keep) saveCard(domId, idx, card, function(c) { c.duration_minutes = n; }, '', 'Could not save the usual time');
+  };
+  root.sccCalTimeUndo = function(btn) {
+    if (locked()) return;
+    var key = addsKey(outerSet(btn)), list = addsGet(key), m = list.pop();
+    if (!m) return;
+    addsPut(key, list);
+    Clock.set(Clock.minutes() - m);
+    root.sccCalTimeDock();
   };
 
   function refreshLogThen(fn) {

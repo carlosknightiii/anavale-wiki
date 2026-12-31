@@ -10501,6 +10501,16 @@ html .scc-fg-sc-pin.is-on:not([hidden]) ~ .scc-fg-sc-layout > .scc-fg-scenario-c
 .scc-fg-sc-foot .sct-edit-wrap { margin: 0; min-width: 0; }
 .scc-fg-sc-foot .sct-edit-wrap[open] { flex-basis: 100%; }
 .scc-fg-sc-foot .sct-edit-wrap > summary::before { content: none; }
+/* One time button per outer set: the rest step aside, the shown one eases in. */
+.scc-fg-sc-foot .sct-edit-wrap.sct-off { display: none; }
+.scc-fg-scenario-cards .scc-fg-scenario-cards .scc-fg-sc-foot:not(:has(> .sct-edit-wrap:not(.sct-off))) { display: none; }
+.scc-fg-sc-foot .sct-edit-wrap:not(.sct-off) > summary { animation: sct-in 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.sct-total { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font: 700 var(--fg-type-label) var(--font-sans); color: var(--dm-text-muted); animation: sct-in 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.sct-total[hidden] { display: none; }
+.sct-total .sct-undo { border: 0; background: none; padding: 0.25rem 0.2rem; min-height: 40px; font: 700 var(--fg-type-label) var(--font-sans); color: var(--dm-gold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sct-keep { display: flex; align-items: center; gap: 0.45rem; margin: 0.5rem 0; font: 400 var(--fg-type-label) var(--font-sans); color: var(--dm-text-muted); }
+@keyframes sct-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .scc-fg-sc-foot .sct-edit-wrap:not(.sct-off) > summary, .sct-total { animation: none; } }
 /* Two different jobs, two different looks: time is a gold-tinted pill, the
    way back up is a plain link. */
 .scc-fg-sc-foot .sct-edit-wrap > summary { display: inline-flex; align-items: center; gap: 0.55rem; cursor: pointer; min-height: 40px; box-sizing: border-box; padding: 0.25rem 1rem 0.25rem 0.3rem; border-radius: 999px; border: 1px solid var(--scc-border-gold); background: var(--dm-gold-dim); font: 700 var(--fg-type-label)/1.2 var(--font-sans); color: var(--dm-gold); }
@@ -22092,6 +22102,7 @@ function sccFgFindScenarioCardsBlockInArray(blocks, domId) {
 }
 
 function sccFgSwitchScenarioCard(domId, cardIdx, el) {
+  setTimeout(function() { if (typeof sccCalTimeDock === 'function') sccCalTimeDock(el ? domId : ''); }, 0);
   var found = sccFgFindScenarioCardsBlockByDomId(domId);
   if (!found) return;
   var cards = Array.isArray(found.block.cards) ? found.block.cards : [];
@@ -24592,6 +24603,7 @@ document.addEventListener('click', function(e) {
   });
 }, true);
 function sccFgSyncAccordion() {
+  if (typeof sccCalTimeDock === 'function') sccCalTimeDock();
   document.querySelectorAll('#scc-fg-doc .scc-fg-scenario-cards').forEach(function(card) {
     if (card.parentElement.closest('.scc-fg-scenario-cards')) return;
     var row = card.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row');
