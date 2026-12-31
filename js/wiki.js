@@ -1264,7 +1264,7 @@ function renderGigglegloom(el) {
   renderMagazine(el, {
     crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Gigglegloom' }],
     accent: 'mz-accent-gold',
-    hero: { art: '<div class="gg-hero-art" aria-hidden="true">' + GIGGLEGLOOM_TYPES.map(function(t) { return ggIcon(t); }).join('') + '</div>' },
+    hero: { img: 'assets/images/lore/gigglegloom-banner.webp' },
     eyebrow: 'Magic',
     title: 'Gigglegloom',
     epithet: 'The living magical force woven through all things',
@@ -1550,7 +1550,7 @@ function gloomArt(ids) {
   return '<div class="gloom-art">' + (ids || []).map(function(id) {
     var t = GIGGLEGLOOM_TYPES.filter(function(x) { return x.id === id; })[0];
     if (!t) return '';
-    return '<figure data-nav="gigglegloom" onclick="navigate(\'gigglegloom\')">' + loreArt(id, t.name) + '<figcaption><span class="wiki-link">' + esc(t.name) + '</span></figcaption></figure>';
+    return '<figure data-nav="gigglegloom" onclick="navigate(\'gigglegloom\')">' + loreArt(id === 'featherflow' ? 'featherflow-v2' : id, t.name) + '<figcaption><span class="wiki-link">' + esc(t.name) + '</span></figcaption></figure>';
   }).join('') + '</div>';
 }
 
@@ -1956,8 +1956,9 @@ function renderMagazine(el, o) {
   var h = o.hero || {};
   var sections = (o.sections || []).filter(function(s) { return s && s[1]; });
 
-  var hero = '<header class="nx-hero ' + acc + (h.img ? (h.portrait ? ' is-portrait' : ' has-img') : '') + '">'
-    + (h.img && !h.portrait ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(h.img) + '" alt="' + esc(h.caption || o.title) + '">' : '')
+  var hero = '<header class="nx-hero ' + acc + (h.img ? (h.showcase ? ' is-showcase' : h.portrait ? ' is-portrait' : ' has-img') : '') + '">'
+    + (h.img && h.showcase ? '<img decoding="async" class="nx-hero-show" src="' + esc(h.img) + '" alt="' + esc(o.title) + '">' : '')
+    + (h.img && !h.portrait && !h.showcase ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(h.img) + '" alt="' + esc(h.caption || o.title) + '">' : '')
     + (h.img && h.portrait ? '<img loading="lazy" decoding="async" class="nx-hero-portrait" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
     + (!h.img && h.emblem ? '<img class="nx-hero-sigil" src="' + esc(h.emblem) + '" alt="" aria-hidden="true">' : '')
     + (h.art ? h.art : '')
@@ -2862,6 +2863,17 @@ function plLightboxKey(e) {
 }
 window.addEventListener('hashchange', plCloseLightbox);
 
+// Clicking a painting opens it large. Capture phase, so the card around it
+// does not also navigate; the name under it still does.
+var ZOOMABLE = '.lore-art, img.faith-leader-art, .faith-god img, .gods-grid img, .nx-hero-img, .nx-hero-show';
+document.addEventListener('click', function(e) {
+  var img = e.target.closest && e.target.closest(ZOOMABLE);
+  if (!img || img.tagName !== 'IMG') return;
+  e.preventDefault();
+  e.stopPropagation();
+  plOpenLightbox(img.getAttribute('src'), img.alt);
+}, true);
+
 function renderCity(id, el) { renderPlace('city', id, el); }
 function renderPOI(id, el) { renderPlace('poi', id, el); }
 
@@ -2880,6 +2892,8 @@ function renderCharacter(id, el) {
     title: character.name,
     epithet: character.role || ''
   };
+  // A leader's painting is shown whole and large, with nothing laid over it
+  if (character.category === 'leader' && character.image) base.hero = { img: character.image, showcase: true };
   if (vis === 'teaser') {
     base.lede = mzText(character.summary);
     base.after = teaserFooter('character');
