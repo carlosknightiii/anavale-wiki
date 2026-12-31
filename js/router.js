@@ -168,5 +168,18 @@ window.addEventListener('scroll', function() {
   }, 200);
 }, { passive: true });
 
+// Back to Top (DM 2026-12-31): the button shows once you are about a screen
+// down the page.
+function updateBackToTop() {
+  var btn = document.getElementById('back-to-top');
+  if (btn) btn.classList.toggle('is-shown', window.scrollY > window.innerHeight * 0.75);
+}
+function backToTop() {
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+}
+window.addEventListener('scroll', updateBackToTop, { passive: true });
+window.addEventListener('resize', updateBackToTop);
+
 // Wire up hashchange
 window.addEventListener('hashchange', handleRoute);
