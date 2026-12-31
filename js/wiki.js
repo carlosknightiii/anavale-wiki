@@ -2235,7 +2235,7 @@ function plPlaceEntries(row, kind) {
     out.push({
       name: e.name, desc: e.description || '', landmark: !!e.landmark,
       group: m.group || group, tags: m.tags || [], where: m.where || '',
-      hash: target ? col.hash + target.id : '', img: target && target.image ? target.image : ''
+      hash: target ? col.hash + target.id : '', img: m.image || (target && target.image) || ''
     });
   }
   if (row.structures && row.structures.length) {
@@ -2280,6 +2280,7 @@ function plInTownHtml(row, kind) {
   var cards = list.map(function(e) {
     var search = (e.name + ' ' + e.desc + ' ' + e.tags.join(' ') + ' ' + e.where + ' ' + plGroupLabel(e.group)).toLowerCase();
     return '<div class="plc-card" data-group="' + e.group + '" data-name="' + esc(plSortKey(e.name)) + '" data-landmark="' + (e.landmark ? 1 : 0) + '" data-search="' + esc(search) + '">'
+      + (e.img ? '<div class="plc-card-pic"' + (e.hash ? ' data-nav="' + esc(e.hash) + '" onclick="navigate(\'' + esc(e.hash) + '\')"' : '') + '><img src="' + esc(e.img) + '" alt="" loading="lazy"></div>' : '')
       + '<div class="plc-card-head"><span class="plc-card-ico">' + plSvg((PL_GROUPS.filter(function(g) { return g.key === e.group; })[0] || PL_GROUPS[6]).icon) + '</span>'
         + '<div class="plc-card-name">' + (e.hash ? mzLink(e.hash, e.name) : esc(e.name)) + '</div>'
         + (e.landmark ? '<span class="plc-badge">Landmark</span>' : '') + '</div>'
