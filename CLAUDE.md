@@ -232,6 +232,32 @@ Real `priority` values: `blocking` / `important` / `polish`.
 
 **DM run-through (standing rule, DM, 2026-12-31):** whenever a session guide, a scene or scenario cards are built or reworked, play it as the DM at the table before calling it done: `node scripts/dm-run-through.cjs --session N --from <h2 id>`, then the played half in `docs/dm-run-through.md`, then report what would stall the game and fix it.
 
+**Animation standard (standing rule, DM, 2026-12-31):** every new or reworked animation anywhere (wiki, DM Tools, sheets, creator, desktop and phone) follows this. It extends the 2026-12-30 "motion on every interaction" rule. `js/motion.js` loads on every page and already animates press, open, close and move, so check what it does before adding anything, and never animate the same thing twice.
+
+*Performance*
+- Animate `transform` (or `translate`, `scale`, `rotate`) and `opacity` only. Never animate `width`, `height`, `top`, `left`, `margin`, `padding` or anything else that changes layout, including to expand or collapse: change the layout once, then fade or slide the new content in and glide the neighbours with `translate`. If that cannot look right, ask the DM before animating layout.
+- A colour change on a small control may transition (it repaints but does not move the page). Never animate `box-shadow` or `blur`: put the bigger shadow on a pseudo-element and fade its `opacity`.
+- Never write `transition: all` or use `var(--transition)` in new code: name the properties. Never animate a CSS variable.
+- A hidden layer gets `opacity: 0` and `pointer-events: none`, then `visibility: hidden` or `inert` once faded, so it cannot be tabbed to or read aloud.
+- Use CSS transitions, CSS keyframes or `element.animate()`. No new animation or scroll library without asking the DM.
+- Scroll reveals use `IntersectionObserver` or CSS scroll-driven animation (with a working page where unsupported), never a scroll listener. Stop loops that are off screen.
+- `will-change` only just before an animation that stutters, removed after. No `translateZ(0)` on everything.
+
+*Feel*
+- No `linear` or plain `ease` (a spinner or a progress sweep may be `linear`). Arrivals use the spring in `js/motion.js` (`SPRING`), glides `cubic-bezier(0.32, 0.72, 0, 1)`, exits `cubic-bezier(0.4, 0, 1, 1)`.
+- Timing: press about 110ms, entrances 250 to 450ms, exits 200 to 300ms (faster than entrances). Nothing waits on an animation before it responds to a tap.
+- Several items arriving together stagger about 30ms apart, capped at about 6 steps. Split headline text keeps its full text readable to screen readers.
+- With GSAP, if it is ever approved, put shared `duration` and `ease` in the timeline's `defaults`.
+- Under `prefers-reduced-motion: reduce`, drop movement, scaling, parallax and loops, and keep a gentle opacity fade.
+
+*Where motion belongs* (it must explain something: what was tapped, what changed, where it went)
+- Buttons and icons: press and hover feedback, small icon moves, an optional ripple built from `scale` and `opacity`. Hover effects never carry information, because phones have no hover.
+- Loading: a loader that shows progress or activity, only while something is really loading.
+- Page, section and state changes: fades, slides and wipes between pages, menus, popups and accordions; reveals on scroll; scroll storytelling and parallax only where a page tells a story, never in DM Tools at the table.
+- Illustrations and logos: hero and onboarding moments only, not on working screens.
+
+*Check before calling it done:* watch it in a real browser at phone width and desktop, with reduced motion on and off, and scrub it in DevTools' Animations panel. For anything large or looping, record the Performance panel with 4x CPU slowdown and confirm no layout work per frame.
+
 **Claude Code prompts containing code blocks:**
 Always use a bash heredoc when writing file contents that include backtick code blocks. Never wrap such a prompt in a fenced code block — inner backticks will break the outer fence and content will be silently dropped.
 
