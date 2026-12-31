@@ -9279,6 +9279,8 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-headers); font-size: var(--fg-type-body); color: var(--dm-text);
 }
+.scc-fg-spoken-meta { display: flex; flex-wrap: wrap; gap: 0 0.8rem; font-size: var(--fg-type-small); }
+.scc-fg-spoken-race { color: var(--dm-text); }
 .scc-fg-spoken-pronouns { font-size: var(--fg-type-small); color: var(--dm-text-muted); }
 .scc-fg-spoken-name { align-self: flex-start; font-size: var(--fg-type-card); line-height: 1.2; font-weight: 700; color: var(--blue); cursor: pointer; }
 .scc-fg-spoken-name:hover { text-decoration: underline; }
@@ -21039,8 +21041,14 @@ function sccFgRenderStagingCue(b) {
 // Voice line and manner chips inside the speaker card (DM's Figma design,
 // 2026-12-30, node 182:637): words instead of sliders. The box's full tone
 // note opens by pressing the voice pill.
-function sccFgToneHtml(b) {
+// A line with no tone of its own borrows the speaker's usual voice from their
+// NPC card (DM, 2026-12-31: too many cards said nothing about how they sound).
+function sccFgToneHtml(b, speakerEntity) {
   var t = b.tone_glance;
+  var glance = speakerEntity && speakerEntity.glance;
+  if (!t && glance && glance.sound) {
+    t = { pitch: glance.sound.pitch, pace: glance.sound.pace, volume: glance.sound.volume, acts: glance.acts };
+  }
   if (!t) return b.tone_note
     ? '<div class="scc-fg-spoken-tone"><span class="scc-fg-spoken-tone-icon">&#127917;</span>Tone: ' + sccEsc(b.tone_note) + '</div>'
     : '';
@@ -21152,6 +21160,16 @@ function sccFgBubbleLines(html) {
 // one return), and font-size/color is driven entirely by
 // sccFgTextClass('spoken_dialogue') on the box itself -- present on every
 // Spoken Dialogue box unconditionally, whether or not a speaker resolves.
+// The speaker's race for their card, as "Solmeri (human)". Falls back to the
+// portrait field when the card value is empty or names a homeland instead.
+function sccFgRaceLabel(c) {
+  var values = [(c.glance || {}).race, c.vis_species];
+  for (var i = 0; i < values.length; i++) {
+    var art = SCC_GLANCE_RACE_ART[String(values[i] || '').split(/[ (]/)[0].toLowerCase()];
+    if (art) return art[0].charAt(0).toUpperCase() + art[0].slice(1) + ' (' + art[1] + ')';
+  }
+  return values[0] || values[1] || '';
+}
 function sccFgRenderSpokenDialogue(b) {
   var speaker = b.speaker || null;
   var entity = null;
@@ -21160,7 +21178,7 @@ function sccFgRenderSpokenDialogue(b) {
     var def = SCC_FG_LINK_TYPES[speakerType] || SCC_FG_LINK_TYPES.character;
     entity = def.arr().find(function(x) { return x.id === speaker.id; });
   }
-  var toneHtml = sccFgToneHtml(b);
+  var toneHtml = sccFgToneHtml(b, entity);
   // The speaker is already pictured in the header, so no face by their name.
   if (entity) SCC_FG_LINK_SEEN[speaker.id] = true;
   var body = sccFgBubbleLines(sccFgLinkify(b.html || ''));
@@ -21203,7 +21221,10 @@ function sccFgRenderSpokenDialogue(b) {
       : '<div class="scc-fg-spoken-thumb-fallback">' + initial + '</div>';
     var open = ' onclick="sccOpenLookup(\'' + speakerType.replace(/'/g, "\\'") + '\',\'' + String(speaker.id).replace(/'/g, "\\'") + '\')" title="Open full entry"';
     faceHtml = '<div class="scc-fg-spoken-face' + (face && face.isFace ? ' scc-fg-spoken-face--zoom' : '') + '"' + open + '>' + thumbHtml + '</div>';
-    nameHtml = (entity.pronouns ? '<span class="scc-fg-spoken-pronouns">' + sccEsc(entity.pronouns) + '</span>' : '')
+    var race = speakerType === 'character' ? sccFgRaceLabel(entity) : '';
+    var metaHtml = (race ? '<span class="scc-fg-spoken-race">' + sccEsc(race) + '</span>' : '')
+      + (entity.pronouns ? '<span class="scc-fg-spoken-pronouns">' + sccEsc(entity.pronouns) + '</span>' : '');
+    nameHtml = (metaHtml ? '<span class="scc-fg-spoken-meta">' + metaHtml + '</span>' : '')
       + '<span class="scc-fg-spoken-name"' + open + '>' + sccEsc(speakerDisplayName) + '</span>';
   }
   var headerHtml = (nameHtml || toneHtml)
