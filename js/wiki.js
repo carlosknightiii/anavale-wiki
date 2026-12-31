@@ -1005,7 +1005,7 @@ function renderGigglegloom(el) {
   renderMagazine(el, {
     crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Gigglegloom' }],
     accent: 'mz-accent-gold',
-    hero: { img: 'assets/images/lore/gigglegloom-cosmos.webp' },
+    hero: { img: 'assets/images/lore/gigglegloom-living.webp' },
     eyebrow: 'Magic',
     title: 'Gigglegloom',
     epithet: 'The living magical force woven through all things',
