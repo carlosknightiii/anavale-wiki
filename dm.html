@@ -9632,8 +9632,7 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
 }
 @media (max-width: 600px) {
   html .scc-fg-doc .scc-fg-sc--acc > .scc-fg-sc-layout > .scc-fg-scenario-cards-row { flex-direction: column; align-items: stretch; }
-  .scc-fg-acc { margin-left: 0.5rem; }
-  .scc-fg-acc-item { min-height: 40px; font-size: var(--fg-type-body); }
+  .scc-fg-scenario-cards-row > .scc-fg-acc { display: none; }
 }
 @keyframes scc-fg-acc-open { from { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .scc-fg-acc { animation: none; } }
@@ -9652,8 +9651,6 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
 .scc-fg-acc-item .scc-fg-sc-tile-portrait { object-fit: cover; }
 .scc-fg-acc-item .scc-fg-sc-tile-fallback { display: flex; align-items: center; justify-content: center; background: var(--dm-surface-high); font-size: var(--fg-type-label); }
 .scc-fg-acc-item .scc-fg-sc-tile-check { margin-left: auto; }
-.scc-fg-acc-set { display: contents; }
-.scc-fg-acc-item.scc-fg-acc-overview { display: none; }
 /* Narrow module (phone, or a nested module in a narrow page): the menu
    becomes a sticky horizontal strip above the page. */
 @container (max-width: 620px) {
@@ -13205,45 +13202,34 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
      (full width, with how many there are); open, every choice has its own row. */
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-scenario-cards-row { overflow-x: hidden; padding-left: 0; padding-right: 0; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile.scc-fg-sc-tile { flex: 1 1 auto; width: 100%; min-width: 0; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-sc-tile.scc-fg-sc-tile:not(.scc-fg-sc-tile--active) { display: none; }
-  /* Phones: one accordion (DM 2026-12-31: could not tell open from closed,
-     and tapping a row picked it instead of opening it). Closed is one bar that
-     says Change. Open is one list: a row with a caret only opens or closes,
-     only a row with a circle picks and shuts the menu. */
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile, html .scc-fg-doc .scc-fg-acc-item { -webkit-user-select: none; user-select: none; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row:not(.scc-fg-row--open) > .scc-fg-sc-tile--active[data-choices]::after,
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row:not(.scc-fg-row--open) > .scc-fg-sc-tile--active[data-has-sub]::after { content: 'Change \25BE'; flex: none; margin-left: auto; padding: 8px 12px; border-radius: var(--dm-radius-sm); background: var(--dm-gold); color: var(--dm-gold-text-on); font: 700 var(--fg-type-body) var(--font-sans); white-space: nowrap; }
-  html .scc-fg-doc .scc-fg-scenario-cards-row:not(.scc-fg-row--open) .scc-fg-sc-tile-title[data-path]:not([data-path=''])::after { content: attr(data-path); display: block; margin-top: 4px; font-size: var(--fg-type-small); font-weight: 400; color: var(--dm-text-muted); }
-  html .scc-fg-doc .scc-fg-scenario-cards-row:not(.scc-fg-row--open) > .scc-fg-acc,
-  html .scc-fg-doc .scc-fg-scenario-cards-row.scc-fg-row--closing > .scc-fg-acc { display: none; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open.scc-fg-row--open { border: 2px solid var(--dm-gold); border-radius: var(--dm-radius-lg); background: var(--dm-surface-high); padding: 0 6px 6px; gap: 6px; box-shadow: 0 18px 32px var(--dm-menu-shadow); }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open::before { content: 'Close \25B4'; cursor: pointer; position: sticky; top: 0; z-index: 2; flex: none; display: block; margin: 0 -6px; padding: 8px 12px; background: var(--dm-gold); color: var(--dm-gold-text-on); font: 700 var(--fg-type-text) var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; text-align: left; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open .scc-fg-sc-tile.scc-fg-sc-tile:not(.scc-fg-sc-tile--active) { background: var(--dm-surface-mid); border-radius: var(--dm-radius); opacity: 1; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open .scc-fg-sc-tile:not(.scc-fg-sc-tile--active) .scc-fg-sc-tile-title { color: var(--dm-text); }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open { flex-direction: column; max-height: 65vh; overflow-y: auto; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open .scc-fg-sc-tile.scc-fg-sc-tile { flex: none; }
+  /* Phones: the current choice is one bar with Change (Cancel while open).
+     The menu drops under it and never moves or replaces it, starts with every
+     section shut, and a row without an arrow picks; no circles,
+     they read as tick boxes (DM 2026-12-31). */
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile.scc-fg-sc-tile:not(.scc-fg-sc-tile--active) { display: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile { -webkit-user-select: none; user-select: none; }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-choices]::after,
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile--active[data-has-sub]::after { content: 'Change'; flex: none; margin-left: auto; box-sizing: border-box; width: 92px; padding: 12px 0; text-align: center; border-radius: var(--dm-radius-sm); background: var(--dm-gold); color: var(--dm-gold-text-on); font: 700 var(--fg-type-body) var(--font-sans); }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--menu > .scc-fg-sc-tile--active::after { content: 'Cancel'; }
+  html .scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile-title[data-path]:not([data-path=''])::after { content: attr(data-path); display: block; margin-top: 4px; font-size: var(--fg-type-small); font-weight: 400; color: var(--dm-text-muted); }
+  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--menu { overflow: visible; max-height: none; z-index: 40; }
+  html .scc-fg-doc .scc-fg-scenario-cards:has(.scc-fg-row--menu) { position: relative; z-index: 40; }
+  .scc-fg-pm { position: absolute; top: 100%; left: 0; right: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: var(--dm-surface-high); border: 2px solid var(--dm-gold); border-radius: var(--dm-radius-lg); box-shadow: 0 18px 32px var(--dm-menu-shadow); animation: scc-fg-acc-open 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+  .scc-fg-pm-row { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px; box-sizing: border-box; text-align: left; border: 0; border-radius: var(--dm-radius); background: var(--dm-surface-mid); color: var(--dm-text); font: 700 var(--fg-type-body)/1.25 var(--font-sans); cursor: pointer; -webkit-user-select: none; user-select: none; }
+  .scc-fg-pm-row .scc-fg-sc-tile-fallback, .scc-fg-pm-row .scc-fg-sc-tile-portrait { flex: none; width: 34px; height: 34px; border-radius: 8px; object-fit: cover; display: flex; align-items: center; justify-content: center; }
+  .scc-fg-pm-name { flex: 1; min-width: 0; }
+  .scc-fg-pm-row--current { box-shadow: inset 4px 0 0 var(--dm-gold); }
+  .scc-fg-pm-chev { flex: none; width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--dm-gold); }
+  .scc-fg-pm-chev svg { width: 30px; height: 30px; transition: transform 0.25s; }
+  .scc-fg-pm-row[aria-expanded='true'] .scc-fg-pm-chev svg { transform: rotate(180deg); }
+  .scc-fg-pm-row--picked { background: var(--dm-gold-dim); box-shadow: inset 0 0 0 2px var(--dm-gold); }
+  .scc-fg-pm-lock { flex: none; width: 44px; text-align: center; }
+  .scc-fg-pm-sub { flex: none; display: flex; flex-direction: column; gap: 6px; margin-left: 10px; padding-left: 8px; border-left: 2px solid var(--scc-border-gold); }
+  .scc-fg-pm-sub[hidden] { display: none; }
+  .scc-fg-pm-head { padding: 6px 2px 0; font: 700 var(--fg-type-small) var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); }
+  .scc-fg-pm-row--own { color: var(--dm-gold); min-height: 44px; padding-left: 12px; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile-text { justify-content: space-between; min-width: 0; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row .scc-fg-sc-tile .scc-fg-sc-tile-title { white-space: normal; line-height: 1.2; text-align: left; }
-  html .scc-fg-doc .scc-fg-scenario-cards-row > .scc-fg-acc { margin: 0 0 4px 12px; padding: 0 0 0 8px; background: transparent; box-shadow: none; border-radius: 0; gap: 6px; }
-  html .scc-fg-doc .scc-fg-acc .scc-fg-acc { margin: 0 0 0 12px; padding: 0 0 0 8px; background: transparent; box-shadow: none; border-radius: 0; gap: 6px; }
-  html .scc-fg-doc .scc-fg-acc-set { display: flex; flex-direction: column; gap: 6px; flex: none; }
-  html .scc-fg-doc .scc-fg-acc-head { padding: 6px 2px 0; font-size: var(--fg-type-small); }
-  html .scc-fg-doc .scc-fg-acc .scc-fg-acc-item { min-height: 48px; padding: 4px 12px 4px 8px; font-size: var(--fg-type-body); color: var(--dm-text); font-weight: 600; background: var(--dm-surface-mid); box-shadow: none; animation: scc-fg-acc-open 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
-  /* circle = a choice to pick; caret = a section to open or close */
-  html .scc-fg-doc .scc-fg-acc-chev { display: none; }
-  html .scc-fg-doc .scc-fg-acc-item:not([data-sub]):not(.scc-fg-acc-overview)::after,
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile::after { content: ''; flex: none; margin-left: auto; box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--dm-text-muted); background: transparent; }
-  html .scc-fg-doc .scc-fg-acc .scc-fg-acc-item--on:not([data-sub]) { background: var(--dm-gold-dim); box-shadow: inset 0 0 0 2px var(--dm-gold); }
-  html .scc-fg-doc .scc-fg-acc .scc-fg-acc-item.scc-fg-acc-item--on:not([data-sub])::after,
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile--active::after { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 6px solid var(--dm-gold); background: var(--dm-gold-text-on); }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile--active { background: var(--dm-gold-dim); box-shadow: inset 0 0 0 2px var(--dm-gold); }
-  html .scc-fg-doc .scc-fg-acc-item[data-sub]::after,
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile[data-has-sub]:not([data-acc-locked])::after { content: '\25BE'; flex: none; margin-left: auto; width: auto; height: auto; border: 0; border-radius: 0; background: transparent; color: var(--dm-gold); font-size: var(--fg-type-title); line-height: 1; }
-  html .scc-fg-doc .scc-fg-acc-item[data-sub][aria-expanded='true']::after,
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile--active[data-has-sub]:not([data-acc-locked]):not([data-acc-shut])::after { content: '\25B4'; }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile[data-has-sub]:not([data-acc-locked]) { background: var(--dm-surface-mid); box-shadow: inset 0 0 0 1px var(--scc-border-gold); }
-  html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-row.scc-fg-row--open > .scc-fg-sc-tile.scc-fg-sc-tile[data-acc-locked]::after { content: '\1F512'; width: auto; height: auto; border: 0; background: transparent; }
-  html .scc-fg-doc .scc-fg-acc .scc-fg-acc-overview { display: flex; color: var(--dm-gold); }
   /* two portraits leave no room beside them for the pill and status menu */
   /* Tools sheet: a 3-across grid of large tiles */
   html #scc-panel-live.scc-live-tools-open .scc-live-sidebar { display: block; padding: 10px 8px; }
@@ -24440,9 +24426,7 @@ function sccFgStackStrips() {
       if (row.style.getPropertyValue('--scc-fg-sc-pin') !== ph) row.style.setProperty('--scc-fg-sc-pin', ph);
     }
     // Phones: how many choices the closed row holds.
-    var tiles = row.querySelectorAll(':scope > .scc-fg-sc-tile');
-    var nameEl = card.querySelector(':scope > .scc-fg-scenario-cards-header .scc-fg-scenario-cards-header-name');
-    if (nameEl && tiles.length > 1 && nameEl.dataset.choices !== String(tiles.length)) nameEl.dataset.choices = String(tiles.length);
+    var tiles = row.querySelectorAll('.scc-fg-sc-tile');
     Array.prototype.forEach.call(tiles, function(t) {
       if (tiles.length > 1 && t.dataset.choices !== String(tiles.length)) t.dataset.choices = String(tiles.length);
     });
@@ -24469,38 +24453,14 @@ function sccFgAccHtml(card) {
       var done = t.querySelector('.scc-fg-sc-tile-check');
       var sub = t.hasAttribute('data-has-sub');
       var shut = !!t.dataset.accShut;
-      var deeper = on && !shut ? sccFgAccOverview(child) + sccFgAccHtml(child) : '';
-      return '<button type="button" class="scc-fg-acc-item' + (on ? ' scc-fg-acc-item--on' : '') + '" data-acc-set="' + sccEsc(child.id) + '" data-acc-i="' + i + '"' + (on ? ' aria-current="true"' : '') + (sub ? ' data-sub aria-expanded="' + (on && !shut) + '"' : '') + '>'
+      var deeper = on && !shut ? sccFgAccHtml(child) : '';
+      return '<button type="button" class="scc-fg-acc-item' + (on ? ' scc-fg-acc-item--on' : '') + '" data-acc-set="' + sccEsc(child.id) + '" data-acc-i="' + i + '"' + (on ? ' aria-current="true"' : '') + '>'
         + (thumb ? thumb.outerHTML : '') + '<span>' + sccEsc(title ? title.textContent : '') + '</span>' + (done ? done.outerHTML : '')
         + (sub ? '<span class="scc-fg-acc-chev' + (on && !shut ? ' scc-fg-acc-chev--open' : '') + '" aria-hidden="true">&#9656;</span>' : '') + '</button>'
         + (deeper ? '<div class="scc-fg-acc">' + deeper + '</div>' : '');
     }).join('');
-    return '<div class="scc-fg-acc-set"' + (tiles.length > 1 ? ' data-n="' + tiles.length + '"' : '') + '>'
-      + '<div class="scc-fg-acc-head"' + (tiles.length > 1 ? ' data-n="' + tiles.length + '"' : '') + '>' + sccEsc(head ? head.textContent : '') + '</div>' + items + '</div>';
+    return '<div class="scc-fg-acc-head">' + sccEsc(head ? head.textContent : '') + '</div>' + items;
   }).join('');
-}
-// Phones: a row with choices under it only opens, so its own page gets a row.
-function sccFgAccOverview(card) {
-  if (!sccFgSetChildren(card).length) return '';
-  var body = card.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-body');
-  var own = Array.prototype.some.call(body.querySelectorAll('.scc-fg-box, p'), function(el) {
-    return el.closest('.scc-fg-scenario-cards') === card && !el.querySelector('.scc-fg-scenario-cards');
-  });
-  return own ? '<button type="button" class="scc-fg-acc-item scc-fg-acc-overview" data-acc-set="' + sccEsc(card.id) + '"><span>Overview of this page</span></button>' : '';
-}
-// The picks under the open choice, shown on the closed phone bar.
-function sccFgAccPath(card) {
-  return sccFgSetChildren(card).map(function(child) {
-    var t = child.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile--active');
-    var name = t && t.querySelector('.scc-fg-sc-tile-title');
-    if (!name) return '';
-    var deeper = sccFgAccPath(child);
-    return name.textContent + (deeper ? ' \u203A ' + deeper : '');
-  }).filter(Boolean).join(' \u00B7 ');
-}
-function sccFgPhoneRow(row, on) {
-  row.classList.remove('scc-fg-row--closing');
-  if (window.sccMotionRow) window.sccMotionRow(row, on); else row.classList.toggle('scc-fg-row--open', on);
 }
 // Folds an open list away; opening one animates from the CSS.
 function sccFgFoldAcc(acc, done) {
@@ -24541,13 +24501,13 @@ function sccFgSyncAccordion() {
       if (t.hasAttribute('data-acc-locked') === yes) t.toggleAttribute('data-acc-locked', !yes);
     });
     var tile = row.querySelector(':scope > .scc-fg-sc-tile--active');
-    var acc = row.querySelector(':scope > .scc-fg-acc');
-    var deep = !!row.querySelector(':scope > .scc-fg-sc-tile[data-has-sub]');
-    if (card.classList.contains('scc-fg-sc--acc') !== deep) card.classList.toggle('scc-fg-sc--acc', deep);
     var name = tile && tile.querySelector('.scc-fg-sc-tile-title');
     var path = tile ? sccFgAccPath(card) : '';
     if (name && name.dataset.path !== path) name.dataset.path = path;
-    var html = tile && deep && !tile.dataset.accShut ? sccFgAccOverview(card) + sccFgAccHtml(card) : '';
+    var acc = row.querySelector(':scope > .scc-fg-acc');
+    var deep = !!row.querySelector(':scope > .scc-fg-sc-tile[data-has-sub]');
+    if (card.classList.contains('scc-fg-sc--acc') !== deep) card.classList.toggle('scc-fg-sc--acc', deep);
+    var html = tile && deep && !tile.dataset.accShut ? sccFgAccHtml(card) : '';
     if (!html) { if (acc) acc.remove(); return; }
     var fresh = !acc || acc.previousElementSibling !== tile;
     if (!fresh && acc.sccHtml === html) return;
@@ -24564,60 +24524,158 @@ document.addEventListener('click', function(e) {
   if (!item) return;
   var id = item.getAttribute('data-acc-set'), i = Number(item.getAttribute('data-acc-i'));
   var set = document.getElementById(id);
-  if (!set) return;
-  var row = item.closest('.scc-fg-scenario-cards-row');
-  var phone = window.matchMedia('(max-width: 600px)').matches;
-  var go = function() { sccJumpScrollTo(document.getElementById(id), 12, 'smooth'); };
-  if (item.classList.contains('scc-fg-acc-overview')) { sccFgPhoneRow(row, false); go(); return; }
-  var tile = set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile')[i];
+  var tile = set && set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile')[i];
   if (!tile) return;
-  var sub = tile.hasAttribute('data-has-sub');
-  if (sub && tile.classList.contains('scc-fg-sc-tile--active')) {
-    var list = item.nextElementSibling;
-    var flip = function() {
-      if (tile.dataset.accShut) delete tile.dataset.accShut; else tile.dataset.accShut = '1';
-      sccFgSyncAccordion();
-    };
-    if (!tile.dataset.accShut) sccFgFoldAcc(list && list.classList.contains('scc-fg-acc') ? list : null, flip);
-    else flip();
-    return;
+  if (tile.hasAttribute('data-has-sub')) {
+    if (tile.classList.contains('scc-fg-sc-tile--active')) {
+      var list = item.nextElementSibling;
+      var flip = function() {
+        if (tile.dataset.accShut) delete tile.dataset.accShut; else tile.dataset.accShut = '1';
+        sccFgSyncAccordion();
+      };
+      if (!tile.dataset.accShut) sccFgFoldAcc(list && list.classList.contains('scc-fg-acc') ? list : null, flip);
+      else flip();
+      return;
+    }
+    delete tile.dataset.accShut;
   }
-  if (sub) delete tile.dataset.accShut;
   tile.click();
-  // Phones: opening a section leaves the menu where it is.
-  if (phone && sub) { sccFgSyncAccordion(); return; }
-  if (phone) sccFgPhoneRow(row, false);
   sccFgSyncAccordion();
-  go();
+  sccJumpScrollTo(document.getElementById(id), 12, 'smooth');
 });
-// Phones: the closed bar opens the menu. Inside it a section only opens or
-// closes; a plain choice is picked and the menu shuts. Tapping Close or
-// anywhere else shuts it. Caught before the tile's own handler.
+// The picks under the open choice, shown on the closed phone bar.
+function sccFgAccPath(card) {
+  return sccFgSetChildren(card).map(function(child) {
+    var t = child.querySelector(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile--active');
+    var name = t && t.querySelector('.scc-fg-sc-tile-title');
+    if (!name) return '';
+    var deeper = sccFgAccPath(child);
+    return name.textContent + (deeper ? ' \u203A ' + deeper : '');
+  }).filter(Boolean).join(' \u00B7 ');
+}
+// Phones: the menu is built from the guide's data, so opening sections never
+// changes the page. Only picking a row does.
+function sccFgPmLocked(o) {
+  if (!o.gate || !o.gate.q) return false;
+  var key = sccFgGateKey({ gate: o.gate });
+  var gate = document.querySelector('#scc-fg-doc .scc-fg-gate[data-key="' + CSS.escape(key) + '"]');
+  if (gate) return gate.dataset.state !== 'yes';
+  var log = SCC_FG_COMBAT_OUTCOME_LOG_CACHE[sccFgActiveSessionNum()] || [];
+  var entry = log.find(function(n) { return n.title === key; });
+  return !entry || String(entry.content || '').split('\n')[0] === 'no';
+}
+function sccFgPmSets(card) {
+  var out = [];
+  (card.blocks || []).forEach(function(bl, i) {
+    if (bl && bl.type === 'box' && bl.category === 'scenario_cards' && !sccFgPmLocked(bl)) out.push({ b: bl, id: sccFgScenarioCardsDomId(bl, i) });
+  });
+  return out;
+}
+// The tab a set is showing on the page, or -1 if that set is not on the page.
+function sccFgPmShown(domId) {
+  var set = document.getElementById(domId);
+  if (!set) return -1;
+  var tiles = set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile');
+  return Array.prototype.findIndex.call(tiles, function(t) { return t.classList.contains('scc-fg-sc-tile--active'); });
+}
+function sccFgPmEl(tag, cls, text) {
+  var el = document.createElement(tag);
+  el.className = cls;
+  if (text) el.textContent = text;
+  if (tag === 'button') el.type = 'button';
+  return el;
+}
+// path: the [set, tab] steps to reach this row; onPage: every step above is showing.
+function sccFgPmList(box, block, domId, path, onPage, pick) {
+  var shown = onPage ? sccFgPmShown(domId) : -1;
+  (block.cards || []).forEach(function(card, i) {
+    var steps = path.concat([[domId, i]]);
+    var locked = sccFgPmLocked(card);
+    var sets = locked ? [] : sccFgPmSets(card);
+    var row = sccFgPmEl('button', 'scc-fg-pm-row');
+    var portrait = sccFgScenarioCardPortraitHtml(card.image_entity || card.entity);
+    if (portrait) row.innerHTML = portrait;
+    else row.appendChild(sccFgPmEl('span', 'scc-fg-sc-tile-fallback', (card.title || '?').replace(/^(they|the|a|an)\s+/i, '').charAt(0).toUpperCase()));
+    row.appendChild(sccFgPmEl('span', 'scc-fg-pm-name', card.title || ''));
+    if (card.tile_note) row.appendChild(sccFgPmEl('span', 'scc-fg-sc-tile-note', card.tile_note));
+    box.appendChild(row);
+    if (!sets.length) {
+      if (locked) row.appendChild(sccFgPmEl('span', 'scc-fg-pm-lock', '\uD83D\uDD12'));
+      if (i === shown) row.classList.add('scc-fg-pm-row--picked');
+      row.setAttribute('aria-pressed', i === shown);
+      row.addEventListener('click', function() { pick(steps); });
+      return;
+    }
+    if (i === shown) row.classList.add('scc-fg-pm-row--current');
+    var chev = sccFgPmEl('span', 'scc-fg-pm-chev');
+    chev.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+    row.appendChild(chev);
+    row.setAttribute('aria-expanded', 'false');
+    var sub = sccFgPmEl('div', 'scc-fg-pm-sub');
+    sub.hidden = true;
+    box.appendChild(sub);
+    row.addEventListener('click', function() {
+      var open = sub.hidden;
+      // Built on first opening, so every level starts shut.
+      if (open && !sub.childNodes.length) {
+        var own = card.decision || card.combat_encounter_id || (card.blocks || []).some(function(bl) { return bl && bl.category !== 'scenario_cards'; });
+        if (own) {
+          var page = sccFgPmEl('button', 'scc-fg-pm-row scc-fg-pm-row--own', 'Read: ' + (card.title || ''));
+          page.addEventListener('click', function() { pick(steps); });
+          sub.appendChild(page);
+        }
+        sets.forEach(function(set) {
+          if (set.b.label) sub.appendChild(sccFgPmEl('div', 'scc-fg-pm-head', set.b.label));
+          sccFgPmList(sub, set.b, set.id, steps, i === shown, pick);
+        });
+      }
+      sub.hidden = !open;
+      row.setAttribute('aria-expanded', open);
+    });
+  });
+}
+function sccFgPmClose() {
+  document.querySelectorAll('.scc-fg-pm').forEach(function(m) {
+    m.parentElement.classList.remove('scc-fg-row--menu');
+    m.remove();
+  });
+}
+function sccFgPmOpen(row) {
+  var card = row.closest('.scc-fg-scenario-cards');
+  var found = sccFgFindScenarioCardsBlockByDomId(card.id);
+  if (!found) return;
+  var menu = sccFgPmEl('div', 'scc-fg-pm');
+  sccFgPmList(menu, found.block, card.id, [], true, function(steps) {
+    sccFgPmClose();
+    var last = steps[steps.length - 1][0];
+    steps.forEach(function(step) {
+      if (sccFgPmShown(step[0]) === step[1]) return;
+      var set = document.getElementById(step[0]);
+      var tile = set && set.querySelectorAll(':scope > .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-tile')[step[1]];
+      if (tile) sccFgSwitchScenarioCard(step[0], step[1], tile);
+    });
+    sccFgSyncAccordion();
+    var set = document.getElementById(last);
+    if (set) sccJumpScrollTo(set, 12, 'smooth');
+  });
+  row.appendChild(menu);
+  row.classList.add('scc-fg-row--menu');
+  // Fill the room down to the bottom tab bar, and scroll inside it.
+  menu.style.maxHeight = Math.max(220, window.innerHeight - row.getBoundingClientRect().bottom - 76) + 'px';
+}
+// Caught before the tile's own handler, so opening never re-selects anything.
 document.addEventListener('click', function(e) {
   if (!window.matchMedia('(max-width: 600px)').matches) return;
-  if (e.target.closest('.scc-fg-acc')) return;
-  var tile = e.target.closest('#scc-fg-doc .scc-fg-scenario-cards-row .scc-fg-sc-tile');
-  // A hidden nested tab is being clicked for the side menu: leave lists alone.
+  if (e.target.closest('.scc-fg-pm')) return;
+  var tile = e.target.closest('#scc-fg-doc .scc-fg-scenario-cards-row > .scc-fg-sc-tile');
+  // A hidden tab clicked by a link or the scene menu: let it switch.
   if (tile && !tile.getClientRects().length) return;
-  var row = tile && tile.closest('.scc-fg-scenario-cards-row');
-  document.querySelectorAll('.scc-fg-row--open').forEach(function(r) {
-    if (r !== row) sccFgPhoneRow(r, false);
-  });
-  if (!row) return;
-  var sub = tile.hasAttribute('data-has-sub') && !tile.hasAttribute('data-acc-locked');
-  if (!sub && row.querySelectorAll(':scope > .scc-fg-sc-tile').length < 2) return;
-  var stay = function() { e.preventDefault(); e.stopPropagation(); };
-  if (!row.classList.contains('scc-fg-row--open') || row.classList.contains('scc-fg-row--closing')) {
-    stay(); delete tile.dataset.accShut; sccFgPhoneRow(row, true); sccFgSyncAccordion(); return;
-  }
-  if (!sub) { sccFgPhoneRow(row, false); return; }
-  if (tile.classList.contains('scc-fg-sc-tile--active')) {
-    stay();
-    if (tile.dataset.accShut) delete tile.dataset.accShut; else tile.dataset.accShut = '1';
-    sccFgSyncAccordion(); return;
-  }
-  delete tile.dataset.accShut;
-  setTimeout(sccFgSyncAccordion, 0);
+  var row = tile && tile.parentElement;
+  var was = !!row && row.classList.contains('scc-fg-row--menu');
+  sccFgPmClose();
+  if (!row || !(tile.dataset.choices || tile.hasAttribute('data-has-sub'))) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!was) sccFgPmOpen(row);
 }, true);
 (function() {
   var doc = document.getElementById('scc-fg-doc'), t = null;

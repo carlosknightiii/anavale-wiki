@@ -54,19 +54,6 @@
     return out;
   }
 
-  // The card tab row opening into a list and closing again.
-  window.sccMotionRow = function(row, open) {
-    var rest = function() { return Array.prototype.filter.call(row.querySelectorAll('.scc-fg-sc-tile'), function(t) { return !t.classList.contains('scc-fg-sc-tile--active'); }); };
-    if (open) { row.classList.add('scc-fg-row--open'); rest().forEach(function(t) { expand(t); }); return; }
-    var tiles = rest();
-    if (!on() || !tiles.length) return row.classList.remove('scc-fg-row--open');
-    row.classList.add('scc-fg-row--closing');
-    var left = tiles.length;
-    tiles.forEach(function(t) {
-      collapse(t, function() { if (!--left) row.classList.remove('scc-fg-row--open', 'scc-fg-row--closing'); });
-    });
-  };
-
   function wrap(name, make) {
     var real = window[name];
     if (typeof real === 'function') window[name] = make(real);
