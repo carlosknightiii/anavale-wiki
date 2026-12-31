@@ -1,8 +1,9 @@
 // ══ TOP MENU PANELS — js/wiki-menu.js ═══════════════════════════════════
 // The full-width panels under the top bar (DM 2026-12-31). Two shapes:
-//   split: a list, then another list, then a preview (Places, Creatures,
+//   split: a list, then another list, then a preview (Places,
 //          Organizations), with a wide picture on top where there is one
 //   cards: picture cards (Faith & Religion, People, World)
+//   shelves: region pictures over rows of portraits (Creatures)
 // A name is always the link to its own page. Lists stop at ten with View All.
 // ========================================================================
 
@@ -80,11 +81,11 @@ function mmList(rows, two) {
   }).join('');
   return '<div class="mm-list' + (two ? ' mm-list--two' : '') + '">' + html + '</div>' + mmMoreButton(rows.length);
 }
-function mmMoreButton(n) {
-  return n > MENU_LIMIT ? '<button type="button" class="mm-more" onclick="mmMore(this)">View All</button>' : '';
+function mmMoreButton(n, limit) {
+  return n > (limit || MENU_LIMIT) ? '<button type="button" class="mm-more" onclick="mmMore(this)">View All</button>' : '';
 }
 function mmMore(btn) {
-  var box = btn.previousElementSibling;
+  var box = btn.closest('[data-more]') || btn.previousElementSibling;
   box.querySelectorAll('[hidden]').forEach(function(el) { el.hidden = false; });
   btn.remove();
   loadMegaImages(box);
@@ -206,33 +207,41 @@ function mmRegionTabs(regions, panes, hashPrefix) {
   return '<div class="mega-inner" data-scope="region">' + html + '</div>';
 }
 
-// ── Creatures: region, then type, then the creatures ────────────────────
+// ── Creatures: region pictures on top, a shelf of portraits per type ────
+var MENU_SHELF = 8;
 function mmCreatures(data) {
   var tiers = TIER_GROUPS.slice().sort(navByName);
   var tabs = data.regions.map(function(r) {
     var here = data.creatures.filter(function(c) { return (c.regions || []).indexOf(r.id) >= 0; });
-    return { r: r, groups: tiers.map(function(g) {
+    return { r: r, shelves: tiers.map(function(g) {
       return { g: g, list: here.filter(function(c) { return g.tiers.indexOf(c.tier) >= 0; }) };
     }).filter(function(x) { return x.list.length; }) };
-  }).filter(function(x) { return x.groups.length; });
+  }).filter(function(x) { return x.shelves.length; });
   if (!tabs.length) return '';
 
+  // Pointing at a picture shows that region; its name opens the region page
+  var tiles = tabs.map(function(x, i) {
+    var r = x.r;
+    return mmSelector('beast', r.id, !i, 'region/' + r.id,
+      mmImg(r.art, 'mm-pan') + (window.anvRegionFx ? anvRegionFx(r.id) : '')
+      + '<span class="mm-region-name"><span class="mm-text">' + esc(r.name) + '</span></span>',
+      'mm-region mm-banner--' + r.id);
+  }).join('');
+
   var panes = tabs.map(function(x, i) {
-    var r = x.r, group = 'beast-' + r.id;
-    var list = mmHead('Creatures of ' + r.name) + x.groups.map(function(k, j) {
-      return mmSelector(group, k.g.key, !j, null, '<span class="mm-text">' + esc(k.g.label) + '</span>');
-    }).join('') + mmHead('Also here') + mmRow({ label: 'All Creatures', hash: 'creatures' }, '', true);
-    var details = x.groups.map(function(k, j) {
-      return mmPane(group, k.g.key, !j, mmHead(k.g.label)
-        + mmList(k.list.map(function(c) { return data.tile(c, 'creature'); }), true));
-    }).join('');
-    return mmPane('region', r.id, !i, '<div data-scope="' + group + '">'
-      + mmBanner({ label: r.name, hash: 'region/' + r.id, img: r.art }, r.id)
-      + '<div class="mm-split"><div class="mm-col mm-col--tabs" data-slot="tabs"></div>'
-      + '<div class="mm-col mm-col--list">' + list + '</div>'
-      + '<div class="mm-col mm-col--detail">' + details + '</div></div></div>');
-  });
-  return mmRegionTabs(tabs.map(function(x) { return x.r; }), panes, null);
+    return mmPane('beast', x.r.id, !i, x.shelves.map(function(k) {
+      var faces = k.list.map(function(c, j) {
+        var t = data.tile(c, 'creature');
+        return mmOpen('mm-face', t.hash, j >= MENU_SHELF ? ' hidden' : '')
+          + mmThumb(t, 'mm-round') + '<span class="mm-face-name"><span class="mm-text">' + navLabel(t.label, t.vis) + '</span></span></a>';
+      }).join('');
+      return '<div class="mm-shelf" data-more><div class="mm-shelf-label"><h4>' + esc(k.g.label) + '</h4>'
+        + mmMoreButton(k.list.length, MENU_SHELF) + '</div><div class="mm-faces">' + faces + '</div></div>';
+    }).join(''));
+  }).join('');
+
+  return '<div class="mega-inner" data-scope="beast"><div class="mm-regions">' + tiles + '</div>' + panes
+    + '<div class="mm-all">' + mmOpen('mm-head-link', 'creatures') + 'All Creatures</a></div></div>';
 }
 
 // ── Organizations: type, then the organizations ─────────────────────────
