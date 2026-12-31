@@ -33,7 +33,7 @@
       S.select('shop_show?select=*&id=eq.1')
     ]).then(function (r) {
       var stock = r[0], pcs = r[2], ids = pcs.map(function (p) { return p.id; });
-      var out = { stock: stock, purse: r[1][0] ? Number(r[1][0].money_cp) : 2000, pcs: pcs, show: r[3][0] || {} };
+      var out = { stock: stock, purse: r[1][0] ? Number(r[1][0].money_cp) : 0, pcs: pcs, show: r[3][0] || {} };
       return Promise.all([
         ids.length ? S.select('character_sheet?select=character_id,gold_cp&character_id=' + S.inList(ids)) : [],
         ids.length ? S.select('inventory?select=id,character_id,item_id,custom_name,quantity,equipped_slot,weight_lb&character_id=' + S.inList(ids) + '&order=sort_order.asc') : [],
