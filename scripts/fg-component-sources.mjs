@@ -40,6 +40,7 @@ export const SOURCES = {
   featured: ['sccFgRenderFeatured', 'sccFgFeaturedBeside', 'sccFgFeaturedEntryHtml', '.scc-fg-featured*', '.scc-fg-beside*'],
   tone: ['sccFgToneHtml', '.scc-fg-tone*'],
   collapsed: ['case:box', '.scc-fg-box-collapse*'],
+  linked: ['sccFgBoxLinkBasis'],
   gate: ['sccFgGateWrap', '.scc-fg-gate*'],
   ticks: ['sccFgTicksHtml', '.scc-fg-tick*'],
   loot_table: ['sccFgRenderLootTableWidget', '.scc-fg-loot*'],

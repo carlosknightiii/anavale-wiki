@@ -21684,13 +21684,18 @@ function sccFgHash(basis) {
 }
 // Legacy key (pre-ANV-39 "Mark Completed" rows) -- still READ so every
 // existing mark keeps showing as Completed; never written anymore.
+// Boxes with the same b.link are one moment placed in several spots: they
+// share a status. Otherwise a box is told apart by its own content.
+function sccFgBoxLinkBasis(b) {
+  return b.link ? 'link|' + b.link : (b.category || '') + '|' + (b.label || '') + '|' + (b.html || '').slice(0, 120);
+}
 function sccFgBoxCompletionKey(b) {
-  return 'Box Completed — ' + sccFgHash((b.category || '') + '|' + (b.label || '') + '|' + (b.html || '').slice(0, 120));
+  return 'Box Completed — ' + sccFgHash(sccFgBoxLinkBasis(b));
 }
 // ANV-39: status rows. Same hash basis as the legacy key (identical boxes
 // still share one status). content = "<status>\n<readable label>".
 function sccFgBoxStatusKey(b) {
-  return 'Box Status — ' + sccFgHash((b.category || '') + '|' + (b.label || '') + '|' + (b.html || '').slice(0, 120));
+  return 'Box Status — ' + sccFgHash(sccFgBoxLinkBasis(b));
 }
 function sccFgCheckStatusKey(title, ability, dc) {
   return 'Check Status — ' + sccFgHash('check|' + (title || '') + '|' + ability + '|' + dc);
@@ -21801,6 +21806,18 @@ function sccFgSetStatus(sel) {
         host.classList.toggle('scc-fg-box--skipped', status === 'skipped');
       }
     }
+    // Every other copy of this item on the page (linked boxes) follows.
+    document.querySelectorAll('select.scc-fg-status[data-key="' + CSS.escape(key) + '"]').forEach(function(other) {
+      if (other === sel) return;
+      other.value = status;
+      other.dataset.prev = status;
+      other.className = other.className.replace(/scc-fg-status--(available|completed|skipped|passed|failed)/, 'scc-fg-status--' + status);
+      var box = kind === 'box' && other.closest('.scc-fg-box');
+      if (box) {
+        box.classList.toggle('scc-fg-box--completed', status === 'completed');
+        box.classList.toggle('scc-fg-box--skipped', status === 'skipped');
+      }
+    });
     // Session 4 feedback item 26: a Completed/Available answer box inside a
     // Common Questions answer also checks/unchecks that question, so the
     // DM never has to do both by hand.
