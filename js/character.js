@@ -584,7 +584,7 @@ var GIGGLEGLOOM_TYPES = {
     desc: 'Warm, generous, and emotionally invested in everything it touches. Tends to overshoot — ask for a flower, receive twelve. Smells like fresh soil after rain.',
     classes: [
       { id: 'druid', name: 'The Verdant', flavor: 'You speak to the living world and it speaks back. Your magic grows things, heals things, and occasionally starts a small garden where you didn\'t intend one.', sensory: 'Your magic smells like rain on warm earth.' },
-      { id: 'cleric', name: 'The Faithful', flavor: 'Your magic comes through devotion — to Oro, to Nara, to the idea that color is worth protecting. The Gigglegloom responds to your sincerity.', sensory: 'Your magic feels like warmth spreading from the chest outward.' },
+      { id: 'cleric', name: 'The Faithful', flavor: 'Your magic comes through devotion — to the god you keep faith with, and to the idea that color is worth protecting. The Gigglegloom responds to your sincerity.', sensory: 'Your magic feels like warmth spreading from the chest outward.' },
       { id: 'paladin', name: 'The Warden', flavor: 'You made a promise. The Gigglegloom heard it and decided to help you keep it. Your magic is purpose made visible.', sensory: 'Your magic sounds like a single clear bell note.' }
     ]
   },
@@ -1136,6 +1136,42 @@ function restoreStage1Selections() {
   restoreStage2Selections();
 }
 
+// Clerics keep faith with one of the three faiths (DM 2026-12-31). Nobody
+// worships Grak, so there is no fourth choice.
+var CLERIC_FAITHS = [
+  { id: 'brightcreed', name: 'The Brightcreed', gods: 'Oro and Nara', line: 'Color is sacred and joy is how you pray.' },
+  { id: 'stillkeep',   name: 'The Stillkeep',   gods: 'Thyun',        line: 'Memory is sacred. Watch, record, remember truly.' },
+  { id: 'veilborn',    name: 'The Veilborn',    gods: 'Solvara',      line: 'Some truths wait for the right moment. So do you.' }
+];
+
+function faithSectionHtml(cls) {
+  if (cls.id !== 'cleric') return '';
+  var picked = CHAR_STATE.draft.faith || '';
+  return '<fieldset class="char-faith-section' + (picked ? ' faith-complete' : '') + '" id="char-faith-section">'
+    + '<legend class="char-class-skills-label">Choose your faith</legend>'
+    + CLERIC_FAITHS.map(function(f) {
+      return '<label class="char-faith-option">'
+        + '<input type="radio" name="cleric-faith" value="' + f.id + '"' + (picked === f.id ? ' checked' : '') + '>'
+        + '<span class="char-faith-name">' + f.name + '</span>'
+        + '<span class="char-faith-gods">' + f.gods + '</span>'
+        + '<span class="char-faith-line">' + f.line + '</span>'
+        + '</label>';
+    }).join('')
+    + '</fieldset>';
+}
+
+function wireFaithChoice() {
+  document.querySelectorAll('input[name="cleric-faith"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      CHAR_STATE.draft.faith = this.value;
+      document.getElementById('char-faith-section').classList.add('faith-complete');
+      if (CHAR_STATE.draft.class_id !== 'cleric') selectClass('cleric');
+      saveDraftToStorage();
+      updateStage2SkillAlert();
+    });
+  });
+}
+
 function renderClassGrid() {
   var grid = document.getElementById('char-class-grid');
   if (!grid) return;
@@ -1247,6 +1283,7 @@ function renderClassGrid() {
       + '<div class="char-class-summary" onclick="selectClass(\'' + cls.id + '\')">' + cls.summary + '</div>'
       + '<div class="char-class-body">'
       +   '<div class="char-class-traits">' + traitsHtml + '</div>'
+      +   faithSectionHtml(cls)
       +   '<div class="char-class-skills-section" id="skills-section-' + cls.id + '">'
       +     '<div class="char-class-skills-required">⚠ Required — choose ' + cls.skills_count + ' skills before you can continue</div>'
       +     '<div class="char-class-skills-header">'
@@ -1265,6 +1302,8 @@ function renderClassGrid() {
       + '</div>'
       + '</div>';
   }).join('');
+
+  wireFaithChoice();
 
   // Wire skill checkboxes
   document.querySelectorAll('.char-skill-option input[type=checkbox]').forEach(function(cb) {
@@ -1422,15 +1461,17 @@ function updateStage2SkillAlert() {
   if (!cls || !btn) return;
   var chosen = (CHAR_STATE.draft['skills_' + classId] || []).length;
   var needed = cls.skills_count;
-  var complete = chosen >= needed;
+  var needsFaith = classId === 'cleric' && !CHAR_STATE.draft.faith;
+  var complete = chosen >= needed && !needsFaith;
   btn.disabled = !complete;
   if (alert) {
+    alert.textContent = needsFaith ? '\u26A0 Choose your faith before continuing.' : '\u26A0 Choose your skills before continuing.';
     alert.classList.toggle('visible', !complete);
     // Always remove and recreate the link so it targets the current class
     var oldLink = alert.querySelector('.char-skill-scroll-link');
     if (oldLink) oldLink.parentNode.removeChild(oldLink);
     if (!complete) {
-      var skillsSection = document.getElementById('skill-count-' + classId);
+      var skillsSection = document.getElementById(needsFaith ? 'char-faith-section' : 'skill-count-' + classId);
       if (skillsSection) {
         var link = document.createElement('a');
         link.className = 'char-skill-scroll-link';
@@ -1472,6 +1513,11 @@ function restoreClassSelection(classId) {
     card.classList.add('expanded');
     var btn = card.querySelector('.char-bg-toggle');
     if (btn) { btn.classList.add('open'); btn.textContent = 'Close'; }
+  }
+  var faithRadio = document.querySelector('input[name="cleric-faith"][value="' + (CHAR_STATE.draft.faith || '') + '"]');
+  if (faithRadio) {
+    faithRadio.checked = true;
+    document.getElementById('char-faith-section').classList.add('faith-complete');
   }
   // Restore skill checkbox state from draft
   var cls = CLASS_DATA.find(function(c) { return c.id === classId; });
@@ -1863,6 +1909,10 @@ function validateStage(n) {
     }
     var classId2 = CHAR_STATE.draft.class_id;
     var cls2 = CLASS_DATA.find(function(c) { return c.id === classId2; });
+    if (classId2 === 'cleric' && !CHAR_STATE.draft.faith) {
+      showToast('Choose your faith before continuing.');
+      return false;
+    }
     if (cls2) {
       var chosenSkills2 = (CHAR_STATE.draft['skills_' + classId2] || []);
       if (chosenSkills2.length < cls2.skills_count) {
@@ -3475,6 +3525,8 @@ function showPreSubmitConfirm() {
     ['Alignment',   ALIGNMENT_DISPLAY[d.alignment] || d.alignment || '—'],
     ['Home Region', REGION_DISPLAY[d.home_region] || d.home_region || '—']
   ];
+  var faith = d.class_id === 'cleric' && CLERIC_FAITHS.find(function(f) { return f.id === d.faith; });
+  if (faith) rows.splice(2, 0, ['Faith', faith.name]);
   summary.innerHTML = rows.map(function(r) {
     return '<div class="char-presubmit-row">'
       + '<span class="char-presubmit-label">' + r[0] + '</span>'
@@ -3601,7 +3653,8 @@ function buildCharacterEntry(d, token) {
     appearance: d.appearance_prompt || null,
     motivation: d.seeking || null,
     contradiction: null,
-    associated: d.home_region ? [{ collection: 'regions', id: d.home_region }] : [],
+    associated: (d.home_region ? [{ collection: 'regions', id: d.home_region }] : [])
+      .concat(d.class_id === 'cleric' && d.faith ? [{ collection: 'religions', id: d.faith }] : []),
     tags: ['player-character', d.gigglegloom_type || '', d.species_id || ''].filter(Boolean),
     role: (d.gigglegloom_type
       ? d.gigglegloom_type.charAt(0).toUpperCase() + d.gigglegloom_type.slice(1)
@@ -3898,6 +3951,7 @@ function randomizeDraft() {
   var region = rand(regions);
   var lang   = rand(languages);
   var typeId = rand(Object.keys(GIGGLEGLOOM_TYPES));
+  CHAR_STATE.draft.faith = rand(CLERIC_FAITHS).id;
 
   CHAR_STATE.draft.character_name        = rand(names);
   CHAR_STATE.draft.gender                = gender;
