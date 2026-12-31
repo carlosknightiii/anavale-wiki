@@ -1541,7 +1541,7 @@ function renderFaiths(el) {
       var gods = String(r.deity || '').split(',').filter(Boolean)
         .map(function(g) { return titleCase(g.trim()); }).join(' and ');
       return '<div class="entry-card faith-card" data-nav="religion/' + esc(r.id) + '" onclick="navigate(\'religion/' + esc(r.id) + '\')">'
-        + (r.image ? '<img class="faith-card-art" src="' + esc(anvThumb(r.image)) + '" alt="" loading="lazy">' : '')
+        + (r.image ? '<img class="faith-card-art" src="' + esc(r.image) + '" alt="" loading="lazy" decoding="async">' : '')
         + '<img class="faith-card-sigil" src="' + esc(faithSigil(r.id)) + '" alt="" onerror="this.style.display=\'none\'">'
         + '<div class="entry-name">' + navLabel(r.name, getVisibility(r)) + '</div>'
         + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
