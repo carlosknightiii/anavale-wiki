@@ -12,6 +12,7 @@
 //   #region/caparia        → Region page
 //   #nation/solenmere      → Nation entry
 //   #city/solenveil        → City entry
+//   #creatures             → All creatures
 //   #creature/fluffets     → Creature entry
 //   #org/the-formery       → Organization entry
 //   #item/voidblush-vial   → Item entry
@@ -50,6 +51,7 @@ function handleRoute() {
   else if (type === 'gods')          renderGods(el);
   else if (type === 'rumors')        renderRumors(el);
   else if (type === 'spells')        renderSpellsPage(el);
+  else if (type === 'creatures')     renderBestiary(el);
   else if (type === 'calendar')      renderCalendarPage(el, 'cal');
   else if (type === 'weather')       renderCalendarPage(el, 'wx');
   else if (type === 'region'  && id) renderRegion(id, el);
