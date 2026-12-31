@@ -197,6 +197,13 @@
       + '<div class="cw-mcards">' + cards + '</div></div></div></section>';
   }
 
+  // The same region weather for the banners in the top menus. The heat
+  // shimmer gets its own filter id so the two pages never share one.
+  root.anvRegionFx = function(key) {
+    return '<div class="cw-fx" aria-hidden="true">' + fxHtml(key) + '</div>'
+      + (key === 'sohot' ? mirageSvg().replace(/sohotMirage/g, 'sohotMirageMenu') : '');
+  };
+
   // ── Page ──────────────────────────────────────────────────────────
   function pageHtml() {
     var tabs = [['cal', 'Calendar', 'Years, months and weeks'], ['wx', 'Weather', 'Seasons in all four regions']].map(function(t) {
@@ -207,6 +214,23 @@
       + '<div class="cw-tabs" role="tablist" aria-label="Calendar page sections">' + tabs + '</div>'
       + '<div class="cw-pane" id="cw-pane">' + (STATE.tab === 'cal' ? partYear() + partMonths() + partWeek() : partWeather()) + '</div></div></div>';
   }
+
+  // #history: the Anavale timeline, then every event and era players know.
+  root.renderHistoryPage = function(el) {
+    var full = partYear();
+    var at = full.indexOf('<div class="cw-block"><h3 class="cw-h3">A Timeline of Anavale</h3>');
+    var events = (Array.isArray(root.CONCEPTS) ? root.CONCEPTS : []).filter(function(c) {
+      return c.player_facing === true && (c.category === 'Event' || c.category === 'Era');
+    }).sort(function(a, b) { return a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, '')); });
+    var cards = events.map(function(c) {
+      return '<div class="entry-card" onclick="navigate(\'lore/' + esc(c.id) + '\')"><div class="entry-name">' + esc(c.name) + '</div><div class="entry-body">' + esc(c.summary || '') + '</div></div>';
+    }).join('');
+    el.innerHTML = '<div class="cw-page"><div class="cw-inner"><div class="cw-head"><div class="cw-eyebrow">WORLD</div><h1 class="cw-h1">World History</h1>'
+      + '<p class="cw-lede">What happened, and when, as people in Anavale tell it.</p></div>'
+      + '<div class="cw-pane"><section class="cw-section">' + full.slice(at)
+      + (cards ? '<section class="cw-section"><h2 class="cw-h2">Events and Eras</h2><div class="entry-grid">' + cards + '</div></section>' : '')
+      + '</div></div></div>';
+  };
 
   root.renderCalendarPage = function(el, startTab) {
     if (startTab === 'cal' || startTab === 'wx') STATE.tab = startTab;

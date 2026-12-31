@@ -127,7 +127,8 @@
     { key: 'cities', label: 'Towns and cities', icon: 'castle', route: 'city', sel: 'id,name,image,summary,region' },
     { key: 'pois', label: 'Places', icon: 'pin', route: 'poi', sel: 'id,name,image,summary' },
     { key: 'world_characters', label: 'People', icon: 'person', route: 'character', sel: 'id,name,image,summary,role' },
-    { key: 'creatures', label: 'Creatures', icon: 'paw', route: 'creature', sel: 'id,name,image,description' },
+    { key: 'creatures', label: 'Creatures', icon: 'paw', route: 'creature', sel: 'id,name,image,description,tier', keep: function (r) { return r.tier !== 'humanoid'; } },
+    { key: 'hostile', table: 'creatures', label: 'Hostile NPCs', icon: 'person', route: 'creature', sel: 'id,name,image,description,tier', keep: function (r) { return r.tier === 'humanoid'; } },
     { key: 'organizations', label: 'Groups', icon: 'flag', route: 'org', sel: 'id,name,image,summary' },
     { key: 'items', label: 'Items', icon: 'gem', route: 'item', sel: 'id,name,image,summary,rarity' },
     { key: 'nations', label: 'Nations', icon: 'mountain', route: 'nation', sel: 'id,name,image,summary' },
@@ -151,9 +152,9 @@
 
   function loadWorld() {
     return Promise.all(CATS.map(function (c) {
-      return safe(rows(c.key, 'select=' + c.sel + '&player_facing=eq.true&order=name')).then(function (list) {
-        return list.map(function (r) {
-          var art = r.image || localArt(c.key, r.id);
+      return safe(rows(c.table || c.key, 'select=' + c.sel + '&player_facing=eq.true&order=name')).then(function (list) {
+        return (c.keep ? list.filter(c.keep) : list).map(function (r) {
+          var art = r.image || localArt(c.table || c.key, r.id);
           return { cat: c, id: r.id, name: r.name || r.id, image: art.src || art, sigil: !!art.sigil, blurb: r.summary || r.description || r.role || '' };
         });
       });
