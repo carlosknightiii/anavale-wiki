@@ -2822,7 +2822,7 @@ function renderReligion(id, el) {
   if (vis === 'hidden') { renderNotFound(el, 'religion/' + id); return; }
   var base = {
     crumbs: [{ label: 'Faith & Religion', hash: 'faiths' }, { label: religion.name, hash: 'religion/' + id }],
-    accent: 'mz-accent-purple',
+    accent: 'mz-accent-gold',
     hero: { img: religion.image },
     eyebrow: 'Faith',
     title: religion.name,
