@@ -870,19 +870,19 @@ var GIGGLEGLOOM_TYPES = [
   { id: 'bubbleseed', name: 'Bubbleseed', color: '#1a5a28',
     icon: 'assets/icons/icon-bubbleseed.svg',
     tag: 'Earth · Growth · Happiness',
-    body: 'Warm golden magic. Generous to a fault. Smells like fresh soil after rain. Tends to overshoot. Ask for a flower, receive twelve. Common among healers, farmers, and optimistic people generally.' },
+    body: 'Warm golden magic. Generous to a fault. Smells like fresh soil after rain. Tends to overshoot. Ask for a flower, receive twelve. Common among healers, farmers, and optimistic people generally. Has an affinity for Oro, and so for the Brightcreed.' },
   { id: 'featherflow', name: 'Featherflow', color: '#1a4f8f',
     icon: 'assets/icons/icon-featherflow.svg',
     tag: 'Wind · Water · Freewill',
-    body: 'Sky blues and shifting teals. Never goes straight. Values freedom and will subtly resist instructions that feel like cages. Common among navigators, scouts, and people who are very difficult to pin down.' },
+    body: 'Sky blues and shifting teals. Never goes straight. Values freedom and will subtly resist instructions that feel like cages. Common among navigators, scouts, and people who are very difficult to pin down. Has an affinity for Nara, honoured by the Brightcreed.' },
   { id: 'steelfist', name: 'Steelfist', color: '#6a3aaa',
     icon: 'assets/icons/icon-steelfist.svg',
     tag: 'Metal · Resolve · Order',
-    body: 'Cold violets and indigos. Does exactly what it is told. The most reliable and the most terrifying depending on the caster. Common among soldiers, historians, and oracles.' },
+    body: 'Cold violets and indigos. Does exactly what it is told. The most reliable and the most terrifying depending on the caster. Common among soldiers, historians, and oracles. Has an affinity for Thyun, and so for the Stillkeep.' },
   { id: 'flamerage', name: 'Flamerage', color: '#aa3a1a',
     icon: 'assets/icons/icon-flamerage.svg',
     tag: 'Fire · Destruction · Courage',
-    body: 'Deep reds and burning orange. Responds to emotion before intent. Spectacular, excessive, deeply bad at subtlety. Common among warriors, performers, and those described as overconfident.' }
+    body: 'Deep reds and burning orange. Responds to emotion before intent. Spectacular, excessive, deeply bad at subtlety. Common among warriors, performers, and those described as overconfident. Has an affinity for Oro, and so for the Brightcreed.' }
 ];
 
 var GODS_META = {
