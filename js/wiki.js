@@ -1576,6 +1576,15 @@ function isFaithLeader(c) {
   return c.category === 'leader' && (c.associated || []).some(function(a) { return a.collection === 'religions'; });
 }
 
+// The leader's faith and home, kept short for the line above their name
+function faithLeaderTags(c) {
+  var rels = typeof RELIGIONS !== 'undefined' ? RELIGIONS : [];
+  var link = (c.associated || []).filter(function(a) { return a.collection === 'religions'; })[0];
+  var faith = link ? mzFind(rels, link.id) : null;
+  var home = String(c.location || '').split(/[,;]/)[0].replace(/^.* library at /, '').trim();
+  return [faith ? faith.name : '', home].filter(Boolean);
+}
+
 function faithLeadersHtml(id) {
   var list = getAssociatedCharacters('religions', id).filter(isFaithLeader);
   if (!list.length) return '';
@@ -2747,6 +2756,7 @@ function renderCharacter(id, el) {
   // Heads of a faith are public figures: the wiki gives only what anyone would know
   var faithLeader = isFaithLeader(character);
   if (faithLeader) {
+    base.eyebrow = [categoryLabel].concat(faithLeaderTags(character)).join(' \u00b7 ');
     base.sections = base.sections.filter(function(s) {
       return ['Who They Are', 'Appearance', 'What You Know'].indexOf(s[0]) >= 0;
     });
@@ -2852,6 +2862,7 @@ function renderReligion(id, el) {
   base.lede = mzText(religion.summary);
   base.sections = [
     ['Known Leaders', faithLeadersHtml(religion.id)],
+    ['The Schism', account('schism')],
     ['Core Belief', mzText(religion.core_belief || religion.beliefs) + mzPullsHtml(religion, 0)],
     ['The Partition: Their Account', account('partition_account')],
     ['Practices', practicesList.length ? '<ul class="nx-customs">' + practicesList.map(function(p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : ''],
