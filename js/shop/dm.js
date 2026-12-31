@@ -101,6 +101,7 @@
         + '<section class="shp-col shp-col-shop" aria-label="Shop">'
           + '<div class="shp-col-head"><h3>Shop</h3><span class="shp-purse"></span><button type="button" class="shp-gold shp-edit" data-act="edit"></button></div>'
           + '<div class="shp-purse-edit" hidden></div>'
+          + '<div class="shp-econ" hidden></div>'
           + '<div class="shp-controls"><input type="search" class="shp-input shp-q" placeholder="Search this shop" aria-label="Search this shop">'
             + '<select class="shp-input shp-sort" aria-label="Sort by">' + S.SORTS.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>'
           + '<div class="shp-pills"></div>'
@@ -135,6 +136,9 @@
     var purse = c.root.querySelector('.shp-purse');
     purse.innerHTML = c.edit ? '' : 'Shop has' + S.coins(c.d.purse, 14, true);
     c.root.querySelector('.shp-edit').innerHTML = ICON_EDIT + (c.edit ? 'Done editing' : 'Edit shop');
+    var econ = c.root.querySelector('.shp-econ');
+    econ.hidden = !c.edit || !c.meta.economy;
+    econ.textContent = c.meta.economy || '';
     var pe = c.root.querySelector('.shp-purse-edit');
     pe.hidden = !c.edit;
     if (!pe.contains(document.activeElement)) pe.innerHTML = c.edit ? '<span>Shop has</span>' + moneyInputs(S.split(c.d.purse), 'purse', 'Shop money') : '';

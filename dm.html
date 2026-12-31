@@ -11,8 +11,8 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[n
 </script>
 <title>Anavale DM Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/tokens.css?v=20261231sh">
-<link rel="stylesheet" href="css/shop.css?v=20261231sh">
+<link rel="stylesheet" href="css/tokens.css?v=20261231sh2">
+<link rel="stylesheet" href="css/shop.css?v=20261231sh2">
 <link rel="stylesheet" href="css/combat-setup.css?v=20261231mo">
 <link rel="stylesheet" href="css/wiki.css?v=20261231mo">
 <link rel="stylesheet" href="css/calendar.css?v=20261231mo">
@@ -4125,7 +4125,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
 <script src="sheet/next/v2/dc.js?v=20261229"></script>
 <script src="js/combat-data.js?v=20261230w"></script>
 <script src="js/loot/api.js?v=20261229b"></script>
-<script src="js/shop/core.js?v=20261231sh"></script><script src="js/shop/dm.js?v=20261231sh"></script>
+<script src="js/shop/core.js?v=20261231sh2"></script><script src="js/shop/dm.js?v=20261231sh2"></script>
 <script src="js/combat/screen.js?v=20261231mo"></script>
 <script src="js/combat/host.js?v=20261230a"></script>
 <style>
@@ -19338,6 +19338,10 @@ function sccWkPayWealth() {
   var lr = sccWkPayLocRow();
   if (lr && lr.row.wealth_pct) return { pct: lr.row.wealth_pct, from: 'place' };
   var reg = lr ? (window.REGIONS || []).find(function(r) { return r.id === lr.row.region; }) : null;
+  var town = lr && lr.row.tags ? (window.CITIES || []).find(function(c) { return lr.row.tags.indexOf(c.id) !== -1; }) : null;
+  var nat = lr ? (window.NATIONS || []).find(function(n) { return n.id === (lr.row.nation || (town && town.nation)); }) : null;
+  if (town && town.wealth_pct) return { pct: town.wealth_pct, from: 'place' };
+  if (nat && nat.wealth_pct) return { pct: nat.wealth_pct, from: 'nation' };
   if (reg && reg.wealth_pct) return { pct: reg.wealth_pct, from: 'region' };
   return { pct: 100, from: 'default' };
 }
@@ -31461,11 +31465,17 @@ function sccShopMount(collection, entityId) {
   var tags = place.tags || [];
   var town = (window.CITIES || []).find(function(c) { return tags.indexOf(c.id) !== -1; });
   var keeper = (window.CHARACTERS || []).find(function(c) { return tags.indexOf(c.id) !== -1; });
+  // Wealth and trade: the place's own value, else its town's, nation's, region's.
+  var nation = (window.NATIONS || []).find(function(n) { return n.id === (place.nation || (town && town.nation)); });
+  var region = (window.REGIONS || []).find(function(r) { return r.id === (place.region || (town && town.region)); });
+  var pick = function(k) { return [place, town, nation, region].map(function(x) { return x && x[k]; }).filter(Boolean)[0]; };
+  var bonus = { high: '+50%', medium: '0%', low: '-50%' }, trade = pick('trade_activity') || 'medium';
   panel.classList.add('scc-lookup-panel--shop');
   window.ShopDM.mount(content, collection, entityId, {
     name: place.full_name || place.name,
     place: [town && town.name, keeper && keeper.name].filter(Boolean).join(' \u00b7 ') || (place.location || ''),
     image: place.image,
+    economy: 'Local wealth ' + (pick('wealth_pct') || 100) + '% \u00b7 ' + trade + ' trade (' + bonus[trade] + ')',
     seller: sccVendorDisplayName({ entity_collection: collection, entity_id: entityId })
   });
   content.scrollTop = 0;
