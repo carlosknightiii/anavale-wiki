@@ -3446,12 +3446,12 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
               </div>
 
               <div class="scc-picker-group">
-                <div class="scc-picker-label">🐾 Creatures</div>
+                <div class="scc-picker-label">🐾 Creatures and Hostile NPCs</div>
                 <div class="scc-combat-session-label" id="scc-suggested-label-creature" style="display:none;"></div>
                 <div class="scc-combat-session-creatures" id="scc-suggested-creature" style="display:none;"></div>
                 <div class="scc-picker-controls">
                   <div class="scc-picker-search-wrap" style="flex:1;position:relative;">
-                    <input type="text" class="scc-picker-search" id="scc-pick-creature" placeholder="Search creatures…" oninput="sccPickerSearch('creature', this.value)" autocomplete="off">
+                    <input type="text" class="scc-picker-search" id="scc-pick-creature" placeholder="Search creatures and hostile NPCs…" oninput="sccPickerSearch('creature', this.value)" autocomplete="off">
                     <div class="scc-picker-dropdown" id="scc-drop-creature"></div>
                   </div>
                   <button class="scc-browse-btn" onclick="sccToggleBrowse('creature')">Browse All ▾</button>
@@ -3910,6 +3910,7 @@ try { if (localStorage.getItem('dm_auth') === '1') sessionStorage.setItem('dm_au
                     <option value="character">🧙 Characters</option>
                     <option value="city">🏙️ Cities</option>
                     <option value="creature">🐾 Creatures</option>
+                    <option value="hostile-npc">🗡️ Hostile NPCs</option>
                     <option value="item">⚔️ Items</option>
                     <option value="organization">🏛️ Organizations</option>
                     <option value="poi">📍 POIs</option>
@@ -15796,7 +15797,9 @@ function cmApplyFilters() {
 
   var filtered = CM_ALL.filter(function(item) {
     var e = item._entry;
-    if (typeF    && item._type !== typeF)                          return false;
+    var hostile = item._type === 'creature' && sccIsHostileNpc(e);
+    if (typeF === 'hostile-npc') { if (!hostile) return false; }
+    else if (typeF && (item._type !== typeF || (typeF === 'creature' && hostile))) return false;
     if (visF     && cmGetVis(e) !== visF)                         return false;
     if (itemCatF && item._type === 'item' && (e.category||'') !== itemCatF) return false;
     if (itemRarF && item._type === 'item' && (e.rarity  ||'') !== itemRarF) return false;
@@ -15978,8 +15981,9 @@ function renderCMTable() {
     var rowCls = sel ? ' class="cm-selected"' : '';
     var visCls = 'cm-vis-badge cm-vis-' + vis;
     var visLabel = vis === 'visible' ? '👁 Visible' : vis === 'teaser' ? '✨ Teaser' : '🔒 Hidden';
-    var icon   = CM_ICONS[item._type] || '•';
-    var typeCap = item._type.charAt(0).toUpperCase() + item._type.slice(1);
+    var hostileNpc = item._type === 'creature' && sccIsHostileNpc(e);
+    var icon   = hostileNpc ? '\uD83D\uDDE1\uFE0F' : (CM_ICONS[item._type] || '•');
+    var typeCap = hostileNpc ? 'Hostile NPC' : item._type.charAt(0).toUpperCase() + item._type.slice(1);
 
     // Thumbnail
     var imgSrc = (e.image && e.image.trim()) ? e.image : CM_PLACEHOLDER_IMG;
@@ -16095,7 +16099,7 @@ function cmEditEntry(idx) {
   if (subform) {
     var titleEl = subform.querySelector('.dm-form-title');
     var subEl   = subform.querySelector('.dm-form-subtitle');
-    if (titleEl) titleEl.textContent = '✎ Edit ' + (typeLabels[item._type] || item._type);
+    if (titleEl) titleEl.textContent = '✎ Edit ' + (item._type === 'creature' && sccIsHostileNpc(item._entry) ? 'Hostile NPC' : typeLabels[item._type] || item._type);
     if (subEl)   subEl.textContent   = 'Editing: ' + (entry.name || entry.id);
   }
 
@@ -20563,6 +20567,9 @@ var SCC_FG_LOOT_SUBTYPES = [
   { id: 'armor',   label: 'Armor',         icon: '&#128737;' },
   { id: 'magic',   label: 'Magic',         icon: '&#128302;' }
 ];
+// People with stat blocks (tier "humanoid", like the Grusk) live in the
+// creatures table for combat, but are never listed to the DM as creatures.
+function sccIsHostileNpc(e) { return !!e && e.tier === 'humanoid'; }
 var SCC_FG_LINK_TYPES = {
   character: { label: 'NPC', arr: function(){ return typeof CHARACTERS !== 'undefined' ? CHARACTERS : []; } },
   creature:  { label: 'Creature', arr: function(){ return typeof CREATURES !== 'undefined' ? CREATURES : []; } },
@@ -25718,7 +25725,7 @@ function sccFgAttachSearch(query) {
     var def = SCC_FG_LINK_TYPES[typeKey];
     def.arr().forEach(function(e) {
       if (e.name && e.name.toLowerCase().indexOf(query) >= 0) {
-        results.push({ type: typeKey, id: e.id, name: e.name, typeLabel: def.label });
+        results.push({ type: typeKey, id: e.id, name: e.name, typeLabel: typeKey === 'creature' && sccIsHostileNpc(e) ? 'Hostile NPC' : def.label });
       }
     });
   });
@@ -25802,9 +25809,13 @@ function sccFgAttachRenderBrowsePanel(panel) {
     var groups = sccBrowseGroups(section.browseType || section.type);
     var groupKeys = Object.keys(groups).sort();
     if (!groupKeys.length) return;
+    // Hostile people get their own heading, after the creatures
+    if (section.type === 'creature') groupKeys.sort(function(a, b) { return (a === 'Hostile NPCs') - (b === 'Hostile NPCs'); });
     html += '<div class="scc-browse-group-header">' + sccEsc(section.heading) + '</div>';
     groupKeys.forEach(function(subKey) {
-      html += '<div class="scc-browse-subheader">' + sccEsc(subKey) + '</div>';
+      html += subKey === 'Hostile NPCs' && section.type === 'creature'
+        ? '<div class="scc-browse-group-header">' + subKey + '</div>'
+        : '<div class="scc-browse-subheader">' + sccEsc(subKey) + '</div>';
       (groups[subKey] || []).forEach(function(item) {
         html += '<div class="scc-browse-option" onclick="sccFgAttachBrowseSelect(\'' + section.type + '\',\'' + sccEsc(item.id) + '\',\'' + sccEsc(item.name) + '\')">'
           + sccEsc(item.name)
@@ -27083,7 +27094,7 @@ function sccBrowseGroups(type) {
     var tierLabels = {
       'merry': 'The Merry', 'sparked': 'The Sparked', 'dimmed': 'The Dimmed',
       'corrupted': 'Vareth-Corrupted', 'ancient': 'Ancient & Mythic',
-      'humanoid': 'Humanoid', 'hostile': 'Hostile', 'common': 'Common',
+      'humanoid': 'Hostile NPCs', 'hostile': 'Hostile', 'common': 'Common',
       'unknown': 'Other'
     };
     var groups = {};
@@ -33359,7 +33370,7 @@ function sccMentionInput(el) {
     var def = SCC_FG_LINK_TYPES[typeKey];
     def.arr().forEach(function(e) {
       if (e.name && e.name.toLowerCase().indexOf(q) >= 0) {
-        results.push({ type: typeKey, id: e.id, name: e.name, typeLabel: def.label });
+        results.push({ type: typeKey, id: e.id, name: e.name, typeLabel: typeKey === 'creature' && sccIsHostileNpc(e) ? 'Hostile NPC' : def.label });
       }
     });
   });
@@ -33587,14 +33598,18 @@ function sccGlobalSearch(query) {
 
   var allEntries = [];
   var addCollection = function(arr, type, typeLabel, matchExtra) {
-    if (gfType && gfType !== type) return;
+    if (gfType && gfType !== type && !(gfType === 'character' && type === 'creature')) return;
     (arr || []).forEach(function(e) {
       if (!e.name) return;
+      var hostile = type === 'creature' && sccIsHostileNpc(e);
+      // Filtering by Creature leaves hostile people out; filtering by NPC brings them in
+      if (gfType === 'creature' && hostile) return;
+      if (gfType === 'character' && type === 'creature' && !hostile) return;
       var nameLower = e.name.toLowerCase();
       var nameIdx = query ? nameLower.indexOf(query) : 0;
       var summaryIdx = query ? (e.summary||'').toLowerCase().indexOf(query) : -1;
       if (query && nameIdx < 0 && summaryIdx < 0) return;
-      if (matchExtra && !matchExtra(e)) return;
+      if (matchExtra && !(gfType === 'character' && hostile) && !matchExtra(e)) return;
       // Rank name matches above summary-only matches (and a name-prefix match
       // above a mid-name match) before the alphabetical sort below. Without
       // this, a short/common query like "Vel" pulls in dozens of unrelated
@@ -33604,7 +33619,7 @@ function sccGlobalSearch(query) {
       // confirmed landing at index 24 of 26 matches before this fix) well
       // past the cutoff. Real name hits must never lose to prose noise.
       var rank = !query ? 0 : (nameIdx === 0 ? 0 : nameIdx > 0 ? 1 : 2);
-      allEntries.push({ type: typeLabel, typeKey: type, id: e.id, name: e.name, summary: (e.summary||e.description||'').slice(0,80), rank: rank });
+      allEntries.push({ type: hostile ? 'Hostile NPC' : typeLabel, typeKey: type, id: e.id, name: e.name, summary: (e.summary||e.description||'').slice(0,80), rank: rank });
     });
   };
 
