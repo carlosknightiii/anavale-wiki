@@ -1272,7 +1272,7 @@ function renderGigglegloom(el) {
   renderMagazine(el, {
     crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Gigglegloom' }],
     accent: 'mz-accent-gold',
-    hero: { img: 'assets/images/lore/gigglegloom-banner-v2.webp' },
+    hero: { img: 'assets/images/lore/gigglegloom-colors.webp' },
     eyebrow: 'Magic',
     title: 'Gigglegloom',
     epithet: 'The living magical force woven through all things',
@@ -1651,9 +1651,16 @@ function renderFaiths(el) {
         + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
         + '<div class="entry-body">' + esc(r.summary || '') + '</div></div>';
     }).join('');
-  el.innerHTML = pageHeader('Theology', 'Faith & Religion', 'The same gods, understood in very different ways.')
-    + '<div class="wiki-body"><p>Five gods shaped <strong>Anavale</strong>, and the faiths that follow them disagree about what the Partition meant. Read about <a class="wiki-link" href="#gods">the gods themselves</a>, or choose a faith.</p>'
-    + '<div class="entry-grid">' + cards + '</div></div>';
+  renderMagazine(el, {
+    crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Faith & Religion' }],
+    accent: 'mz-accent-gold',
+    hero: { img: 'assets/images/lore/gigglegloom-banner-v2.webp', caption: '' },
+    eyebrow: 'Theology',
+    title: 'Faith & Religion',
+    epithet: 'The same gods, understood in very different ways.',
+    lede: '<p>Five gods shaped <strong>Anavale</strong>, and the faiths that follow them disagree about what the Partition meant. Read about <a class="wiki-link" href="#gods">the gods themselves</a>, or choose a faith.</p>',
+    sections: [['The Faiths', '<div class="entry-grid">' + cards + '</div>']]
+  });
 }
 
 // The Spellbook mirrors the character sheet's spell library (sheet/next/v2),
