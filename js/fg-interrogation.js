@@ -174,7 +174,7 @@ function sccIntPaint(root, animate) {
 
   root.querySelector('.scc-int-count').textContent = done ? (b.done_label || 'She has told everything')
     : n + ' of ' + need + ' ' + (b.need_label || 'proofs to break her');
-  root.querySelector('.scc-int-fill').style.width = (n / need * 100) + '%';
+  root.querySelector('.scc-int-fill').style.transform = 'scaleX(' + Math.min(1, n / need) + ')';
   Array.prototype.forEach.call(root.querySelectorAll('.scc-int-tiers span'), function(t, i) { t.classList.toggle('is-on', n > i); });
 
   // Response area.
