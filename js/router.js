@@ -53,6 +53,7 @@ function handleRoute() {
   else if (type === 'gods')          renderGods(el);
   else if (type === 'rumors')        renderRumors(el);
   else if (type === 'spells')        renderSpellsPage(el);
+  else if (type === 'items')         renderItemsPage(el);
   else if (type === 'creatures')     renderBestiary(el);
   else if (type === 'faiths')        renderFaiths(el);
   else if (type === 'history')       renderHistoryPage(el);

@@ -448,6 +448,7 @@ function buildSearchIndex() {
     { hash: 'religion/veilborn',    title: 'The Veilborn',     text: 'The Veilborn veilborn solvara secrets shadow partition truth veilmoot hidden faith',        player_facing: true },
     { hash: 'rumors',      title: 'Rumours & Hearsay',  text: 'rumors hearsay rumours',                                                       player_facing: true },
     { hash: 'spells',      title: 'Spellbook',          text: 'spells spellbook gigglegloom cast',                                            player_facing: true },
+    { hash: 'items',       title: 'Items',              text: 'items gear equipment weapons armor tools',                     player_facing: true },
     { hash: 'calendar',    title: 'The Calendar',       text: 'calendar months weekdays holidays year accord signing timeline',              player_facing: true },
     { hash: 'weather',     title: 'Weather',            text: 'weather seasons temperature climate snow rain heat caparia nombi sohot jugabi', player_facing: true }
   ].forEach(function(p) { allData.push(p); });
@@ -1436,7 +1437,7 @@ function renderFaiths(el) {
       var gods = String(r.deity || '').split(',').filter(Boolean)
         .map(function(g) { return titleCase(g.trim()); }).join(' and ');
       return '<div class="entry-card faith-card" data-nav="religion/' + esc(r.id) + '" onclick="navigate(\'religion/' + esc(r.id) + '\')">'
-        + (r.image ? '<img class="faith-card-art" src="' + esc(anvThumb(r.image)) + '" alt="" loading="lazy">' : '')
+        + (r.image ? '<img class="faith-card-art" src="' + esc(r.image) + '" alt="" loading="lazy" decoding="async">' : '')
         + '<img class="faith-card-sigil" src="' + esc(faithSigil(r.id)) + '" alt="" onerror="this.style.display=\'none\'">'
         + '<div class="entry-name">' + navLabel(r.name, getVisibility(r)) + '</div>'
         + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
@@ -1469,6 +1470,139 @@ function renderSpellsPage(el) {
     + '</div></div>';
 
   initSpellbook();
+}
+
+// The Items page mirrors the Inventory table on the character sheet, minus
+// the parts that belong to one character.
+var IT_ICONS = { weapon: '&#9876;&#65039;', armor: '&#128737;&#65039;', shield: '&#128737;&#65039;', consumable: '&#129514;', tool: '&#128295;', accessory: '&#128141;', food: '&#127830;' };
+var IT_COLS = [['', ''], ['name', 'Name'], ['category', 'Category'], ['price', 'Price'], ['weight', 'Weight (lb)'], ['', 'Specs'], ['', 'Description']];
+var _it = null;
+
+function itCategory(i) { return String(i.category || 'other').toLowerCase().replace(/_/g, ' '); }
+
+// Only the coins that are actually there, like the sheet: 2g, 5s, 1g 5s.
+function itPrice(i) {
+  var cp = Math.round((parseFloat(i.cost_gp) || 0) * 100);
+  if (!cp) return '&mdash;';
+  var g = Math.floor(cp / 100), s = Math.floor((cp % 100) / 10), c = cp % 10, out = [];
+  if (g) out.push('<span class="it-price-g">' + g + 'g</span>');
+  if (s) out.push('<span class="it-price-s">' + s + 's</span>');
+  if (c) out.push('<span class="it-price-c">' + c + 'c</span>');
+  return out.join(' ');
+}
+
+function itSpecs(i) {
+  var cat = itCategory(i);
+  if (cat === 'armor' && i.base_ac != null) return 'AC ' + esc(String(i.base_ac));
+  if (cat === 'shield' && i.ac_bonus != null) return 'AC +' + esc(String(i.ac_bonus));
+  if (cat === 'weapon' && i.damage_dice) {
+    return esc(i.damage_dice + (i.damage_type ? ' (' + i.damage_type + ')' : ''))
+      + (i.mastery ? '<span class="it-mastery">Mastery: ' + esc(i.mastery) + '</span>' : '');
+  }
+  return '&mdash;';
+}
+
+function itVisible() {
+  return (typeof ITEMS !== 'undefined' ? ITEMS : []).filter(function(i) { return getVisibility(i) !== 'hidden'; });
+}
+
+function itRowHtml(i) {
+  var teaser = getVisibility(i) === 'teaser';
+  var cat = itCategory(i), label = esc(titleCase(cat));
+  var price = teaser ? '&mdash;' : itPrice(i);
+  var weight = teaser ? '&mdash;' : esc(String(parseFloat(i.weight_lb) || 0));
+  var specs = teaser ? '&mdash;' : itSpecs(i);
+  var desc = i.summary || (teaser ? '' : i.read_aloud || i.description) || '';
+  var thumb = i.image
+    ? '<img class="it-thumb" src="' + esc(anvThumb(i.image)) + '" alt="" loading="lazy">'
+    : '<span class="it-thumb" aria-hidden="true">' + (IT_ICONS[cat] || '&#128230;') + '</span>';
+  return '<tr>'
+    + '<td class="it-thumb-cell">' + thumb + '</td>'
+    + '<td class="it-name"><a href="#item/' + esc(i.id) + '">' + esc(i.name) + '</a></td>'
+    + '<td class="it-tight">' + label + '</td>'
+    + '<td class="it-tight">' + price + '</td>'
+    + '<td class="it-tight">' + weight + '</td>'
+    + '<td class="it-specs">' + specs + '</td>'
+    + '<td class="it-meta"><span>' + label + '</span><span><em>Price</em>' + price + '</span><span><em>Weight</em>' + weight + '</span>'
+    +   (specs !== '&mdash;' ? '<span><em>Specs</em>' + specs + '</span>' : '') + '</td>'
+    + '<td class="it-desc-cell">' + (desc
+        ? '<div class="it-desc"><div class="it-desc-text">' + esc(desc) + '</div><button type="button" class="it-more" aria-expanded="false" hidden>Read more</button></div>'
+        : '&mdash;') + '</td>'
+    + '</tr>';
+}
+
+function renderItems() {
+  var body = document.getElementById('it-body');
+  if (!body) return;
+  var q = _it.q.trim().toLowerCase();
+  var rows = itVisible().filter(function(i) {
+    if (_it.cat && itCategory(i) !== _it.cat) return false;
+    return !q || (i.name + ' ' + itCategory(i) + ' ' + (i.summary || '')).toLowerCase().indexOf(q) !== -1;
+  }).sort(function(a, b) {
+    var r = 0;
+    if (_it.col === 'category') r = itCategory(a).localeCompare(itCategory(b));
+    else if (_it.col === 'price') r = (parseFloat(a.cost_gp) || 0) - (parseFloat(b.cost_gp) || 0);
+    else if (_it.col === 'weight') r = (parseFloat(a.weight_lb) || 0) - (parseFloat(b.weight_lb) || 0);
+    else if (_it.col === 'name') r = a.name.localeCompare(b.name);
+    return r * _it.dir || a.name.localeCompare(b.name);
+  });
+
+  document.getElementById('it-head').innerHTML = IT_COLS.map(function(c) {
+    if (!c[0]) return '<th scope="col">' + c[1] + '</th>';
+    var on = _it.col === c[0];
+    return '<th scope="col" class="it-sortable"' + (on ? ' aria-sort="' + (_it.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '><button type="button" data-sort="' + c[0] + '">' + c[1]
+      + '<span class="it-arrow' + (on ? '' : ' idle') + '">' + (on ? (_it.dir > 0 ? '&#9650;' : '&#9660;') : '&#8597;') + '</span></button></th>';
+  }).join('');
+  document.getElementById('it-count').textContent = rows.length + (rows.length === 1 ? ' item' : ' items');
+  body.innerHTML = rows.map(itRowHtml).join('') || '<tr><td class="it-empty" colspan="8">No items match your search.</td></tr>';
+
+  // "Read more" only where the two lines really cut the text off.
+  requestAnimationFrame(function() {
+    body.querySelectorAll('.it-desc').forEach(function(box) {
+      var t = box.querySelector('.it-desc-text');
+      box.querySelector('.it-more').hidden = t.scrollHeight <= t.clientHeight + 1;
+    });
+  });
+}
+
+function renderItemsPage(el) {
+  _it = _it || { q: '', cat: '', col: null, dir: 1 };
+  var cats = [];
+  itVisible().forEach(function(i) { if (cats.indexOf(itCategory(i)) < 0) cats.push(itCategory(i)); });
+  var option = function(value, label, selected) { return '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+  el.innerHTML = pageHeader('Gear', 'Items', 'Gear, goods and curiosities found across Anavale')
+    + '<div class="wiki-body"><div class="it-lib">'
+    + '<div class="it-filters">'
+    + '<div class="it-field"><label for="it-search">Search</label><input class="it-input" id="it-search" placeholder="Search items&#8230;" value="' + esc(_it.q) + '"></div>'
+    + '<div class="it-field it-field-cat"><label for="it-cat">Category</label><select class="it-select" id="it-cat">' + option('', 'All', _it.cat)
+    +   cats.sort().map(function(c) { return option(c, titleCase(c), _it.cat); }).join('') + '</select></div>'
+    + '<div class="it-field it-field-sort"><label for="it-sort">Sort by</label><select class="it-select" id="it-sort">'
+    +   [['', 'Name'], ['category', 'Category'], ['price', 'Price'], ['weight', 'Weight']].map(function(o) { return option(o[0], o[1], _it.col || ''); }).join('') + '</select></div>'
+    + '</div>'
+    + '<div class="it-count" id="it-count" role="status"></div>'
+    + '<table class="it-table"><thead><tr id="it-head"></tr></thead><tbody id="it-body"></tbody></table>'
+    + '</div></div>';
+
+  document.getElementById('it-search').addEventListener('input', function() { _it.q = this.value; renderItems(); });
+  document.getElementById('it-cat').addEventListener('change', function() { _it.cat = this.value; renderItems(); });
+  document.getElementById('it-sort').addEventListener('change', function() { _it.col = this.value || null; _it.dir = 1; renderItems(); });
+  el.querySelector('.it-table').addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.hasAttribute('data-sort')) {
+      // ascending, then descending, then off, as on the sheet
+      var col = btn.getAttribute('data-sort');
+      if (_it.col !== col) { _it.col = col; _it.dir = 1; }
+      else if (_it.dir === 1) _it.dir = -1;
+      else _it.col = null;
+      renderItems();
+    } else {
+      var open = btn.parentElement.classList.toggle('is-open');
+      btn.textContent = open ? 'Show less' : 'Read more';
+      btn.setAttribute('aria-expanded', open);
+    }
+  });
+  renderItems();
 }
 
 // ══ DATA-DRIVEN PAGE RENDERERS ═══════════════════════════════════════════════
@@ -2759,6 +2893,7 @@ function renderItem(id, el) {
   var vis = getVisibility(item);
   if (vis === 'hidden') { renderNotFound(el, 'item/' + id); return; }
   var base = {
+    crumbs: [{ label: 'Items', hash: 'items' }, { label: item.name, hash: 'item/' + id }],
     accent: mzGgAccent(item.gigglegloom_type),
     hero: { img: item.image, portrait: true },
     eyebrow: 'Item · ' + titleCase(item.category || item.rarity || ''),
