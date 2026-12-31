@@ -95,9 +95,9 @@
       // The finished list is built off screen and only the changed part copied in.
       var next = document.createElement('div');
       next.innerHTML = sccFgBoardTilesHtml();
-      // The arrow itself is drawn with CSS.
+      // CSS turns the arrow from the banner's aria-expanded.
       var mark = function(i, isOpen) {
-        var btn = tiles[i] && tiles[i].querySelector('.scc-fg-board-acc');
+        var btn = tiles[i] && tiles[i].querySelector('.scc-fg-board-go[aria-expanded]');
         if (btn) btn.setAttribute('aria-expanded', isOpen);
       };
       // A scene's list sits right under its own tile.
@@ -105,7 +105,13 @@
       if (old) {
         old.dataset.closing = '1';
         mark(was, false);
-        collapse(old, function() { old.remove(); });
+        // A list above the tapped banner goes at once, so the banner stays under the finger.
+        if (opening && tiles[n] && (old.compareDocumentPosition(tiles[n]) & 4)) {
+          var top = tiles[n].getBoundingClientRect().top;
+          old.remove();
+          scroller.scrollTop += tiles[n].getBoundingClientRect().top - top;
+          at = scroller.scrollTop;
+        } else collapse(old, function() { old.remove(); });
       }
       if (opening) {
         var fresh = next.querySelector('.scc-fg-board-inside');

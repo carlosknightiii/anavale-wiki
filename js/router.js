@@ -7,6 +7,7 @@
 //   #gods          → Gods
 //   #rumors        → Rumours
 //   #spells        → Spellbook page
+//   #history       → World History (timeline and events)
 //   #calendar      → The Anavale Calendar (The Calendar / Weather tabs)
 //   #weather       → Same page, opened on the Weather tab
 //   #region/caparia        → Region page
@@ -54,6 +55,7 @@ function handleRoute() {
   else if (type === 'spells')        renderSpellsPage(el);
   else if (type === 'creatures')     renderBestiary(el);
   else if (type === 'faiths')        renderFaiths(el);
+  else if (type === 'history')       renderHistoryPage(el);
   else if (type === 'calendar')      renderCalendarPage(el, 'cal');
   else if (type === 'weather')       renderCalendarPage(el, 'wx');
   else if (type === 'region'  && id) renderRegion(id, el);
@@ -82,6 +84,7 @@ function updateSidebarActive(hash) {
   });
 
   // Mark matching link active
+  document.querySelectorAll('.wnav-link.active').forEach(function(el) { el.classList.remove('active'); });
   document.querySelectorAll('.nav-link[data-hash]').forEach(function(el) {
     if (el.getAttribute('data-hash') === hash) el.classList.add('active');
   });
@@ -90,7 +93,9 @@ function updateSidebarActive(hash) {
   });
 
   // Auto-open parent accordion if nested item is active
-  var activeLink = document.querySelector('[data-hash="' + hash + '"]');
+  // An item's own page belongs under Items
+  var activeLink = document.querySelector('[data-hash="' + hash + '"]')
+    || (hash.indexOf('item/') === 0 ? document.querySelector('[data-hash="items"]') : null);
 
   // Highlight the top-bar menu that holds the current page
   document.querySelectorAll('.wnav-link.has-active').forEach(function(el) { el.classList.remove('has-active'); });

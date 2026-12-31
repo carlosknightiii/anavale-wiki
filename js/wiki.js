@@ -185,9 +185,15 @@ function makeNavGroup(label, childrenHtml) {
     + '<div class="wnav-drop">' + childrenHtml + '</div></div>';
 }
 
+// A top-bar entry that goes straight to its page
+function makeNavLink(label, hash) {
+  return '<div class="wnav-group">'
+    + '<button type="button" class="wnav-link" data-hash="' + esc(hash) + '" onclick="closeMobileNav();navigate(\'' + esc(hash) + '\')">' + esc(label) + '</button></div>';
+}
+
 // Teaser entries get a small "rumoured" marker instead of an emoji
 function navLabel(name, vis) {
-  return (vis === 'teaser' ? '<span class="nav-rumour" title="Only rumours so far" aria-label="Only rumours so far"></span>' : '') + esc(name);
+  return (vis === 'teaser' ? '<span class="nav-rumour" title="Only rumours so far" aria-label="Only rumours so far"></span>' : '') + esc(navSortName(name));
 }
 
 function navLink(label, hash, activeHash, isHtml) {
@@ -198,16 +204,38 @@ function navLink(label, hash, activeHash, isHtml) {
 
 // Creature tier groups, shared by the Creatures menu and the Bestiary page
 var TIER_GROUPS = [
-  { key: 'merry',      label: 'The Merry',       tiers: ['merry'] },
+  { key: 'merry',      label: 'Merry',       tiers: ['merry'] },
   { key: 'common',     label: 'Common',           tiers: ['common'] },
   { key: 'uncommon',   label: 'Uncommon',         tiers: ['uncommon'] },
   { key: 'rare',       label: 'Rare',             tiers: ['rare'] },
-  { key: 'sparked',    label: 'The Sparked',      tiers: ['sparked'] },
-  { key: 'dimmed',     label: 'The Dimmed',       tiers: ['dimmed'] },
+  { key: 'sparked',    label: 'Sparked',      tiers: ['sparked'] },
+  { key: 'dimmed',     label: 'Dimmed',       tiers: ['dimmed'] },
   { key: 'corrupted',  label: 'Corrupted',        tiers: ['corrupted'] },
   { key: 'ancient',    label: 'Ancient & Mythic', tiers: ['ancient', 'unseen', 'unknown'] },
   { key: 'regional',   label: 'Region-Exclusive', tiers: ['region-exclusive'] },
   { key: 'humanoid',   label: 'Humanoids',        tiers: ['humanoid'] }
+];
+
+// Top-bar menus (DM 2026-12-31): the DM's grouping, everything A to Z
+// ("The" ignored).
+function navSortName(x) { return String(x || '').replace(/^the\s+/i, ''); }
+function navByName(a, b) { return navSortName(a.name || a.label).localeCompare(navSortName(b.name || b.label)); }
+function navHead(label) { return '<div class="nav-head">' + esc(label) + '</div>'; }
+
+var ORG_KINDS = [
+  { label: 'Arcane',                types: ['arcane-authority'] },
+  { label: 'Criminal',              types: ['criminal'] },
+  { label: 'Governments',           types: ['government', 'confederation'] },
+  { label: 'Guilds & Trade',        types: ['guild'] },
+  { label: 'Orders & Societies',    types: ['order', 'profession', 'historical'] },
+  { label: 'Religious',             types: ['religious-faction'] }
+];
+
+// Settlement types, grouped the way the menu lists them
+var SETTLEMENT_GROUPS = [
+  { label: 'Capital', types: ['capital', 'city-state'] },
+  { label: 'Cities',  types: ['city', 'major-port', 'major-settlement'] },
+  { label: 'Towns',   types: ['town', 'village', 'outpost-town', 'desert-town', 'hidden-settlement'] }
 ];
 
 function buildSidebar() {
@@ -215,195 +243,106 @@ function buildSidebar() {
   var nav = document.getElementById('sidebar-nav');
   if (!nav) return;
 
-  var regions   = typeof REGIONS        !== 'undefined' ? REGIONS        : [];
-  var nations   = typeof NATIONS        !== 'undefined' ? NATIONS        : [];
-  var cities    = typeof CITIES         !== 'undefined' ? CITIES         : [];
-  var creatures = typeof CREATURES  !== 'undefined' ? CREATURES  : [];
-  var orgs      = typeof ORGANIZATIONS !== 'undefined' ? ORGANIZATIONS : [];
-  var items     = typeof ITEMS          !== 'undefined' ? ITEMS          : [];
-  var pois      = typeof POIS           !== 'undefined' ? POIS           : [];
+  function visible(list) { return list.filter(function(x) { return getVisibility(x) !== 'hidden'; }).sort(navByName); }
+  var regions   = typeof REGIONS       !== 'undefined' ? REGIONS       : [];
+  var nations   = visible(typeof NATIONS       !== 'undefined' ? NATIONS       : []);
+  var cities    = visible(typeof CITIES        !== 'undefined' ? CITIES        : []);
+  var creatures = visible(typeof CREATURES     !== 'undefined' ? CREATURES     : []);
+  var orgs      = visible(typeof ORGANIZATIONS !== 'undefined' ? ORGANIZATIONS : []);
+  var items     = visible(typeof ITEMS         !== 'undefined' ? ITEMS         : []);
+  var pois      = visible(typeof POIS          !== 'undefined' ? POIS          : []);
+  var chars     = visible(typeof CHARACTERS    !== 'undefined' ? CHARACTERS    : []);
+  var religions = visible(typeof RELIGIONS     !== 'undefined' ? RELIGIONS     : []);
 
-  var html = '';
+  function entity(x, type) { return navLink(navLabel(x.name, getVisibility(x)), type + '/' + x.id, currentHash, true); }
+  function links(list, type) { return list.map(function(x) { return entity(x, type); }).join(''); }
 
-  // ── World ──────────────────────────────────────
-  html += makeNavGroup('World',
-      navLink('Color & The Dimming', 'color', currentHash)
-      + navLink('The Gigglegloom', 'gigglegloom', currentHash)
-      + navLink('The Calendar', 'calendar', currentHash)
-      + navLink('Weather', 'weather', currentHash)
-      + navLink('Rumours & Hearsay', 'rumors', currentHash));
-
-  // ── Regions (only show if at least one visible/teaser entry beneath) ──
-  var regionOrder = ['caparia', 'nombi', 'sohot', 'jugabi'];
-  var regionAccordions = '';
-  regionOrder.forEach(function(rId) {
-    var region = null;
-    for (var i = 0; i < regions.length; i++) {
-      if (regions[i].id === rId) { region = regions[i]; break; }
-    }
-    var rLabel = region ? region.name : titleCase(rId);
-
-    // Only include nations that are visible or teaser
-    var rNations = nations.filter(function(n) {
-      return n.region === rId && getVisibility(n) !== 'hidden';
-    }).sort(function(a,b) { return a.name.localeCompare(b.name); });
-
-    // Check if there are any visible/teaser cities directly in this region too
-    var rCitiesDirect = cities.filter(function(c) {
-      return c.region === rId && getVisibility(c) !== 'hidden';
-    });
-
-    // Skip region entirely if nothing visible beneath it
-    if (rNations.length === 0 && rCitiesDirect.length === 0) return;
-
-    var innerHtml = '<div class="nav-level-2">'
-      + navLink('Overview', 'region/' + rId, currentHash);
-
-    rNations.forEach(function(n) {
-      var nVis   = getVisibility(n);
-      var nLabel = navLabel(n.name, nVis);
-
-      var nCities = cities.filter(function(c) {
-        return c.nation === n.id && getVisibility(c) !== 'hidden';
-      }).sort(function(a,b) { return a.name.localeCompare(b.name); });
-
-      if (nCities.length > 0) {
-        var cityLinks = '';
-        nCities.forEach(function(c) {
-          var cVis   = getVisibility(c);
-          var cLabel = navLabel(c.name, cVis);
-          cityLinks += '<div class="nav-level-4">'
-            + navLink(cLabel, 'city/' + c.id, currentHash, true)
-            + '</div>';
-        });
-        innerHtml += '<div class="nav-level-3">'
-          + makeAccordion('nation-' + n.id, nLabel,
-            navLink('Overview', 'nation/' + n.id, currentHash) + cityLinks)
-          + '</div>';
-      } else {
-        innerHtml += '<div class="nav-level-3">'
-          + navLink(nLabel, 'nation/' + n.id, currentHash, true)
-          + '</div>';
-      }
-    });
-
-    innerHtml += '</div>';
-    regionAccordions += makeAccordion('region-' + rId, esc(rLabel), innerHtml);
+  // Every region, A to Z
+  var regionList = ['caparia', 'jugabi', 'nombi', 'sohot'].map(function(id) {
+    var r = regions.filter(function(x) { return x.id === id; })[0];
+    return { id: id, name: r ? r.name : titleCase(id) };
   });
 
-  // ── Creatures (accordion by tier group, visibility-filtered) ────────────
+  var menus = [];
 
-  var creatureInner = '';
-  var hasCreatures = false;
-  TIER_GROUPS.forEach(function(grp) {
-    var grpCreatures = creatures.filter(function(c) {
-      return grp.tiers.indexOf(c.tier) >= 0 && getVisibility(c) !== 'hidden';
-    }).sort(function(a,b) { return a.name.localeCompare(b.name); });
-    if (!grpCreatures.length) return;
-    hasCreatures = true;
-    var links = grpCreatures.map(function(c) {
-      var cVis   = getVisibility(c);
-      var cLabel = navLabel(c.name, cVis);
-      return '<div class="nav-level-3">' + navLink(cLabel, 'creature/' + c.id, currentHash, true) + '</div>';
+  // ── Creatures: region, then type ────────────────
+  var creatureHtml = navLink('All Creatures', 'creatures', currentHash);
+  var tiers = TIER_GROUPS.slice().sort(navByName);
+  regionList.forEach(function(r) {
+    var here = creatures.filter(function(c) { return (c.regions || []).indexOf(r.id) >= 0; });
+    var inner = tiers.map(function(grp) {
+      var list = here.filter(function(c) { return grp.tiers.indexOf(c.tier) >= 0; });
+      return list.length ? makeAccordion('tier-' + r.id + '-' + grp.key, esc(grp.label), links(list, 'creature'), false, list.length) : '';
     }).join('');
-    creatureInner += '<div class="nav-level-2">'
-      + makeAccordion('tier-' + grp.key, esc(grp.label), links, false, grpCreatures.length)
-      + '</div>';
+    if (inner) creatureHtml += makeAccordion('creatures-' + r.id, esc(r.name), inner);
   });
-  // ── Places (regions, points of interest) ──────
-  var placeContent = regionAccordions;
-  var visPois = pois.filter(function(p) { return getVisibility(p) !== 'hidden'; })
-    .sort(function(a,b) { return a.name.localeCompare(b.name); });
-  if (visPois.length) {
-    var poiLinks = visPois.map(function(p) {
-      var pVis   = getVisibility(p);
-      var pLabel = navLabel(p.name, pVis);
-      return '<div class="nav-level-2">' + navLink(pLabel, 'poi/' + p.id, currentHash, true) + '</div>';
-    }).join('');
-    placeContent += makeAccordion('pois', 'Points of Interest', poiLinks, false, visPois.length);
+  menus.push(['Creatures', creatureHtml]);
+
+  // ── Faith and Religion ──────────────────────────
+  var faithHtml = navLink('Gods', 'gods', currentHash);
+  if (religions.length) {
+    faithHtml += navHead('Religions') + navLink('All Faiths', 'faiths', currentHash) + links(religions, 'religion');
   }
-  if (placeContent) html += makeNavGroup('Places', placeContent);
+  menus.push(['Faith & Religion', faithHtml]);
 
-  // ── People (characters, organizations) ──────────
-  var orgSection = '';
+  // ── Items (its own page) ────────────────────────
+  if (typeof renderItemsPage === 'function') menus.push(['Items', null, 'items']);
+  else if (items.length) menus.push(['Items', links(items, 'item')]);
 
-  // Organizations — filtered by visibility
-  var ORG_CATS = [
-    { key: 'light',   label: 'Forces of Light' },
-    { key: 'neutral', label: 'Neutral Powers'  },
-    { key: 'dark',    label: 'Shadow Forces'   }
-  ];
-  var orgInner = '';
-  ORG_CATS.forEach(function(cat) {
-    var catOrgs = orgs.filter(function(o) {
-      return o.alignment === cat.key && getVisibility(o) !== 'hidden';
-    }).sort(function(a,b) { return a.name.localeCompare(b.name); });
-    if (!catOrgs.length) return;
-    var links = catOrgs.map(function(o) {
-      var oVis   = getVisibility(o);
-      var oLabel = navLabel(o.name, oVis);
-      return '<div class="nav-level-3">' + navLink(oLabel, 'org/' + o.id, currentHash, true) + '</div>';
+  // ── Organizations, by type ──────────────────────
+  var kindOf = function(o) { return o.type || o.org_type || ''; };
+  var known = [];
+  var orgHtml = ORG_KINDS.map(function(k) {
+    var list = orgs.filter(function(o) { return k.types.indexOf(kindOf(o)) >= 0; });
+    known = known.concat(list);
+    return list.length ? makeAccordion('orgkind-' + k.types[0], esc(k.label), links(list, 'org'), false, list.length) : '';
+  }).join('');
+  var otherOrgs = orgs.filter(function(o) { return known.indexOf(o) < 0; });
+  if (otherOrgs.length) orgHtml += makeAccordion('orgkind-other', 'Other', links(otherOrgs, 'org'), false, otherOrgs.length);
+  if (orgHtml) menus.push(['Organizations', orgHtml]);
+
+  // ── People ──────────────────────────────────────
+  if (chars.length) menus.push(['People', navHead('Characters') + links(chars, 'character')]);
+
+  // ── Places: region > nations > settlements, then landmarks ──
+  var placeHtml = '';
+  regionList.forEach(function(r) {
+    var rNations = nations.filter(function(n) { return n.region === r.id; });
+    var rPois    = pois.filter(function(p) { return p.region === r.id; });
+    var rCities  = cities.filter(function(c) { return c.region === r.id; });
+    if (!rNations.length && !rPois.length && !rCities.length) return;
+    var inner = navLink('Overview', 'region/' + r.id, currentHash);
+    var nationsHtml = rNations.map(function(n) {
+      var nCities = cities.filter(function(c) { return c.nation === n.id; });
+      var label = navLabel(n.name, getVisibility(n));
+      if (!nCities.length) return navLink(label, 'nation/' + n.id, currentHash, true);
+      var body = navLink('Overview', 'nation/' + n.id, currentHash)
+        + SETTLEMENT_GROUPS.map(function(g) {
+            var list = nCities.filter(function(c) { return g.types.indexOf(c.type || c.city_type || 'town') >= 0; });
+            return list.length ? navHead(g.label) + links(list, 'city') : '';
+          }).join('');
+      return makeAccordion('nation-' + n.id, label, body);
     }).join('');
-    orgInner += '<div class="nav-level-2">'
-      + makeAccordion('org-' + cat.key, esc(cat.label), links, false, catOrgs.length)
-      + '</div>';
+    if (nationsHtml) inner += makeAccordion('nations-' + r.id, 'Nations', nationsHtml);
+    if (rPois.length) inner += makeAccordion('pois-' + r.id, 'Landmarks & Points of Interest', links(rPois, 'poi'), false, rPois.length);
+    placeHtml += makeAccordion('region-' + r.id, esc(r.name), inner);
   });
-  if (orgInner) {
-    orgSection = makeAccordion('organizations', 'Organizations', orgInner);
-  }
+  if (placeHtml) menus.push(['Places', navHead('Regions') + placeHtml]);
 
-  var peopleContent = '';
+  // ── Spells ──────────────────────────────────────
+  menus.push(['Spells', null, 'spells']);
 
-  // Characters — filtered by visibility, sorted by name
-  var chars = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
-  var visChars = chars.filter(function(c) { return getVisibility(c) !== 'hidden'; })
-    .sort(function(a,b) { return a.name.localeCompare(b.name); });
-  if (visChars.length) {
-    var charLinks = visChars.map(function(c) {
-      var cVis   = getVisibility(c);
-      var cLabel = navLabel(c.name, cVis);
-      return '<div class="nav-level-2">' + navLink(cLabel, 'character/' + c.id, currentHash, true) + '</div>';
-    }).join('');
-    peopleContent += makeAccordion('characters', 'Characters', charLinks, false, visChars.length);
-  }
+  // ── World ───────────────────────────────────────
+  menus.push(['World',
+    navLink('Calendar', 'calendar', currentHash)
+    + navLink('Color & The Dimming', 'color', currentHash)
+    + navLink('Gigglegloom', 'gigglegloom', currentHash)
+    + navLink('Weather', 'weather', currentHash)
+    + navLink('World History', 'history', currentHash)]);
 
-  peopleContent += orgSection;
-  if (peopleContent) html += makeNavGroup('People', peopleContent);
-
-  // ── Creatures ──────────────────────────────────
-  if (hasCreatures) {
-    html += makeNavGroup('Creatures', navLink('All Creatures', 'creatures', currentHash) + creatureInner);
-  }
-
-  // ── Faith (the gods, religions) ──────────────────
-  var religions = typeof RELIGIONS !== 'undefined' ? RELIGIONS : [];
-  var visReligions = religions.filter(function(r) { return getVisibility(r) !== 'hidden'; })
-    .sort(function(a,b) { return a.name.localeCompare(b.name); });
-  var faithContent = navLink('The Gods', 'gods', currentHash);
-  if (visReligions.length) {
-    faithContent += navLink('All Faiths', 'faiths', currentHash);
-    visReligions.forEach(function(r) {
-      var rLabel = navLabel(r.name, getVisibility(r));
-      faithContent += navLink(rLabel, 'religion/' + r.id, currentHash, true);
-    });
-  }
-  html += makeNavGroup('Faith', faithContent);
-
-  // ── Spells & Items ──────────────────────────────
-  var gearContent = navLink('Spellbook', 'spells', currentHash);
-  var visItems = items.filter(function(it) { return getVisibility(it) !== 'hidden'; })
-    .sort(function(a,b) { return a.name.localeCompare(b.name); });
-  if (visItems.length) {
-    var itemLinks = visItems.map(function(it) {
-      var itVis   = getVisibility(it);
-      var itLabel = navLabel(it.name, itVis);
-      return '<div class="nav-level-2">' + navLink(itLabel, 'item/' + it.id, currentHash, true) + '</div>';
-    }).join('');
-    gearContent += makeAccordion('items', 'Notable Items', itemLinks, false, visItems.length);
-  }
-  html += makeNavGroup('Spells & Items', gearContent);
-
-  nav.innerHTML = html;
+  nav.innerHTML = menus.sort(function(a, b) { return a[0].localeCompare(b[0]); }).map(function(m) {
+    return m[2] ? makeNavLink(m[0], m[2]) : makeNavGroup(m[0], m[1]);
+  }).join('');
   updateSidebarActive(currentHash);
 }
 
@@ -502,6 +441,7 @@ function buildSearchIndex() {
     { hash: 'color',       title: 'Color & The Dimming',text: 'color dimming fading stage grey quietude',                              player_facing: true },
     { hash: 'creatures',   title: 'All Creatures',      text: 'creatures bestiary animals gallery all', player_facing: true },
     { hash: 'faiths',      title: 'Faith & Religion',   text: 'faith religion brightcreed stillkeep veilborn overview', player_facing: true },
+    { hash: 'history',     title: 'World History',      text: 'world history timeline events eras past',                                        player_facing: true },
     { hash: 'gods',        title: 'The Gods',           text: 'gods oro nara thyun solvara grak partition brightcreed stillkeep veilborn',     player_facing: true },
     { hash: 'religion/brightcreed', title: 'The Brightcreed', text: 'The Brightcreed brightcreed oro nara faith color festivals joy practices lumenites wardens',  player_facing: true },
     { hash: 'religion/stillkeep',   title: 'The Stillkeep',   text: 'The Stillkeep stillkeep thyun memory records archive monastic patience partition history',   player_facing: true },
@@ -1196,16 +1136,23 @@ function renderGigglegloom(el) {
     + '<dt>Status</dt><dd>This has been noted. It has not been resolved.</dd></dl>'
     + '</div>';
 
-  var spellSrc = (typeof SPELL_DATA !== 'undefined' && SPELL_DATA.length) ? SPELL_DATA : ((typeof WORLD_DATA !== 'undefined' && WORLD_DATA && WORLD_DATA.spells) || []);
   var spellbook = '<div class="gg-book" role="link" tabindex="0" onclick="navigate(\'spells\')" onkeydown="if(event.key===\'Enter\')navigate(\'spells\')">'
     + '<div class="gg-book-text"><div class="gg-book-title">Open the Spellbook</div>'
-    + '<p>' + (spellSrc.length ? spellSrc.length + ' spells' : 'Every spell') + ' known to practitioners across Anavale. Filter by type or level, or search by name.</p></div>'
+    + '<p><span id="gg-book-total">Every spell</span> known to practitioners across Anavale. Filter by type or level, or search by name.</p></div>'
     + '<div class="gg-book-counts">' + GIGGLEGLOOM_TYPES.map(function(t) {
-        var n = spellSrc.filter(function(sp) { return (sp.types || []).indexOf(t.name) >= 0; }).length;
-        return '<span class="gg-book-count gg-c-' + t.id + '">' + ggIcon(t) + '<b>' + n + '</b>' + esc(t.name) + '</span>';
+        return '<span class="gg-book-count gg-c-' + t.id + '">' + ggIcon(t) + '<b data-gg-count="' + t.name + '"></b>' + esc(t.name) + '</span>';
       }).join('') + '</div>'
     + '<span class="gg-book-go" aria-hidden="true">&rarr;</span>'
     + '</div>';
+
+  loadWikiSpells().then(function(spells) {
+    var total = document.getElementById('gg-book-total');
+    if (total) total.textContent = spells.length + ' spells';
+    document.querySelectorAll('[data-gg-count]').forEach(function(b) {
+      var name = b.getAttribute('data-gg-count');
+      b.textContent = spells.filter(function(sp) { return (sp.types || []).indexOf(name) >= 0; }).length;
+    });
+  }).catch(function() {});
 
   var typeDots = GIGGLEGLOOM_TYPES.map(function(t) { return '<span class="gg-ib-type gg-c-' + t.id + '">' + ggIcon(t) + esc(t.name) + '</span>'; }).join('');
 
@@ -1500,27 +1447,26 @@ function renderFaiths(el) {
     + '<div class="entry-grid">' + cards + '</div></div>';
 }
 
+// The Spellbook mirrors the character sheet's spell library (sheet/next/v2),
+// minus the parts that belong to one character (favorites, prepared).
 function renderSpellsPage(el) {
+  _sb = { q: '', type: '', lv: '', ct: '', sk: 'name', sd: 1, open: {} };
   el.innerHTML = pageHeader('Magic', 'The Gigglegloom Spellbook', 'Known spells of Anavale\'s practitioners')
-    + '<div class="wiki-body">'
-    + '<div class="spell-filters" id="sb-type-filters">'
-    + '<button class="spell-type-btn all active" data-type="all">All Types</button>'
-    + '<button class="spell-type-btn Bubbleseed" data-type="Bubbleseed">Bubbleseed</button>'
-    + '<button class="spell-type-btn Featherflow" data-type="Featherflow">Featherflow</button>'
-    + '<button class="spell-type-btn Steelfist" data-type="Steelfist">Steelfist</button>'
-    + '<button class="spell-type-btn Flamerage" data-type="Flamerage">Flamerage</button>'
-    + '<button class="spell-type-btn Freeweave" data-type="Freeweave">Freeweave</button>'
+    + '<div class="wiki-body"><div class="sb-lib">'
+    + '<div class="sb-filters">'
+    + '<label class="sb-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
+    + '<input id="sb-search" type="text" placeholder="Search name, school or what it does" aria-label="Search spells"></label>'
+    + '<select class="sb-sel" id="sb-lv" aria-label="Level"><option value="">All levels</option><option value="0">Cantrips</option>'
+    + [1,2,3,4,5,6,7,8,9].map(function(n){ return '<option value="' + n + '">Level ' + n + '</option>'; }).join('') + '</select>'
+    + '<select class="sb-sel" id="sb-ct" aria-label="Casting time"><option value="">Any casting time</option><option value="Action">Action</option><option value="Bonus">Bonus action</option><option value="Reaction">Reaction</option><option value="Minute">1 minute or longer</option></select>'
     + '</div>'
-    + '<div class="spell-filters" id="sb-lvl-filters">'
-    + '<button class="spell-lvl-btn all active" data-lvl="all">All Levels</button>'
-    + '<button class="spell-lvl-btn" data-lvl="0">Cantrip</button>'
-    + ['1','2','3','4','5','6','7','8','9'].map(function(n){ return '<button class="spell-lvl-btn" data-lvl="' + n + '">Level ' + n + '</button>'; }).join('')
+    + '<div class="sb-tabs" id="sb-types"><button type="button" class="sb-tab on" data-type="">All types</button>'
+    + SB_TYPES.map(function(t){ return '<button type="button" class="sb-tab sb-t-' + t.toLowerCase() + '" data-type="' + t + '">' + t + '</button>'; }).join('')
     + '</div>'
-    + '<input class="spell-search-bar" id="sb-search" type="text" placeholder="Search spells..." oninput="renderSpells()">'
-    + '<div class="spell-count" id="sb-count"></div>'
-    + '<div class="spell-list-box" id="sb-list"></div>'
-    + '<div class="sb-pagination" id="sb-pagination"></div>'
-    + '</div>';
+    + '<div class="sb-count" id="sb-count" role="status"></div>'
+    + '<div class="sb-grid sb-head" id="sb-head"></div>'
+    + '<div id="sb-list"><div class="sb-empty">Opening the spellbook&hellip;</div></div>'
+    + '</div></div>';
 
   initSpellbook();
 }
@@ -2934,170 +2880,131 @@ function mzPlacesHtml(list, kind) {
 
 // ══ SPELLBOOK ════════════════════════════════════════════════════════════════
 
-var _sbType     = 'all';
-var _sbLvl      = 'all';
-var _sbPage     = 1;
-var _sbPageSize = 9999;
-var _sbFiltered = [];
+var SB_TYPES = ['Bubbleseed', 'Featherflow', 'Steelfist', 'Flamerage', 'Freeweave'];
+var _sb = null;
+var _sbSpells = null;
+var _sbLoading = null;
 
-var TYPE_ICONS = {
-  Bubbleseed: '<img src="assets/icons/icon-bubbleseed.svg" class="sc-tab-svg">',
-  Featherflow: '<img src="assets/icons/icon-featherflow.svg" class="sc-tab-svg">',
-  Steelfist:  '<img src="assets/icons/icon-steelfist.svg" class="sc-tab-svg">',
-  Flamerage:  '<img src="assets/icons/icon-flamerage.svg" class="sc-tab-svg">',
-  Freeweave:  '<span style="font-size:0.85rem;color:rgba(0,0,0,0.5);">✧</span>'
-};
-var TYPE_COLORS = {
-  Bubbleseed: '#2a7a3a', Featherflow: '#2266b8', Steelfist: '#6a3aaa',
-  Flamerage:  '#aa3a1a', Freeweave:  '#f0ede6'
-};
-
-function renderSpells() {
-  var query = (document.getElementById('sb-search') ? document.getElementById('sb-search').value || '' : '').toLowerCase();
-  var list  = document.getElementById('sb-list');
-  var count = document.getElementById('sb-count');
-  var pager = document.getElementById('sb-pagination');
-  var spellSource = (typeof SPELL_DATA !== 'undefined' && SPELL_DATA.length) ? SPELL_DATA : (WORLD_DATA && WORLD_DATA.spells && WORLD_DATA.spells.length ? WORLD_DATA.spells : null);
-  if (!list || !spellSource) return;
-
-  _sbFiltered = spellSource.filter(function(s) {
-    if (_sbType !== 'all' && s.types.indexOf(_sbType) === -1) return false;
-    if (_sbLvl  !== 'all' && String(s.level) !== String(_sbLvl)) return false;
-    var spellDesc = s.spell_desc || s.desc || '';
-    if (query && s.name.toLowerCase().indexOf(query) === -1 &&
-        spellDesc.toLowerCase().indexOf(query) === -1) return false;
-    return true;
-  }).sort(function(a, b) { return a.name.localeCompare(b.name); });
-
-  var total    = _sbFiltered.length;
-  var pages    = Math.max(1, Math.ceil(total / _sbPageSize));
-  if (_sbPage > pages) _sbPage = 1;
-  var start    = (_sbPage - 1) * _sbPageSize;
-  var pageData = _sbFiltered.slice(start, start + _sbPageSize);
-
-  count.textContent = total + ' spell' + (total !== 1 ? 's' : '')
-    + (pages > 1 ? ' — page ' + _sbPage + ' of ' + pages : '');
-
-  var html = '';
-  pageData.forEach(function(s, i) {
-    var globalIdx = start + i;
-    var lvlLabel  = s.level === 0 ? 'Cantrip' : 'Lv ' + s.level;
-    var pType     = s.types.length > 1 ? 'multi' : (s.types[0] || 'Freeweave');
-    var icon      = TYPE_ICONS[s.types[0]] || '✦';
-    var label     = s.types.length > 1 ? s.types.join(' / ') : (s.types[0] || '');
-    html += '<div class="spell-card" onclick="openSpellModal(' + globalIdx + ')">'
-         +  '<div class="sc-type-tab sc-tab-' + pType + '">'
-         +    '<span class="sc-tab-icon">' + icon + '</span>'
-         +    '<span class="sc-tab-label">' + label + '</span>'
-         +  '</div>'
-         +  '<div class="sc-body">'
-         +    '<div class="sc-name">' + s.name + '</div>'
-         +    '<div class="sc-desc">' + s.desc + '</div>'
-         +  '</div>'
-         +  '<div class="sc-meta">'
-         +    '<span class="sc-lvl-label">' + lvlLabel + '</span>'
-         +    '<button class="sc-read-more" onclick="event.stopPropagation(); openSpellModal(' + globalIdx + ')">Read more →</button>'
-         +  '</div>'
-         +  '</div>';
-  });
-  list.innerHTML = html || '<div class="spell-card"><div class="sc-body"><div class="sc-desc">No spells match these filters.</div></div></div>';
-
-  if (pages <= 1) { pager.innerHTML = ''; return; }
-  var pHtml = '<button class="sb-page-btn" onclick="sbGoPage(' + (_sbPage-1) + ')"' + (_sbPage === 1 ? ' disabled' : '') + '>← Prev</button>';
-  var lo = Math.max(1, _sbPage - 2);
-  var hi = Math.min(pages, _sbPage + 2);
-  if (lo > 1)     pHtml += '<span class="sb-page-info">1 …</span>';
-  for (var p = lo; p <= hi; p++) {
-    pHtml += '<button class="sb-page-btn' + (p === _sbPage ? ' active' : '') + '" onclick="sbGoPage(' + p + ')">' + p + '</button>';
+// Live spells, the same table the character sheets read. A spell with no
+// classes is one Anavale does not use (2024 PHB only), so it is left out.
+function loadWikiSpells() {
+  if (_sbSpells) return Promise.resolve(_sbSpells);
+  if (!_sbLoading) {
+    _sbLoading = window.calWikiFetch('spells', '&classes=neq.%7B%7D&order=name&limit=1000').then(function(rows) {
+      if (!Array.isArray(rows)) throw new Error('spells not loaded');
+      _sbSpells = rows;
+      return rows;
+    });
+    _sbLoading.catch(function() { _sbLoading = null; });
   }
-  if (hi < pages) pHtml += '<span class="sb-page-info">… ' + pages + '</span>';
-  pHtml += '<button class="sb-page-btn" onclick="sbGoPage(' + (_sbPage+1) + ')"' + (_sbPage === pages ? ' disabled' : '') + '>Next →</button>';
-  pager.innerHTML = pHtml;
+  return _sbLoading;
 }
 
-function sbGoPage(n) {
-  _sbPage = n;
-  renderSpells();
-  var el = document.getElementById('sb-search');
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function sbLevel(s) { return s.level || 0; }
+
+function sbCast(s) {
+  var ct = String(s.casting_time || 'Action'), i = ct.indexOf(',');
+  var main = i >= 0 ? ct.slice(0, i) : ct;
+  var low = main.toLowerCase();
+  return { full: ct, main: main, rest: i >= 0 ? ct.slice(i + 1).trim() : '',
+    cls: low.indexOf('bonus') === 0 ? 'sb-cc-bonus' : low.indexOf('reaction') === 0 ? 'sb-cc-reaction' : low.indexOf('action') === 0 ? 'sb-cc-action' : '' };
+}
+
+function sbParts(s) { return Array.isArray(s.components) ? s.components.join(', ') : String(s.components || ''); }
+
+function sbSortValue(s, key) {
+  if (key === 'level') return sbLevel(s);
+  if (key === 'school') return s.school || '';
+  if (key === 'cast') return String(s.casting_time || '');
+  if (key === 'range') return String(s.range || '');
+  if (key === 'dur') return String(s.duration || '');
+  return s.name || '';
+}
+
+function sbRowHtml(s) {
+  var c = sbCast(s), range = esc(s.range || ''), dur = esc(s.duration || ''), parts = esc(sbParts(s));
+  var school = esc(s.school || ''), lv = sbLevel(s), open = !!_sb.open[s.id];
+  var desc = String(s.spell_desc || '') + (s.higher_levels ? ' At higher levels: ' + s.higher_levels : '');
+  var tags = (s.concentration ? '<span class="sb-tag sb-tag-conc">CONCENTRATION</span>' : '')
+    + (s.ritual ? '<span class="sb-tag sb-tag-ritual">RITUAL</span>' : '');
+  var types = (s.types || []).map(function(t) { return '<span class="sb-type sb-t-' + esc(t.toLowerCase()) + '">' + esc(t) + '</span>'; }).join('');
+  var thumb = s.image
+    ? '<img class="sb-th" src="' + esc(anvThumb(s.image)) + '" alt="" loading="lazy">'
+    : '<span class="sb-th" aria-hidden="true">' + esc(String(s.name || '?').charAt(0).toUpperCase()) + '</span>';
+  return '<div class="sb-grid sb-tr">'
+    + '<div class="c-th">' + thumb + '</div>'
+    + '<div class="c-nm"><b>' + esc(s.name) + '</b><div class="sb-types">' + types + '</div></div>'
+    + '<div class="c-lv">' + lv + '</div>'
+    + '<div class="c-sc">' + school + '</div>'
+    + '<div class="c-ct"><div class="sb-ct1 ' + c.cls + '">' + esc(c.main) + '</div><div class="sb-ct2">' + esc(c.rest) + '</div></div>'
+    + '<div class="c-rg">' + range + '</div>'
+    + '<div class="c-cp">' + parts + '</div>'
+    + '<div class="c-du">' + dur + '<div class="sb-tags">' + tags + '</div></div>'
+    + '<div class="c-info"><span><em>Level</em>' + lv + '</span><span>' + school + '</span>'
+    +   '<span class="sb-ct1 ' + c.cls + '"><em>Cast</em>' + esc(c.full) + '</span><span><em>Range</em>' + range + '</span>'
+    +   '<span><em>Lasts</em>' + dur + '</span>' + tags + '<span><em>Parts</em>' + parts + '</span></div>'
+    + '<div class="c-ds"><div class="sb-desc' + (open ? ' open' : '') + '">' + esc(desc) + '</div>'
+    +   (desc.length > 110 ? '<button type="button" class="sb-more" data-id="' + esc(s.id) + '" aria-expanded="' + open + '">' + (open ? 'Show less' : 'Read more') + '</button>' : '')
+    + '</div></div>';
+}
+
+function renderSpells() {
+  var list = document.getElementById('sb-list');
+  if (!list || !_sbSpells) return;
+  var q = _sb.q.toLowerCase();
+  var rows = _sbSpells.filter(function(s) {
+    if (_sb.type && (s.types || []).indexOf(_sb.type) === -1) return false;
+    if (_sb.lv !== '' && String(sbLevel(s)) !== _sb.lv) return false;
+    if (_sb.ct && String(s.casting_time || 'Action').toLowerCase().indexOf(_sb.ct.toLowerCase()) === -1
+        && !(_sb.ct === 'Minute' && /hour/i.test(s.casting_time || ''))) return false;
+    return !q || (s.name + ' ' + (s.school || '') + ' ' + (s.spell_desc || '')).toLowerCase().indexOf(q) !== -1;
+  }).sort(function(a, b) {
+    var x = sbSortValue(a, _sb.sk), y = sbSortValue(b, _sb.sk);
+    var r = typeof x === 'number' ? x - y : x.localeCompare(y, undefined, { numeric: true });
+    return (r || a.name.localeCompare(b.name)) * _sb.sd;
+  });
+
+  var head = function(key, label) {
+    var on = _sb.sk === key;
+    return '<div><button type="button" data-sort="' + key + '">' + label + '<span class="sb-arrow' + (on ? ' on' : '') + '">' + (on && _sb.sd < 0 ? '&#9660;' : '&#9650;') + '</span></button></div>';
+  };
+  document.getElementById('sb-head').innerHTML = '<div></div>' + head('name', 'Name') + head('level', 'Lvl') + head('school', 'School')
+    + head('cast', 'Casting time') + head('range', 'Range') + '<div>Parts</div>' + head('dur', 'Duration') + '<div>What it does</div>';
+  document.getElementById('sb-count').textContent = rows.length + (rows.length === 1 ? ' spell' : ' spells');
+  list.innerHTML = rows.map(sbRowHtml).join('') || '<div class="sb-empty">No spells match your search.</div>';
 }
 
 function initSpellbook() {
-  // Reset state
-  _sbType = 'all'; _sbLvl = 'all'; _sbPage = 1;
+  var lib = document.querySelector('.sb-lib');
+  var bind = function(id, event, key) {
+    var el = document.getElementById(id);
+    el.addEventListener(event, function() { _sb[key] = el.value; renderSpells(); });
+  };
+  bind('sb-search', 'input', 'q');
+  bind('sb-lv', 'change', 'lv');
+  bind('sb-ct', 'change', 'ct');
 
-  document.querySelectorAll('#sb-type-filters .spell-type-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      _sbType = btn.dataset.type;
-      _sbPage = 1;
-      document.querySelectorAll('#sb-type-filters .spell-type-btn').forEach(function(b) {
-        b.classList.toggle('active', b.dataset.type === _sbType);
-      });
-      renderSpells();
-    });
+  lib.addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.hasAttribute('data-type')) {
+      _sb.type = btn.getAttribute('data-type');
+      lib.querySelectorAll('#sb-types .sb-tab').forEach(function(b) { b.classList.toggle('on', b === btn); });
+    } else if (btn.hasAttribute('data-sort')) {
+      var key = btn.getAttribute('data-sort');
+      if (_sb.sk === key) _sb.sd = -_sb.sd; else { _sb.sk = key; _sb.sd = 1; }
+    } else if (btn.hasAttribute('data-id')) {
+      var id = btn.getAttribute('data-id');
+      _sb.open[id] = !_sb.open[id];
+    } else return;
+    renderSpells();
   });
-  document.querySelectorAll('#sb-lvl-filters .spell-lvl-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      _sbLvl = btn.dataset.lvl;
-      _sbPage = 1;
-      document.querySelectorAll('#sb-lvl-filters .spell-lvl-btn').forEach(function(b) {
-        b.classList.toggle('active', b.dataset.lvl === _sbLvl);
-      });
-      renderSpells();
-    });
+
+  loadWikiSpells().then(renderSpells).catch(function() {
+    var list = document.getElementById('sb-list');
+    if (list) list.innerHTML = '<div class="sb-empty">The spellbook would not open. Check your connection and reload the page.</div>';
   });
-  var searchEl = document.getElementById('sb-search');
-  if (searchEl) searchEl.addEventListener('input', function() { _sbPage = 1; });
-  renderSpells();
 }
-
-function openSpellModal(idx) {
-  var s = _sbFiltered[idx];
-  if (!s) return;
-  var lvlLabel = s.level === 0 ? 'Cantrip' : (s.level === 1 ? '1st' : s.level === 2 ? '2nd' : s.level === 3 ? '3rd' : s.level + 'th') + '-level';
-  var st = (window.SPELL_STATS && SPELL_STATS[s.name]) || null;
-
-  var typeBadges = s.types.map(function(t) {
-    var ico = TYPE_ICONS[t] ? TYPE_ICONS[t].replace('sc-tab-svg','sm-badge-icon') : '';
-    return '<span class="sm-type-badge ' + t + '">' + ico + ' ' + t + '</span>';
-  }).join('');
-  typeBadges += '<span class="sm-lvl-badge">' + lvlLabel + (s.level === 0 ? '' : ' Spell') + '</span>';
-  if (st && st.ritual) typeBadges += '<span class="sm-lvl-badge">Ritual</span>';
-  if (st && st.conc)   typeBadges += '<span class="sm-lvl-badge">Concentration</span>';
-
-  var school = st ? st.school : (s.types.map(function(t){
-    return {Bubbleseed:'Conjuration',Featherflow:'Transmutation',Steelfist:'Abjuration',Flamerage:'Evocation',Freeweave:'Illusion'}[t] || '';
-  }).join(' / '));
-
-  var statsHtml = '';
-  if (st) {
-    [['Casting Time', st.ct], ['Range', st.range], ['Components', st.comp], ['Duration', st.dur]].forEach(function(row) {
-      statsHtml += '<div class="sm-stat"><div class="sm-stat-label">' + row[0] + '</div><div class="sm-stat-value">' + row[1] + '</div></div>';
-    });
-  }
-
-  var descHtml   = st ? '<div class="spell-modal-desc">' + st.desc + '</div>' : '';
-  var higherHtml = (st && st.higher) ? '<div class="spell-modal-higher"><strong>Using a Higher-Level Spell Slot.</strong> ' + st.higher + '</div>' : '';
-  var flavorHtml = s.desc || s.spell_desc ? '<div class="spell-modal-flavor">"' + (s.desc || s.spell_desc) + '"</div>' : '';
-
-  document.getElementById('sm-type-row').innerHTML   = typeBadges;
-  document.getElementById('sm-name').textContent     = s.name;
-  document.getElementById('sm-school').textContent   = lvlLabel + (s.level === 0 ? ' Cantrip' : '') + (school ? ' · ' + school : '');
-  document.getElementById('sm-stats').innerHTML      = statsHtml;
-  document.getElementById('sm-stats').style.display  = statsHtml ? 'grid' : 'none';
-  document.getElementById('sm-body').innerHTML       = descHtml + higherHtml + flavorHtml;
-  document.getElementById('spell-modal-overlay').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeSpellModal() {
-  document.getElementById('spell-modal-overlay').classList.remove('open');
-  document.body.style.overflow = '';
-}
-
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') closeSpellModal();
-});
 
 // ══ INIT ═════════════════════════════════════════════════════════════════════
 
