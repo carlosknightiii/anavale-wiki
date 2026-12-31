@@ -1373,6 +1373,8 @@ function renderColor(el) {
   });
 }
 
+var GOD_GLOOMS = { oro: ['bubbleseed', 'flamerage'], nara: ['featherflow'], thyun: ['steelfist'] };
+
 function renderGods(el) {
   var chars    = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
   var godOrder = ['oro', 'nara', 'thyun', 'solvara', 'grak'];
@@ -1414,7 +1416,8 @@ function renderGods(el) {
 
     var gigHtml = c.gigglegloom_relationship
       ? '<div style="margin-top:0.85rem;"><div style="font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;color:' + accent + ';font-weight:700;margin-bottom:0.3rem;">Gigglegloom</div>'
-        + '<p style="font-size:0.88rem;line-height:1.7;color:var(--text);margin:0;">' + esc(c.gigglegloom_relationship) + '</p></div>'
+        + '<p style="font-size:0.88rem;line-height:1.7;color:var(--text);margin:0;">' + esc(c.gigglegloom_relationship) + '</p>'
+        + (GOD_GLOOMS[godId] ? gloomArt(GOD_GLOOMS[godId]) : '') + '</div>'
       : '';
 
     var cardStyle = 'background:var(--parchment-light);border-radius:var(--card-radius);border:1px solid var(--border-mid);border-left:4px solid ' + accent + ';overflow:hidden;display:flex;flex-direction:column;';
@@ -1430,7 +1433,7 @@ function renderGods(el) {
       + '</div></div>';
   });
 
-  var partitionHtml = '<div class="pull-quote">'
+  var partitionHtml = loreArt('partition', 'The Partition') + '<div class="pull-quote">'
     + '"Before the world had color, there were three gods. Then came the Partition — and there were five. One of them is what the trouble is."'
     + '<cite>— The Stillkeep, opening meditation</cite></div>'
     + '<p>The <strong>Partition</strong> is the central divine event of Anavale. Oro, Nara, and Grak were balanced — until Grak developed grief over impermanence and confronted Nara. Their collision fractured everything: Thyun and Solvara were sheared from Nara as fully independent gods. Nara survived, smaller. Grak was emptied of everything except hunger for control. What remained of Grak is not spoken of.</p>'
@@ -1518,16 +1521,104 @@ function faithLeaderTags(c) {
   return [faith ? faith.name : '', home].filter(Boolean);
 }
 
-function faithLeadersHtml(id) {
+// One row per leader: large portrait, then who they are and how they lead
+function faithLeadersHtml(id, notes) {
   var list = getAssociatedCharacters('religions', id).filter(isFaithLeader);
   if (!list.length) return '';
-  return '<div class="nx-creatures nx-creatures--grid">' + list.map(function(c) {
+  return '<div class="faith-leaders">' + list.map(function(c) {
+    var go = ' data-nav="character/' + esc(c.id) + '" onclick="navigate(\'character/' + esc(c.id) + '\')"';
     var art = c.image
-      ? '<img src="' + esc(c.image) + '" alt="" loading="lazy" decoding="async">'
-      : '<div class="nx-creature-ph">' + esc(c.name.charAt(0)) + '</div>';
-    return '<figure class="nx-creature" data-nav="character/' + esc(c.id) + '" onclick="navigate(\'character/' + esc(c.id) + '\')">'
-      + art + '<figcaption><strong>' + navLabel(c.name, getVisibility(c)) + '</strong><small>' + esc(c.role || '') + '</small></figcaption></figure>';
+      ? '<img class="faith-leader-art" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async"' + go + '>'
+      : '<div class="faith-leader-art nx-creature-ph"' + go + '>' + esc(c.name.charAt(0)) + '</div>';
+    var how = (notes && notes[c.id]) || c.player_knowledge || '';
+    return '<article class="faith-leader">' + art + '<div class="faith-leader-text">'
+      + '<div class="faith-leader-name"' + go + '><span class="wiki-link">' + navLabel(c.name, getVisibility(c)) + '</span></div>'
+      + '<div class="faith-leader-role">' + esc(c.role || '') + '</div>'
+      + mzText(how) + '</div></article>';
   }).join('') + '</div>';
+}
+
+var FAITH_GLOOMS = {
+  brightcreed: ['bubbleseed', 'flamerage', 'featherflow'],
+  stillkeep: ['steelfist'],
+  veilborn: ['bubbleseed', 'featherflow', 'steelfist', 'flamerage']
+};
+function loreArt(file, label) {
+  return '<img class="lore-art" src="assets/images/lore/' + file + '.webp" alt="' + esc(label) + '" loading="lazy" decoding="async">';
+}
+function gloomArt(ids) {
+  return '<div class="gloom-art">' + (ids || []).map(function(id) {
+    var t = GIGGLEGLOOM_TYPES.filter(function(x) { return x.id === id; })[0];
+    if (!t) return '';
+    return '<figure data-nav="gigglegloom" onclick="navigate(\'gigglegloom\')">' + loreArt(id, t.name) + '<figcaption><span class="wiki-link">' + esc(t.name) + '</span></figcaption></figure>';
+  }).join('') + '</div>';
+}
+
+// Line icons for worship practices, picked by the practice's own words
+var PRACTICE_ICONS = [
+  [/color maintenance/i, '<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-4 2-4 4s-1 3-2 3c2 2 9 2 9-4"/>'],
+  [/bounty|food/i, '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>'],
+  [/lighting|candle/i, '<path d="M12 2c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6z"/><path d="M9 13h6v8H9z"/><path d="M6 21h12"/>'],
+  [/calendar|revel/i, '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v4M10 15h4"/>'],
+  [/pilgrimage/i, '<path d="M2 20l7-12 4 6 3-4 6 10z"/><circle cx="17" cy="5" r="2"/>'],
+  [/transcription/i, '<path d="M20 4C12 5 7 10 5 19c5-1 12-4 15-15z"/><path d="M4 21l8-9"/>'],
+  [/listening/i, '<path d="M6 9a6 6 0 0 1 12 0c0 4-4 4-4 8a3 3 0 0 1-6 0"/><path d="M9 9a3 3 0 0 1 6 0"/>'],
+  [/witness|vaultkeeper/i, '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
+  [/slow question/i, '<path d="M6 3h12M6 21h12M7 3c0 5 4 6 5 9 1-3 5-4 5-9M7 21c0-5 4-6 5-9 1 3 5 4 5 9"/>'],
+  [/veilmoot/i, '<path d="M4 6c3-2 13-2 16 0 0 8-4 12-8 13-4-1-8-5-8-13z"/><path d="M8 11h2M14 11h2"/>'],
+  [/members/i, '<circle cx="8" cy="8" r="4"/><path d="M11 11l9 9M17 17l3-3"/>'],
+  [/dimming/i, '<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>']
+];
+function faithPracticesHtml(list) {
+  var intro = '', items = '';
+  list.forEach(function(p) {
+    var m = p.match(/^(.{3,40}?)\s+\u2014\s+([\s\S]+)$/), k = p.match(/^(Confirmed|Inferred):\s+([\s\S]+)$/);
+    if (!m && !k) { intro += '<p>' + esc(p) + '</p>'; return; }
+    var body = m ? m[2] : k[2];
+    body = body.charAt(0).toUpperCase() + body.slice(1);
+    var hit = PRACTICE_ICONS.filter(function(i) { return i[0].test(m ? m[1] : body); })[0];
+    items += '<li class="faith-practice"><svg class="faith-practice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + (hit ? hit[1] : '<circle cx="12" cy="12" r="8"/>') + '</svg><div>'
+      + (m ? '<h4>' + esc(m[1]) + '</h4>' : '<div class="faith-practice-tag">' + esc(k[1]) + '</div>')
+      + '<p>' + esc(body) + '</p></div></li>';
+  });
+  return intro + '<ul class="faith-practices">' + items + '</ul>';
+}
+
+// A wide painting, then what the creature is and why the faith cares
+function faithSacredHtml(creatures, sacred) {
+  var all = typeof CREATURES !== 'undefined' ? CREATURES : [];
+  var rows = (sacred && sacred.length) ? sacred : (creatures || []).map(function(c) { return { id: c.id, why: c.description }; });
+  return rows.map(function(r) {
+    var c = mzFind(all, r.id);
+    if (!c || getVisibility(c) === 'hidden') return '';
+    var go = ' data-nav="creature/' + esc(c.id) + '" onclick="navigate(\'creature/' + esc(c.id) + '\')"';
+    var art = sacred && sacred.length ? 'assets/images/lore/sacred-' + c.id + '.webp' : c.image;
+    return '<article class="faith-feature">'
+      + (art ? '<img class="lore-art" src="' + esc(art) + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async"' + go + '>' : '')
+      + (r.kicker ? '<div class="faith-kicker">' + esc(r.kicker) + '</div>' : '')
+      + '<div class="faith-feature-name"' + go + '><span class="wiki-link">' + esc(c.name) + '</span></div>'
+      + '<p>' + esc(r.why || '') + '</p></article>';
+  }).join('');
+}
+
+// Nation painting with its emblem laid over the edge, then plain facts
+function faithNationHtml(n) {
+  var x = n.extra_data || {};
+  var go = ' data-nav="nation/' + esc(n.id) + '" onclick="navigate(\'nation/' + esc(n.id) + '\')"';
+  var facts = [['Led by', x.government_body], ['Daily life', n.culture], ['Gigglegloom', n.gigglegloom_relationship]]
+    .filter(function(f) { return f[1]; })
+    .map(function(f) { return '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('');
+  var customs = (x.customs || []).map(function(t) { return '<li>' + esc(t) + '</li>'; }).join('');
+  return '<article class="faith-feature faith-nation">'
+    + (n.image ? '<img class="lore-art" src="' + esc(n.image) + '" alt="' + esc(n.name) + '" loading="lazy" decoding="async"' + go + '>' : '')
+    + '<img class="faith-emblem" src="' + esc(faithSigil(n.id)) + '" alt="' + esc(n.name) + ' emblem" loading="lazy" onerror="this.style.display=\'none\'">'
+    + '<div class="faith-kicker">' + esc([n.government, titleCase(n.region || '')].filter(Boolean).join(' \u00B7 ')) + '</div>'
+    + '<div class="faith-feature-name"' + go + '><span class="wiki-link">' + esc(n.name) + '</span></div>'
+    + '<p>' + esc(n.summary || '') + '</p>'
+    + (facts ? '<dl class="faith-facts">' + facts + '</dl>' : '')
+    + (customs ? '<h4>Customs</h4><ul>' + customs + '</ul>' : '')
+    + '</article>';
 }
 
 function faithSigil(id) { return 'assets/images/sigils/sigil-' + id + '.svg'; }
@@ -2913,31 +3004,31 @@ function renderReligion(id, el) {
     : String(religion.practices || '').split(/\n\s*\n|\n/).map(function(x) { return x.trim(); }).filter(Boolean);
   base.lede = mzText(religion.summary);
   var parts = [
-    ['Known Leaders', faithLeadersHtml(religion.id)],
-    ['How They Lead', account('leadership')],
+    ['Known Leaders', account('leadership_intro') + faithLeadersHtml(religion.id, own.leader_notes) + account('leadership_relations')],
     ['The Schism', account('schism')],
     ['Core Belief', mzText(religion.core_belief || religion.beliefs) + mzPullsHtml(religion, 0)],
-    ['The Partition: Their Account', account('partition_account')],
-    ['Practices', practicesList.length ? '<ul class="nx-customs">' + practicesList.map(function(p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : ''],
+    ['The Partition: Their Account', account('partition_account') ? loreArt('partition', 'The Partition') + account('partition_account') : ''],
+    ['Practices', practicesList.length ? loreArt('worship-' + religion.id, religion.name + ' at worship') + faithPracticesHtml(practicesList) : ''],
     ['Structure', account('structure')],
-    ['Relationship to the Gigglegloom', account('relationship_to_gigglegloom')],
+    ['Relationship to the Gigglegloom', account('relationship_to_gigglegloom') ? account('relationship_to_gigglegloom') + gloomArt(FAITH_GLOOMS[religion.id]) : ''],
     ['Other Faiths', account('relationship_to_other_faiths')],
-    ['Gods', cards(data.gods, function() { return 'gods'; }, null, function(g) { return g.player_knowledge || g.summary || ''; })],
-    ['Holy Sites', data.holy_sites && data.holy_sites.length ? mzPlacesHtml(data.holy_sites, 'poi') : ''],
+    ['Gods', (data.gods || []).length ? '<div class="faith-gods">' + data.gods.map(function(g) {
+      return '<article class="faith-god" data-nav="gods" onclick="navigate(\'gods\')">'
+        + (g.image ? '<img src="' + esc(g.image) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async">' : '')
+        + '<div class="entry-name"><span class="wiki-link">' + esc(g.name) + '</span></div>'
+        + '<div class="entry-body">' + esc(g.player_knowledge || g.summary || '') + '</div></article>';
+    }).join('') + '</div>' : ''],
+    ['Holy Sites', data.holy_sites && data.holy_sites.length ? mzPlacesHtml(data.holy_sites, 'poi', function(p) { return (p.extra_data || {}).holy_kicker; }) : ''],
     ['Associated Organizations', cards(data.organizations, function(o) { return 'org/' + o.id; }, function(o) { return titleCase(o.type || ''); }, function(o) { return o.summary || ''; })],
-    ['Nations of the Faith', cards(data.nations, function(n) { return 'nation/' + n.id; }, function(n) { return titleCase(n.region || ''); }, function(n) { return n.summary || ''; })],
-    ['Sacred and Associated Creatures', data.creatures && data.creatures.length ? '<div class="nx-creatures nx-creatures--grid">' + data.creatures.map(function(c) {
-      return '<figure class="nx-creature" data-nav="creature/' + c.id + '" onclick="navigate(\'creature/' + c.id + '\')">'
-        + (c.image ? '<img src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy">' : '<div class="nx-creature-ph">' + esc(String(c.name).charAt(0)) + '</div>')
-        + '<figcaption>' + esc(c.name) + '</figcaption></figure>';
-    }).join('') + '</div>' : '']
+    ['Nations of the Faith', (data.nations || []).map(faithNationHtml).join('')],
+    ['Sacred and Associated Creatures', faithSacredHtml(data.creatures, own.sacred)]
   ];
   // Topics sit under four headings, so the contents list nests them
   var part = {};
   parts.forEach(function(p) { part[p[0]] = p[1]; });
   base.sections = [
     ['Beliefs', ['Core Belief', 'The Partition: Their Account', 'Gods', 'Relationship to the Gigglegloom']],
-    ['Leadership', ['Structure', 'Known Leaders', 'How They Lead', 'The Schism']],
+    ['Leadership', ['Structure', 'Known Leaders', 'The Schism']],
     ['Worship', ['Practices', 'Holy Sites', 'Sacred and Associated Creatures']],
     ['In the World', ['Other Faiths', 'Nations of the Faith', 'Associated Organizations']]
   ].map(function(g) {
@@ -3121,12 +3212,12 @@ function mzPullsHtml(row, i) {
 }
 
 // Image cards for a list of cities or POIs.
-function mzPlacesHtml(list, kind) {
+function mzPlacesHtml(list, kind, kickerFn) {
   return '<div class="nx-places">' + list.map(function(r) {
     var hash = kind + '/' + r.id;
     return '<figure class="nx-place' + (r.image ? '' : ' nx-place--noimg') + '" data-nav="' + hash + '" onclick="navigate(\'' + hash + '\')">'
       + (r.image ? '<img src="' + esc(r.image) + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
-      + '<figcaption><b>' + esc(r.name) + '</b><span>' + esc(r.summary || '') + '</span></figcaption></figure>';
+      + '<figcaption>' + (kickerFn && kickerFn(r) ? '<em class="nx-place-kicker">' + esc(kickerFn(r)) + '</em>' : '') + '<b>' + esc(r.name) + '</b><span>' + esc(r.summary || '') + '</span></figcaption></figure>';
   }).join('') + '</div>';
 }
 

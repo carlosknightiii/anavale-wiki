@@ -145,7 +145,7 @@
     mark();
     var behavior = calm() ? 'auto' : 'smooth';
     if (i < 0) window.scrollTo({ top: 0, behavior: behavior });
-    else (items[i].el.closest('.nx-sec') || items[i].el).scrollIntoView({ behavior: behavior, block: 'start' });
+    else ((items[i].el.classList.contains('nx-sec-h') && items[i].el.closest('.nx-sec')) || items[i].el).scrollIntoView({ behavior: behavior, block: 'start' });
   }
 
   document.addEventListener('click', function(e) {
