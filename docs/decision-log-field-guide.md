@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30: Scene list is a left-third panel on desktop
+
+DM ask: the side scene button should open the scenes in only the left third, sliding in and out, scenes stacked, with sub scenes in an accordion instead of the yellow count chip. From 769px up, `.scc-fg-board` is a dimmed overlay holding `.scc-fg-board-panel`; a click on the dimmed guide closes it. Smaller screens keep the full screen board with count chips. PR 233.
+
 ## 2026-12-30: Every Field Guide text size comes from 12 shared styles
 DM approved. Guide text uses `--fg-type-*` (css/tokens.css), listed at the top of dm.html?components; changing a token changes that size in every guide. scripts/fg-component-check.mjs now fails on a raw px or rem size in a guide rule. Phone sizes follow from the phone's 75% root, so guide rules no longer use `--text-scale`.
 
