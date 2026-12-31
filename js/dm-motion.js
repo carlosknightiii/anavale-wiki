@@ -72,7 +72,7 @@
     if (typeof real === 'function') window[name] = make(real);
   }
 
-  // Scenes screen: on desktop the side panel slides in and out from the left;
+  // Scenes screen: on desktop the side panel slides in and out from the right;
   // full screen it fades and lifts in, and drifts away on close.
   wrap('sccFgOpenBoard', function(real) {
     return function() {
@@ -81,7 +81,7 @@
       var board = document.getElementById('scc-fg-board');
       if (had || !board || !on()) return;
       run(board, [{ opacity: 0 }, { opacity: 1 }], OUT);
-      if (sccFgBoardSide()) return run(board.querySelector('.scc-fg-board-panel'), [{ transform: 'translateX(-100%)' }, { transform: 'none' }], IN);
+      if (sccFgBoardSide()) return run(board.querySelector('.scc-fg-board-panel'), [{ transform: 'translateX(100%)' }, { transform: 'none' }], IN);
       rise(board.querySelector('.scc-fg-board-body'), IN, 'translateY(28px)');
     };
   });
@@ -96,7 +96,7 @@
       board.style.pointerEvents = 'none';
       var gone = function() { board.remove(); };
       if (sccFgBoardSide()) {
-        run(board.querySelector('.scc-fg-board-panel'), [{ transform: 'none' }, { transform: 'translateX(-100%)' }], OUT);
+        run(board.querySelector('.scc-fg-board-panel'), [{ transform: 'none' }, { transform: 'translateX(100%)' }], OUT);
         run(board, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], OUT, gone);
       } else run(board, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(24px)' }], OUT, gone);
     };
@@ -117,7 +117,7 @@
         var btn = tiles[i] && tiles[i].querySelector('.scc-fg-board-more, .scc-fg-board-acc');
         if (!btn) return;
         btn.setAttribute('aria-expanded', isOpen);
-        // The side panel's accordion header shows its arrow with CSS.
+        // The side panel's accordion arrow is drawn with CSS.
         if (btn.classList.contains('scc-fg-board-acc')) return;
         btn.innerHTML = SCC_FG_BOARD.scenes[i].subs.length + (isOpen ? ' &#9652;' : ' &#9662;');
       };
