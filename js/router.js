@@ -112,16 +112,50 @@ function closeNavGroups(except) {
     if (g === except) return;
     g.classList.remove('open');
     g.querySelector('.wnav-link').setAttribute('aria-expanded', 'false');
+    g.removeAttribute('data-hovered');
   });
 }
 function toggleNavGroup(btn) {
   var group = btn.parentElement;
   var open = !group.classList.contains('open');
+  // Pointing already opened it, so the click that follows keeps it open
+  if (!open && navHovers() && group.hasAttribute('data-hovered')) { group.removeAttribute('data-hovered'); return; }
   closeNavGroups(group);
   group.classList.toggle('open', open);
   if (open && typeof loadMegaImages === 'function') loadMegaImages(group);
   btn.setAttribute('aria-expanded', String(open));
 }
+// With a mouse on a wide screen, the menus open by pointing at their names.
+// The short waits stop a passing pointer from opening or dropping a menu.
+function navHovers() { return window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1201px)').matches; }
+var _navHoverTimer = null;
+function openNavGroup(group) {
+  if (!group.classList.contains('open')) {
+    toggleNavGroup(group.querySelector('.wnav-link'));
+    group.setAttribute('data-hovered', '');
+  }
+}
+document.addEventListener('pointerover', function(e) {
+  if (e.pointerType !== 'mouse' || !navHovers()) return;
+  var group = e.target.closest('.wnav-group');
+  if (!group) return;
+  if (e.relatedTarget && group.contains(e.relatedTarget)) return;
+  clearTimeout(_navHoverTimer);
+  _navHoverTimer = setTimeout(function() {
+    if (group.classList.contains('wnav-group--mega')) openNavGroup(group);
+    else closeNavGroups();
+  }, document.querySelector('.wnav-group.open') ? 60 : 120);
+});
+document.addEventListener('pointerout', function(e) {
+  if (e.pointerType !== 'mouse' || !navHovers()) return;
+  var group = e.target.closest('.wnav-group');
+  if (!group || (e.relatedTarget && group.contains(e.relatedTarget))) return;
+  clearTimeout(_navHoverTimer);
+  _navHoverTimer = setTimeout(function() {
+    if (!group.querySelector(':focus-visible')) closeNavGroups();
+  }, 300);
+});
+
 function setMobileNav(open) {
   document.body.classList.toggle('nav-open', !!open);
   if (open) document.body.classList.remove('search-open');
