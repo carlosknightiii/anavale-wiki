@@ -9618,8 +9618,9 @@ html .scc-fg-scenario-cards-header.scc-fg-head--dup, html .scc-fg-dup-title,
 html .scc-fg-scenario-cards-header.scc-fg-head--dup ~ .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-menu-head { display: none; }
 /* Nor does a side menu repeat the pinned title sitting right above it. */
 html .scc-fg-sc-pin.is-on:not([hidden]) ~ .scc-fg-sc-layout > .scc-fg-scenario-cards-row > .scc-fg-sc-menu-head { visibility: hidden; }
-.scc-fg-sc-page-head { margin-bottom: 0.8rem; }
-.scc-fg-sc-page-head .scc-fg-sc-status { margin-top: 0.45rem; font-size: var(--fg-type-tag); padding: 0.3rem 0.7rem; }
+.scc-fg-sc-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; margin-bottom: 0.8rem; }
+html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
+.scc-fg-sc-page-head .scc-fg-sc-status { font-size: var(--fg-type-tag); padding: 0.3rem 0.7rem; }
 .scc-fg-sc-crumb { font: 400 var(--fg-type-label) var(--font-sans); color: var(--dm-text-muted); margin-bottom: 0.15rem; }
 .scc-fg-sc-page-title { font: 700 var(--fg-type-lead)/1.25 var(--font-display); color: var(--dm-text); }
 /* Nested modules sit inside a page: tighter frame, smaller title. */
@@ -24532,7 +24533,24 @@ function sccFgStripStackBelow(card) {
   }
   return { sum: sum, depth: depth };
 }
+// A choice whose page opens straight into another set of choices gives up its
+// heading to the one inside, so headings never stack with nothing between them
+// (DM 2026-12-31). One title and one status: the choice being read.
+function sccFgQuietHeads() {
+  document.querySelectorAll('#scc-fg-doc .scc-fg-sc-page-head').forEach(function(head) {
+    var body = head.parentElement;
+    var inner = body.querySelector('.scc-fg-scenario-cards');
+    var over = !!inner && !!inner.getClientRects().length;
+    for (var n = inner; over && n !== body; n = n.parentElement) {
+      for (var sib = n.previousElementSibling; sib; sib = sib.previousElementSibling) {
+        if (sib !== head && sib.getBoundingClientRect().height) { over = false; break; }
+      }
+    }
+    head.classList.toggle('scc-fg-head--over', over);
+  });
+}
 function sccFgStackStrips() {
+  sccFgQuietHeads();
   document.querySelectorAll('#scc-fg-doc .scc-fg-scenario-cards-row').forEach(function(row) {
     var card = row.closest('.scc-fg-scenario-cards');
     var above = card.parentElement.closest('.scc-fg-scenario-cards');
