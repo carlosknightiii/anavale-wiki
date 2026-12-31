@@ -8723,7 +8723,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-board-close { flex: 0 0 auto; width: 2.75rem; cursor: pointer; font-size: var(--fg-type-body); color: var(--dm-gold-text-on); background: var(--dm-gold); border: none; border-radius: var(--dm-radius-lg); }
 /* The padding leaves room for the current tile's gold outline. */
 .scc-fg-board-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 0.75rem 2rem; scroll-padding-block: 0.5rem; }
-.scc-fg-board-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-bottom: 1.25rem; }
+.scc-fg-board-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-bottom: 3rem; }
 .scc-fg-board-act { font-size: var(--fg-type-lead); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dm-gold); }
 .scc-fg-board-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .scc-fg-board-tile { position: relative; border-radius: var(--dm-radius-lg); }
@@ -8755,10 +8755,10 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-board-none { text-align: center; color: var(--dm-text-muted); padding: 2rem; }
 /* The accordion arrow sits on the scene name's row, inside the picture. */
 .scc-fg-board-tile:has(.scc-fg-board-acc) .scc-fg-board-name { padding-right: 3.25rem; }
-.scc-fg-board-acc { position: absolute; right: 0; bottom: 0; width: 3rem; height: 2.25rem; display: flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; font-size: var(--fg-type-body); color: var(--dm-text); background: none; border: none; border-radius: var(--dm-radius-lg); }
+.scc-fg-board-acc { position: absolute; right: 0; bottom: 0; width: 3rem; height: 2.25rem; display: flex; align-items: center; justify-content: center; font-size: var(--fg-type-body); color: var(--dm-text); }
 .scc-fg-board-acc::after { content: '\25BC'; transition: transform 0.25s ease; }
-.scc-fg-board-acc[aria-expanded="true"]::after { transform: rotate(180deg); }
-.scc-fg-board-acc:hover, .scc-fg-board-acc:focus-visible { color: var(--dm-gold); }
+.scc-fg-board-go[aria-expanded="true"] .scc-fg-board-acc::after { transform: rotate(180deg); }
+.scc-fg-board-go:hover .scc-fg-board-acc, .scc-fg-board-go:focus-visible .scc-fg-board-acc { color: var(--dm-gold); }
 @media (max-width: 768px) {
   .scc-fg-board-body { padding-bottom: 5rem; }
 }
@@ -13206,7 +13206,7 @@ html .scc-fg-doc .scc-fg-sc-page-head.scc-fg-head--over { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards-header-icon, html .scc-fg-doc .scc-fg-scenario-cards-header-kind { display: none; }
   html .scc-fg-doc .scc-fg-scenario-cards .scc-fg-scenario-cards-header .scc-fg-scenario-cards-header-name { font: 700 var(--fg-type-text)/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dm-text-muted); }
   /* Sections board: one scene or sub scene per row, groups well apart */
-  html .scc-fg-board-group { gap: 10px; margin-bottom: 32px; }
+  html .scc-fg-board-group { gap: 10px; margin-bottom: 56px; }
   html .scc-fg-board-tiles { gap: 12px; }
   html .scc-fg-board-inside { gap: 8px; padding-left: 16px; }
   html .scc-fg-board-chip { width: 100%; }
@@ -24085,21 +24085,28 @@ function sccFgBoardTilesHtml() {
   });
   return groups.map(function(g) {
     var insideOf = function(n) {
-      return '<div class="scc-fg-board-inside">' + b.scenes[n].subs.map(function(i) {
-        var name = sccFgBoardName(i);
-        return '<button type="button" class="scc-fg-board-chip" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccFgBoardPicture(sccFgBoardSubImage(i), name) + '<span>' + sccEsc(name) + '</span></button>';
+      var start = b.scenes[n].idx;
+      // The banner only opens the list, so the list leads with the way to the scene itself.
+      return '<div class="scc-fg-board-inside">' + [start].concat(b.scenes[n].subs).map(function(i) {
+        var name = i === start ? 'Start of scene' : sccFgBoardName(i);
+        var image = i === start ? sccFgBoardSceneImage(n) : sccFgBoardSubImage(i);
+        return '<button type="button" class="scc-fg-board-chip" onclick="sccFgScrollIndicatorJump(' + i + ')">' + sccFgBoardPicture(image, name) + '<span>' + sccEsc(name) + '</span></button>';
       }).join('') + '</div>';
     };
     var openHere = g.scenes.indexOf(b.open) > -1 && b.scenes[b.open].subs.length > 0;
     var tiles = g.scenes.map(function(n) {
       var scene = b.scenes[n], name = sccFgBoardName(scene.idx);
       var state = n === b.current ? ' scc-fg-board-tile--current' : (n < b.current ? ' scc-fg-board-tile--past' : '');
+      // A banner with something inside opens it; one with nothing inside jumps there.
+      var tap = scene.subs.length
+        ? 'onclick="sccFgBoardToggle(' + n + ')" aria-expanded="' + (n === b.open) + '"'
+        : 'onclick="sccFgScrollIndicatorJump(' + scene.idx + ')"';
       return '<div class="scc-fg-board-tile' + state + '">'
-        + '<button type="button" class="scc-fg-board-go" onclick="sccFgScrollIndicatorJump(' + scene.idx + ')"' + (n === b.current ? ' aria-current="location"' : '') + '>'
+        + '<button type="button" class="scc-fg-board-go" data-fg-board-scene="' + n + '" ' + tap + (n === b.current ? ' aria-current="location"' : '') + '>'
           + sccFgBoardPicture(sccFgBoardSceneImage(n), name)
           + '<span class="scc-fg-board-name"><span class="scc-fg-ico">' + sccFgBoardIcon(n) + '</span><span>' + sccEsc(name) + '</span></span>'
+          + (scene.subs.length ? '<span class="scc-fg-board-acc" aria-hidden="true"></span>' : '')
         + '</button>'
-        + (scene.subs.length ? '<button type="button" class="scc-fg-board-acc" aria-expanded="' + (n === b.open) + '" aria-label="Show what is inside ' + sccEsc(name) + '" onclick="sccFgBoardToggle(' + n + ')"></button>' : '')
       + '</div>'
       + (openHere && n === b.open ? insideOf(n) : '');
     }).join('');
@@ -24155,8 +24162,15 @@ function sccFgBoardRender() {
 }
 
 function sccFgBoardToggle(n) {
+  var body = document.getElementById('scc-fg-board-body');
+  var find = function() { return body.querySelector('[data-fg-board-scene="' + n + '"]'); };
+  var top = find().getBoundingClientRect().top;
   SCC_FG_BOARD.open = SCC_FG_BOARD.open === n ? -1 : n;
   sccFgBoardRender();
+  // Closing a list higher up would otherwise slide the tapped banner away.
+  var banner = find();
+  body.scrollTop += banner.getBoundingClientRect().top - top;
+  banner.focus({ preventScroll: true });
 }
 
 function sccFgOpenBoard() {
@@ -34097,7 +34111,7 @@ function sccHandleUrlRouting() {
 <script src="js/fg-library.js?v=20261231a"></script>
 <script src="js/combat-setup/setup.js?v=20261230s"></script>
 <!-- After the page script: it wraps functions defined there. -->
-<script src="js/dm-motion.js?v=20261231h"></script>
+<script src="js/dm-motion.js?v=20261231i"></script>
 <script src="js/motion.js?v=20261231a"></script>
 <script src="js/dm-header.js?v=20261230b"></script>
 </body>
