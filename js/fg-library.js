@@ -62,7 +62,7 @@
     { key: 'combat_start', name: 'Start Combat card', group: 'Interactive', kind: 'box', match: box('combat_start'), use: 'Opens a saved fight.', terms: /start combat|combat_start|combat_encounter_id/i },
     { key: 'interrogation', name: 'Accuse or convince', group: 'Interactive', kind: 'box', match: box('interrogation'), use: 'Proofs, a progress bar and live responses for confronting an NPC.' },
     { key: 'scene_cast', name: 'Scene cast', group: 'Interactive', kind: 'box', match: box('scene_cast'), use: 'Quick glance at who matters right now.' },
-    { key: 'take_items', name: 'Take items', group: 'Interactive', kind: 'box', match: box('take_items'), use: 'A button that hands an item to the party.' },
+    { key: 'take_items', name: 'Take and return items', group: 'Interactive', kind: 'box', match: box('take_items'), use: 'A button that takes every copy of one item off the player sheets, with an undo. A second box in return mode hands exactly those back where the party finds them.' },
     { key: 'wanderkeep_report', name: 'Wanderkeep report', group: 'Interactive', kind: 'box', match: box('wanderkeep_report'), use: 'Pay prompt for reporting to a town keeper.' },
 
     // ── Add-ons on any block ──

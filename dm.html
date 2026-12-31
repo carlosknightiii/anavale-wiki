@@ -19735,16 +19735,19 @@ function sccWkPayRenderLog() {
 }
 // Field Guide block: { type:'box', category:'take_items', id, item_id, label,
 // html }. A button that takes every copy of one item off the player sheets
-// (the Session 5 jar theft), with an undo. What was taken is kept as a
+// (the Session 5 jar theft), with an undo. With mode:'return' and source (the
+// id of the taking box) it is the other end: the button that hands them back
+// where the party finds them. What was taken is kept as a
 // DM-only session note, so "Give them back" still works after a reload.
 function sccFgRenderTakeItemsBlock(b) {
   var dom = 'scc-take-' + String(b.id || b.item_id).replace(/[^a-z0-9_-]/gi, '-');
   setTimeout(function() { sccTakePaint(dom); }, 0);
   return sccFgActionCardHtml({
-    attrs: 'class="scc-fg-do scc-fg-take" id="' + dom + '" data-block="' + sccEsc(b.id || '') + '" data-item="' + sccEsc(b.item_id || '') + '"',
+    attrs: 'class="scc-fg-do scc-fg-take" id="' + dom + '" data-block="' + sccEsc(b.id || '') + '" data-item="' + sccEsc(b.item_id || '') + '"'
+      + (b.mode === 'return' ? ' data-source="' + sccEsc(b.source || '') + '"' : ''),
     featured: b.featured,
     kicker: 'DM action',
-    title: sccEsc(b.label || 'Take items'),
+    title: sccEsc(b.label || (b.mode === 'return' ? 'Return items' : 'Take items')),
     text: b.html ? sccFgLinkify(b.html) : '',
     foot: '<div class="scc-fg-do-foot scc-fg-take-state">Checking the sheets&#8230;</div>'
   });
@@ -19792,7 +19795,7 @@ function sccTakeSummary(rows) {
 }
 function sccTakeLoad(el) {
   var num = sccFgActiveSessionNum();
-  var title = 'Items taken: S' + num + ' ' + el.dataset.block;
+  var title = 'Items taken: S' + num + ' ' + (el.dataset.source || el.dataset.block);
   return Promise.all([
     sccFetch('session_note_entries', '&session_number=eq.' + num + '&title=eq.' + encodeURIComponent(title)),
     sccFetch('inventory', '&item_id=eq.' + encodeURIComponent(el.dataset.item))
@@ -19808,6 +19811,20 @@ function sccTakePaint(dom) {
     var box = el.querySelector('.scc-fg-take-state');
     if (!box) return;
     var locked = SCC_VIEWING_HISTORY;
+    if (el.hasAttribute('data-source')) {
+      var taken = null;
+      if (d.note) { var c = String(d.note.content || ''); taken = JSON.parse(c.slice(c.indexOf('\n') + 1)); }
+      el.classList.toggle('is-done', !taken && !!d.rows.length);
+      if (taken) {
+        box.innerHTML = sccTakeChipsHtml(taken)
+          + (locked ? '' : '<button type="button" class="scc-btn-primary" onclick="sccTakeGiveBack(\'' + dom + '\')">Return ' + taken.reduce(function(n, r) { return n + (r.quantity || 1); }, 0) + ' to the sheets</button>');
+      } else if (d.rows.length) {
+        box.innerHTML = '<span class="scc-fg-do-done"><span aria-hidden="true">&#10003;</span>On the sheets: ' + sccEsc(sccTakeSummary(d.rows)) + '</span>';
+      } else {
+        box.innerHTML = '<span class="scc-fg-do-none">Nothing has been taken, so there is nothing to return.</span>';
+      }
+      return;
+    }
     el.classList.toggle('is-done', !!d.note);
     if (d.note) {
       box.innerHTML = '<span class="scc-fg-do-done"><span aria-hidden="true">&#10003;</span>Taken: ' + sccEsc(String(d.note.content || '').split('\n')[0]) + '</span>'
@@ -19824,11 +19841,14 @@ function sccTakePaint(dom) {
     if (box) box.textContent = 'Could not read the sheets. Reload to try again.';
   });
 }
+function sccTakePaintAll() {
+  Array.prototype.forEach.call(document.querySelectorAll('.scc-fg-take'), function(x) { sccTakePaint(x.id); });
+}
 function sccTakeItems(dom) {
   var el = document.getElementById(dom);
   if (!el || el.dataset.busy || SCC_VIEWING_HISTORY) return;
   el.dataset.busy = '1';
-  var done = function() { delete el.dataset.busy; sccTakePaint(dom); };
+  var done = function() { delete el.dataset.busy; sccTakePaintAll(); };
   sccTakeLoad(el).then(function(d) {
     if (d.note || !d.rows.length) return done();
     var summary = sccTakeSummary(d.rows);
@@ -19852,7 +19872,7 @@ function sccTakeGiveBack(dom) {
   var el = document.getElementById(dom);
   if (!el || el.dataset.busy || SCC_VIEWING_HISTORY) return;
   el.dataset.busy = '1';
-  var done = function() { delete el.dataset.busy; sccTakePaint(dom); };
+  var done = function() { delete el.dataset.busy; sccTakePaintAll(); };
   sccTakeLoad(el).then(function(d) {
     if (!d.note) return done();
     var content = String(d.note.content || '');
