@@ -1,4 +1,6 @@
-// Copies every database picture from Supabase storage into media/ (served by
+// Run by hand, only when a picture was uploaded to Supabase from a web page (new
+// pictures are normally added with scripts/add-picture.py).
+// Copies database pictures from Supabase storage into media/ (served by
 // GitHub Pages, which costs no Supabase egress), then points the database at the
 // copy. Supabase keeps every original.
 // To undo a link: swap SITE + 'media/' back to PUBLIC in the address.
@@ -116,7 +118,7 @@ async function copy() {
   }
   console.log(`copied ${count} pictures, ${(bytes / 1e6).toFixed(1)} MB, ${failed.size} failed`);
   for (const f of failed) console.log('  failed: ' + f);
-  if (failed.size) process.exitCode = 1; // GitHub emails the owner about a failed run
+  if (failed.size) process.exitCode = 1;
 }
 
 // True once the website serves exactly the bytes in media/
@@ -157,27 +159,16 @@ async function repoint() {
   if (refused || todo.length) process.exitCode = 1;
 }
 
-// Links still on Supabase long after the upload: the copying has stopped
-async function waiting() {
-  const out = [];
-  for (const p of await pictures(PUBLIC)) {
-    const stamp = p.url.match(/[?&]v=(\d{12,})/);
-    if (p.rewrite && (!stamp || Date.now() - Number(stamp[1]) > 6 * 3600 * 1000)) out.push(`${p.table} ${p.id}`);
-  }
-  return out;
-}
-
 async function check() {
-  const late = await waiting();
   const files = new Set((await pictures(SITE + 'media/')).map((p) => parts(p.url, SITE + 'media/').file));
   const missing = [], different = [];
   for (const file of files) {
     if (!fs.existsSync(local(file))) { missing.push(file); continue; }
     if (process.argv.includes('--originals') && (await matches(file)) === false) different.push(file);
   }
-  console.log(`checked ${files.size} linked pictures: ${missing.length} missing, ${different.length} differ from Supabase, ${late.length} waiting over 6 hours`);
-  for (const f of [...missing, ...different, ...late]) console.log('  ' + f);
-  if (missing.length || different.length || late.length) process.exitCode = 1;
+  console.log(`checked ${files.size} linked pictures: ${missing.length} missing, ${different.length} differ from Supabase`);
+  for (const f of [...missing, ...different]) console.log('  ' + f);
+  if (missing.length || different.length) process.exitCode = 1;
 }
 
 const mode = process.argv[2];

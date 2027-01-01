@@ -132,7 +132,7 @@ Use `git reset --hard`, not chained `git revert`. Chained reverts create indeter
 ## 5. Architecture
 
 **Code changes → git push.** HTML, CSS, JS files only.
-**Content changes → Supabase only. Never git push for content.** The `data/*.js` files are legacy seeds — not the source of truth. Never read from them in new code.
+**Content changes → Supabase only. Never git push for content.** (Pictures are the one exception: see the new-pictures rule under Egress rules, §9.) The `data/*.js` files are legacy seeds — not the source of truth. Never read from them in new code.
 
 **Key files:**
 | File | Notes |
@@ -279,6 +279,8 @@ Always use a bash heredoc when writing file contents that include backtick code 
 - Only add a new variable when the value appears in more than one rule
 
 **Egress rules (standing, 2026-12-27). Background and numbers: `docs/egress.md`.** The free plan allows 5 GB of cached egress a month and pictures use it.
+
+**New pictures go to the website, not Supabase storage (DM, 2027-01-01).** Add them with `python3 scripts/add-picture.py <file> <folder> <entry id>`, commit, publish (a new picture is a minor change), confirm the address loads, then set it on the row. Never upload a new picture to Supabase storage yourself and never run `scripts/bulk-image-upload.mjs` for one. Steps and exceptions: `docs/egress.md`.
 
 **Test browsers never download real pictures (standing rule, 2026-12-27):**
 Any automated or headless browser (Playwright and the like) must answer Supabase Storage picture requests with a placeholder before opening a page, on localhost and on the live site alike. A fresh test browser has nothing cached, so every run downloads every picture again, which most likely drove the December 2026 cached egress overrun.
