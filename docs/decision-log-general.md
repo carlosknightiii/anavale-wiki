@@ -6,6 +6,15 @@
 
 ---
 
+**2027-01-01 (project thread "Audit image sizes to protect egress") - Pictures moved from Supabase storage to GitHub Pages, DM approved.**
+- Why: Supabase's free plan allows 5 GB of cached egress a month and pictures were the main use of it. GitHub Pages allows about 100 GB a month (soft limit) for free, with a 1 GB published-site limit (`media/` is about 63 MB). There was no good reason this was not compared at the start.
+- What: database pictures are copied into `media/` and the database links point there. Supabase keeps every original, so a link can be put back by swapping the address prefix. Old links are saved in `image_link_backup`.
+- New process: Claude adds a picture with `scripts/add-picture.py`, commits, publishes, then sets the address on the row. No scheduled copy job (the DM does not upload pictures himself, so a job and its warnings would go unseen).
+- Still on Supabase: DM Tools uploads, battle maps and player portraits, because a web page cannot safely hold a GitHub write key. `scripts/mirror-pictures.mjs` moves those by hand if needed.
+- Hidden pictures are in the public repo too (DM: players do not use GitHub). Git history keeps them for good.
+- Safety net: `js/img-thumb.js` shows the Supabase copy if a website copy fails to load. `mirror-pictures.mjs check` lists links with no file.
+- Same thread, earlier: image size audit, small pictures now load 400px copies (PR 298). Details: `docs/egress.md`.
+
 **2026-12-31 (project thread "Audit gods, religion and Gigglegloom lore") - Faith lore audit, wiki faith pages and art.**
 - Audited gods, faiths, Gigglegloom and Dimming lore across the database, wiki and character builder, and applied the fixes. Facts live in Supabase and `canon_decisions`.
 - Added faith leaders with art and companion entries, rebuilt the wiki faith pages, and gave Faith & Religion and Gigglegloom new header paintings.
