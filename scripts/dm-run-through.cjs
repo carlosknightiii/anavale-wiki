@@ -57,6 +57,7 @@ const walk = (b, fn) => {
     if (x.title) names.push(x.title);
     if (x.category === 'question_panel') names.push(x.label.replace(/^If Asked,\s*/, ''));
     for (const m of JSON.stringify([x.html || '']).matchAll(/\[\[block:([\w.-]+)/g)) if (!ids.has(m[1])) problems.push(`Jump link to missing "${m[1]}" (${x.label || x.id || x.type})`);
+    for (const m of String(x.html || '').matchAll(/\[\[[^\]]*<[^\]]*\]\]/g)) problems.push(`Broken link "${m[0]}" (${x.label || x.id || x.type})`);
     (x.links || []).forEach(l => { if (!ids.has(l.to)) problems.push(`Jump button to missing "${l.to}"`); });
     if (x.category === 'question_panel' && !(x.questions || []).length) problems.push(`Empty question list "${x.label}"`);
     (x.loot_table || []).forEach(l => { if (l.item_id && !l.for) console.log(`  Check: loot "${l.item_name}" has no named owner. Fine only if the text names none.`); });
