@@ -340,7 +340,7 @@
       var hpTone = pct <= 25 ? ' hub-hp--low' : pct <= 50 ? ' hub-hp--mid' : '';
       return '<article class="hub-panel hub-pc">'
         + '<a class="hub-pc-por" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(pc.name) + '\'s sheet">'
-        + (img ? '<img loading="lazy" decoding="async" src="' + esc(img) + '" alt="">' : '<span class="hub-pc-ph">' + icon('person', 40) + '</span>') + '</a>'
+        + (img ? '<img loading="lazy" decoding="async" src="' + esc(window.anvThumb ? anvThumb(img) : img) + '" alt="">' : '<span class="hub-pc-ph">' + icon('person', 40) + '</span>') + '</a>'
         + '<div class="hub-pc-body">'
         + '<div class="hub-pc-cls">' + esc(line) + '</div>'
         + '<div class="hub-pc-name">' + esc(pc.name) + '</div>'

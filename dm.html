@@ -16557,7 +16557,7 @@ function qdThumb(q) {
   return o && o.image ? o.image : null;
 }
 function qdImgHtml(src, cls, letter) {
-  if (src) return '<img class="' + cls + '" src="' + escQ(src) + '" alt="" loading="lazy">';
+  if (src) return '<img class="' + cls + '" src="' + escQ(anvThumb(src)) + '" alt="" loading="lazy">';
   return '<span class="' + cls + ' qd-thumb-img--letter">' + escQ((letter || '?').charAt(0)) + '</span>';
 }
 
@@ -17048,7 +17048,7 @@ function qdPeopleHtml(q) {
           var tag = c ? 'button' : 'div';
           var name = p.name || (c && c.name) || '';
           return '<' + tag + ' class="qd-person' + (p.optional ? ' qd-person--optional' : '') + '"' + (c ? ' onclick="sccOpenLookup(\'character\',\'' + escQ(c.id) + '\')"' : '') + '>'
-            + (img ? '<img class="qd-person-img" src="' + escQ(img) + '" alt="" loading="lazy">' : '<span class="qd-person-letter">' + escQ(name.replace(/^The /, '').charAt(0)) + '</span>')
+            + (img ? '<img class="qd-person-img" src="' + escQ(anvThumb(img)) + '" alt="" loading="lazy">' : '<span class="qd-person-letter">' + escQ(name.replace(/^The /, '').charAt(0)) + '</span>')
             + '<span><span class="qd-person-name">' + escQ(name) + '</span>' + (p.does ? '<span class="qd-person-does">' + escQ(p.does) + '</span>' : '') + '</span>'
           + '</' + tag + '>';
         }).join('')
@@ -17109,7 +17109,7 @@ function qdRewardsHtml(q) {
     var item = items.find(function(it) { return has(line, it.name); });
     var art = '', click = '';
     if (item) {
-      art = item.image ? '<img src="' + escQ(item.image) + '" alt="" loading="lazy">' : QD_REWARD_ICONS.gift;
+      art = item.image ? '<img src="' + escQ(anvThumb(item.image)) + '" alt="" loading="lazy">' : QD_REWARD_ICONS.gift;
       click = 'sccOpenLookup(\'item\',\'' + escQ(item.id) + '\')';
     } else if (/\b(gp|gold|sp|cp|coins?|purse)\b/i.test(line)) {
       art = QD_REWARD_ICONS.coin;
@@ -17117,7 +17117,7 @@ function qdRewardsHtml(q) {
       var who = chars.find(function(c) { return has(line, c.name); })
         || relatedChars.find(function(c) { return new RegExp('\\b' + firstName(c).replace(/[^A-Za-z]/g, '') + '\\b', 'i').test(line); });
       if (who) {
-        art = who.image ? '<img src="' + escQ(who.image) + '" alt="" loading="lazy">' : '<span class="qd-reward-letter">' + escQ(firstName(who).charAt(0)) + '</span>';
+        art = who.image ? '<img src="' + escQ(anvThumb(who.image)) + '" alt="" loading="lazy">' : '<span class="qd-reward-letter">' + escQ(firstName(who).charAt(0)) + '</span>';
         click = 'sccOpenLookup(\'character\',\'' + escQ(who.id) + '\')';
       } else art = QD_REWARD_ICONS.gift;
     }
@@ -20558,7 +20558,7 @@ function sccFgFeaturedEntryHtml(f) {
   // .scc-fg-featured-img class, unwrapped, for its differently-sized
   // scenario-card tile portraits is completely unaffected.
   var imgHtml = r.imgUrl
-    ? '<img loading="lazy" decoding="async" class="scc-fg-featured-img" src="' + sccEsc(r.imgUrl) + '" alt="" title="Click to view fullscreen" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" onclick="sccFgOpenImgView(\'' + sccEsc(r.imgUrl).replace(/'/g, "\\'") + '\',\'' + sccEsc(r.name).replace(/'/g, "\\'") + '\')">'
+    ? '<img loading="lazy" decoding="async" class="scc-fg-featured-img" src="' + sccEsc(anvThumb(r.imgUrl)) + '" alt="" title="Click to view fullscreen" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" onclick="sccFgOpenImgView(\'' + sccEsc(r.imgUrl).replace(/'/g, "\\'") + '\',\'' + sccEsc(r.name).replace(/'/g, "\\'") + '\')">'
       + '<span class="scc-fg-featured-fallback" style="display:none">' + initial + '</span>'
     : '<span class="scc-fg-featured-fallback">' + initial + '</span>';
   // Item 2, round 7, 2026-08-28: the zoom/crop wrapper is now conditional
@@ -20657,7 +20657,7 @@ function sccFgCheckForHtml(keys) {
     var photo = typeof SCC_PLAYER_PHOTOS !== 'undefined' ? SCC_PLAYER_PHOTOS[pc.id] : null;
     var initial = sccEsc(pc.name.charAt(0));
     var img = photo
-      ? '<img loading="lazy" decoding="async" class="scc-fg-featured-img" src="' + sccEsc(photo) + '" alt="' + tip + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+      ? '<img loading="lazy" decoding="async" class="scc-fg-featured-img" src="' + sccEsc(anvThumb(photo)) + '" alt="' + tip + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
         + '<span class="scc-fg-featured-fallback" style="display:none">' + initial + '</span>'
       : '<span class="scc-fg-featured-fallback">' + initial + '</span>';
     out += '<div class="scc-fg-featured-item" title="' + tip + '" aria-label="' + tip + '">' + img + '<span class="scc-fg-featured-name">' + tip + '</span></div>';
@@ -21671,7 +21671,7 @@ function sccFgScenarioCardPortraitHtml(entity) {
   if (!r) return '';
   var initial = sccEsc(r.name.charAt(0));
   return r.imgUrl
-    ? '<img loading="lazy" decoding="async" class="scc-fg-featured-img scc-fg-sc-tile-portrait" src="' + sccEsc(r.imgUrl) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    ? '<img loading="lazy" decoding="async" class="scc-fg-featured-img scc-fg-sc-tile-portrait" src="' + sccEsc(anvThumb(r.imgUrl)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
       + '<span class="scc-fg-sc-tile-fallback" style="display:none">' + initial + '</span>'
     : '<span class="scc-fg-sc-tile-fallback">' + initial + '</span>';
 }
@@ -22097,7 +22097,7 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
   return '<div class="scc-fg-question-panel' + (tabs ? ' scc-fg-question-panel--tabs' : '') + (face ? ' scc-fg-question-panel--face' : '') + '" id="' + domId + '" data-block-idx="' + idx + '">'
     + '<div class="scc-fg-qp-header">'
       + (face
-          ? '<img loading="lazy" decoding="async" class="scc-fg-qp-face" src="' + escQ(face.imgUrl) + '" alt="">'
+          ? '<img loading="lazy" decoding="async" class="scc-fg-qp-face" src="' + escQ(anvThumb(face.imgUrl)) + '" alt="">'
           : '<span class="scc-fg-qp-face scc-fg-qp-face--none" aria-hidden="true">&#10067;</span>')
       // DM 2026-12-30: who to ask is the title, "Common Questions" the small label.
       + '<span class="scc-fg-qp-header-text"><span class="scc-fg-qp-header-kind">Common Questions</span>'
@@ -22471,7 +22471,7 @@ function sccFgSceneCastEntryHtml(c) {
   if (!r) return '';
   var initial = sccEsc(r.name.charAt(0));
   var portraitHtml = r.imgUrl
-    ? '<img loading="lazy" decoding="async" class="scc-fg-sc-portrait" src="' + sccEsc(r.imgUrl) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    ? '<img loading="lazy" decoding="async" class="scc-fg-sc-portrait" src="' + sccEsc(anvThumb(r.imgUrl)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
       + '<span class="scc-fg-sc-fallback" style="display:none">' + initial + '</span>'
     : '<span class="scc-fg-sc-fallback">' + initial + '</span>';
   var clickable = c.entity_type !== 'pc';
@@ -24863,7 +24863,7 @@ function sccFgOpeningLocationHtml(ref) {
   if (!e) return '';
   var initial = sccEsc((e.name || '?').charAt(0));
   var imgHtml = e.image
-    ? '<img loading="lazy" decoding="async" class="scc-fg-opening-loc-img" src="' + sccEsc(e.image) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    ? '<img loading="lazy" decoding="async" class="scc-fg-opening-loc-img" src="' + sccEsc(anvThumb(e.image)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
       + '<div class="scc-fg-opening-loc-img-fallback" style="display:none">' + initial + '</div>'
     : '<div class="scc-fg-opening-loc-img-fallback">' + initial + '</div>';
   return '<div class="scc-fg-opening-loc" onclick="sccOpenLookup(\'' + type.replace(/'/g, "\\'") + '\',\'' + String(ref.id).replace(/'/g, "\\'") + '\')" title="Open full entry">'
@@ -25071,7 +25071,7 @@ function sccFgRecapAvatarHtml(f) {
   if (!r) return '';
   var face = r.isFace ? ' scc-fg-recap-av--face' : '';
   var inner = r.imgUrl
-    ? '<img loading="lazy" decoding="async" src="' + sccEsc(r.imgUrl) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + sccEsc(r.name.charAt(0)).replace(/'/g, "\\'") + '\'))">'
+    ? '<img loading="lazy" decoding="async" src="' + sccEsc(anvThumb(r.imgUrl)) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + sccEsc(r.name.charAt(0)).replace(/'/g, "\\'") + '\'))">'
     : sccEsc(r.name.charAt(0));
   return '<span class="scc-fg-recap-av' + face + '" title="' + sccEsc(r.name) + '" onclick="sccOpenLookup(\'' + escQ(f.type) + '\',\'' + escQ(f.id) + '\')">' + inner + '</span>';
 }
@@ -25130,7 +25130,7 @@ function sccFgRecapLeadHtml(f) {
   var r = sccFgResolveFeaturedEntity(f);
   if (!r) return '';
   var inner = r.imgUrl
-    ? '<img loading="lazy" decoding="async" src="' + sccEsc(r.imgUrl) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + sccEsc(r.name.charAt(0)).replace(/'/g, "\\'") + '\'))">'
+    ? '<img loading="lazy" decoding="async" src="' + sccEsc(anvThumb(r.imgUrl)) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + sccEsc(r.name.charAt(0)).replace(/'/g, "\\'") + '\'))">'
     : sccEsc(r.name.charAt(0));
   return '<button type="button" class="scc-fg-recap-lead" onclick="sccOpenLookup(\'' + escQ(f.type) + '\',\'' + escQ(f.id) + '\')" title="Open ' + sccEsc(r.name) + '">'
     + '<span class="scc-fg-recap-lead-img' + (r.isFace ? ' scc-fg-recap-lead-img--face' : '') + '">' + inner + '</span>'
@@ -27492,7 +27492,7 @@ function sccBuildNpcCardHeaderHtml(c, opts) {
   // edge's cache), the onerror fallback never fires, since a cached 200
   // isn't a load error. Reading c.image directly closes both gaps at once.
   var portraitHtml = c.image
-    ? '<img loading="lazy" decoding="async" class="scc-npc2-portrait" src="' + sccEsc(c.image) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
+    ? '<img loading="lazy" decoding="async" class="scc-npc2-portrait" src="' + sccEsc(anvThumb(c.image)) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
       + '<div class="scc-npc2-portrait-fallback" style="display:none">' + sccEsc(c.name.charAt(0)) + '</div>'
     : '<div class="scc-npc2-portrait-fallback">' + sccEsc(c.name.charAt(0)) + '</div>';
 
@@ -27845,7 +27845,7 @@ function sccBuildLocationCardHeaderHtml(loc, opts) {
     ? '<span class="scc-loc2-vareth-badge"><svg width="10" height="10" viewBox="0 0 14 13" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:3px;flex-shrink:0"><path d="M12.7097 1.96538L6.75122 11.4472L0.792603 1.96538L6.75122 0.514587L12.7097 1.96538ZM0.792603 1.96538L6.75122 3.05345M6.75122 11.4472V3.05345M12.7097 1.96538L6.75122 3.05345" stroke="#0B0E16" stroke-width="1.2"/></svg>VARETH</span>'
     : '';
   var portraitHtml = loc.image
-    ? '<img loading="lazy" decoding="async" class="scc-npc2-portrait" src="' + sccEsc(loc.image) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
+    ? '<img loading="lazy" decoding="async" class="scc-npc2-portrait" src="' + sccEsc(anvThumb(loc.image)) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" alt="">'
       + '<div class="scc-npc2-portrait-fallback" style="display:none">' + sccEsc(loc.name.charAt(0)) + '</div>'
     : '<div class="scc-npc2-portrait-fallback">' + sccEsc(loc.name.charAt(0)) + '</div>';
   var metaHtml = '<div class="scc-npc2-meta"><span class="scc-npc2-meta-bold">Type:</span> ' + sccEsc(info.typeLine) + '</div>'
@@ -32872,7 +32872,7 @@ function sccOpenLookup(type, id) {
     // inline thumbnail elsewhere on this same page -- the data was never
     // the problem, this render path just never read it.
     var crPortraitHtml = cr.image
-      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(cr.image) + '" onerror="this.style.display=\'none\'" alt="">'
+      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(anvThumb(cr.image)) + '" onerror="this.style.display=\'none\'" alt="">'
       : '<div class="scc-ql-portrait-fallback">' + sccEsc((cr.name||'?').charAt(0)) + '</div>';
     html = '<div class="scc-ql-header">'
         + crPortraitHtml
@@ -32934,7 +32934,7 @@ function sccOpenLookup(type, id) {
     var opfColor = opfVal === true || opfVal === 'true' ? 'var(--green)' : opfVal === 'teaser' ? 'var(--gold)' : 'var(--dm-only)';
 
     var orgPortraitHtml = org.image
-      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(org.image) + '" onerror="this.style.display=\'none\'" alt="">'
+      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(anvThumb(org.image)) + '" onerror="this.style.display=\'none\'" alt="">'
       : '<div class="scc-ql-portrait-fallback">' + sccEsc((org.name||'?').charAt(0)) + '</div>';
 
     var orgTagsHtml = '';
@@ -32987,7 +32987,7 @@ function sccOpenLookup(type, id) {
     newTabUrl = sccBuildManageEditUrl('item', it.id);
 
     var itPortraitHtml = it.image
-      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(it.image) + '" onerror="this.style.display=\'none\'" alt="">'
+      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(anvThumb(it.image)) + '" onerror="this.style.display=\'none\'" alt="">'
       : '<div class="scc-ql-portrait-fallback">' + sccEsc((it.name||'?').charAt(0)) + '</div>';
 
     var itTagsHtml = '';
@@ -33044,7 +33044,7 @@ function sccOpenLookup(type, id) {
       : '';
 
     var regionPortraitHtml = reg.image
-      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(reg.image) + '" onerror="this.style.display=\'none\'" alt="">'
+      ? '<img loading="lazy" decoding="async" class="scc-ql-portrait" src="' + sccEsc(anvThumb(reg.image)) + '" onerror="this.style.display=\'none\'" alt="">'
       : '<div class="scc-ql-portrait-fallback">' + sccEsc((reg.name||'?').charAt(0)) + '</div>';
 
     var regionTagsHtml = '';

@@ -73,7 +73,8 @@
     out=out.replace('onBodyBlur: e => upd(n.id, { body: e.target.innerText }),','onBodyBlur: e => upd(n.id, { body: window.R6noteText(e.target) }), onBodyInput: e => window.R6noteType(this, n.id, window.R6noteText(e.target)),');
     // Name links: hover card shows what the link is (after the design's short wait), and a click opens the quick look,
     // in view mode and while editing. The quick look shows the wiki summary and opens the real wiki page.
-    out=out.replace('img: E[nm].img, open: openE(nm),','img: E[nm].img, full: E[nm].full || nm, ty: E[nm].type === \'People\' ? \'Person\' : E[nm].type.replace(/s$/, \'\'), d: E[nm].d || \'\', open: openE(nm),');
+    out=out.replace('img: p ? E[p].img : quill','img: p ? window.R6H.sm(E[p].img) : quill').replace('heroImg: p ? E[p].img : quill','heroImg: p ? window.R6H.sm(E[p].img) : quill');
+    out=out.replace('img: E[nm].img, open: openE(nm),','img: window.R6H.sm(E[nm].img), full: E[nm].full || nm, ty: E[nm].type === \'People\' ? \'Person\' : E[nm].type.replace(/s$/, \'\'), d: E[nm].d || \'\', open: openE(nm),');
     out=out.replace('<span class="j-lpop"><span class="in">','<span class="j-lpop"><span class="in"><span class="j-ltip"><i>{{s.ty}}</i><b>{{s.full}}</b>{{s.d}}</span>');
     out=out.replace('<span class="j-tok" contentEditable="false">','<span class="j-tok" contentEditable="false" onClick="{{s.open}}">');
     out=out.replace('qlImg: e.img, qlName: S.ql, qlType: e.type,','qlImg: e.img, qlName: e.full || S.ql, qlType: e.type, qlDesc: e.d || \'Nothing written about this yet. Ask your DM.\', qlUrl: e.u, qlHasUrl: !!e.u,');
@@ -115,7 +116,7 @@
     function render(){
       if(!box){box=document.createElement('div');box.className='r6-at';box.setAttribute('role','listbox');document.body.appendChild(box);
         box.addEventListener('pointerdown',function(e){e.preventDefault();var it=e.target.closest('[data-i]');if(it)pick(+it.getAttribute('data-i'))})}
-      box.innerHTML=list.length?list.map(function(x,i){var img=x.e.img&&x.e.img.indexOf('/_blob/')!==0?'<img loading="lazy" decoding="async" src="'+esc2(x.e.img)+'" alt="">':'<span class="r6-atl">'+esc2(x.n.charAt(0))+'</span>';
+      box.innerHTML=list.length?list.map(function(x,i){var img=x.e.img&&x.e.img.indexOf('/_blob/')!==0?'<img loading="lazy" decoding="async" src="'+esc2(window.R6H.sm(x.e.img))+'" alt="">':'<span class="r6-atl">'+esc2(x.n.charAt(0))+'</span>';
         return '<div class="r6-ati'+(i===sel?' on':'')+'" role="option" data-i="'+i+'">'+img+'<span class="r6-atn">'+esc2(x.n)+'</span><span class="r6-att">'+esc2(x.e.type==='People'?'Person':x.e.type.replace(/s$/,''))+'</span></div>'}).join('')
         :'<div class="r6-ate">No match yet. Keep typing, or press Esc.</div>';
       var r=ctx.rect,w=300,x=Math.max(8,Math.min(r.left,window.innerWidth-w-8)),y=r.bottom+6;
@@ -127,7 +128,7 @@
       var r=document.createRange();r.setStart(ctx.node,ctx.start);r.setEnd(ctx.node,ctx.end);r.deleteContents();
       // Insert the name as a link chip right away, styled like the saved links, then a space to keep typing after it.
       var tok=document.createElement('span');tok.className='j-tok';tok.setAttribute('contenteditable','false');
-      if(x.e.img&&x.e.img.indexOf('/_blob/')!==0){var im=document.createElement('img');im.src=x.e.img;im.alt='';tok.appendChild(im)}
+      if(x.e.img&&x.e.img.indexOf('/_blob/')!==0){var im=document.createElement('img');im.src=window.R6H.sm(x.e.img);im.alt='';tok.appendChild(im)}
       tok.appendChild(document.createTextNode(x.n));var t=document.createTextNode(' ');
       r.insertNode(t);r.insertNode(tok);var s=window.getSelection(),c=document.createRange();c.setStart(t,1);c.collapse(true);s.removeAllRanges();s.addRange(c);
       close();ed.dispatchEvent(new Event('input',{bubbles:true}));

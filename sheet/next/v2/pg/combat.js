@@ -35,7 +35,7 @@
       var atk=m+(isp?pb:0)+mb-pen,dice=it.damage_dice||'1d4';
       return {id:id,it:it,name:it.name,ranged:ranged,atk:atk,dice:dice,dmg:dice+dm(m+mb),mod:m+mb,type:cap(it.damage_type||'Bludgeoning'),mastery:mast.indexOf(id)>=0?it.mastery:'',hand:eq.hand_right===id||eq.hand_left===id,
         how:'Roll a '+dice.replace(/^\d*/,'')+(parseInt(dice)>1?' '+parseInt(dice)+' times':'')+(m+mb?' and add '+(m+mb)+' ('+(ranged||!fin?(ranged?'your DEX':'your STR'):'your best of STR or DEX')+').':'.'),
-        rng:ranged?it.range_normal+' ft':(pr.indexOf('reach')>=0?'10 ft':'5 ft'),rlong:it.range_long,img:it.image?H.img(it.image):''}});
+        rng:ranged?it.range_normal+' ft':(pr.indexOf('reach')>=0?'10 ft':'5 ft'),rlong:it.range_long,img:it.image?H.img(H.sm(it.image)):''}});
     if(!W.length){var um=mod('str');W.push({id:'unarmed',it:{},name:'Unarmed Strike',ranged:false,atk:um+pb-pen,dice:'1',dmg:String(Math.max(1,1+um)),mod:um,type:'Bludgeoning',mastery:'',hand:true,how:'Deal 1 plus your STR.',rng:'5 ft',img:''})}
     var hmSpell=(D.spells||[]).filter(function(s){return s.id==='hunter-s-mark'})[0];
     var feLU=(Array.isArray(cls.limited_use_features)?cls.limited_use_features:[]).filter(function(f){return f.name==='Favored Enemy'})[0];
@@ -77,7 +77,7 @@
       var isHm=s.id==='hunter-s-mark';
       var sub=heal?dice+(amod?dm(amod).replace(/ /g,''):'')+' HP':svm?'DC '+sdc+' '+svm[1].slice(0,3).toUpperCase():dice?dice+(dt?' '+dt.toLowerCase():''):String(s.range||'').toLowerCase().replace(/feet/,'ft');
       if(isHm)sub=DATA.fe?'+1d6, '+(DATA.fe.max-DATA.fe.spent)+' free':'+1d6';
-      entries.push({k:'s'+i,slot:slot,grp:'magic',kind:(slot==='a'?'ACTION':slot==='b'?'BONUS ACTION':'REACTION')+' · '+(lvl?'SPELL':'CANTRIP'),color:KC[slot],name:s.name,art:ART[s.id]||'',img:ART[s.id]?'':(s.image||''),rows:rows,facts:facts,spell:1,lvl:lvl,sight:slot!=='a'||isHm||(slot==='r'),hm:isHm?1:0,sub:sub,
+      entries.push({k:'s'+i,slot:slot,grp:'magic',kind:(slot==='a'?'ACTION':slot==='b'?'BONUS ACTION':'REACTION')+' · '+(lvl?'SPELL':'CANTRIP'),color:KC[slot],name:s.name,art:ART[s.id]||'',img:ART[s.id]?'':H.sm(s.image||''),rows:rows,facts:facts,spell:1,lvl:lvl,sight:slot!=='a'||isHm||(slot==='r'),hm:isHm?1:0,sub:sub,
         tip:'<b>'+esc(s.name)+'</b> · '+(slot==='a'?'Action':slot==='b'?'Bonus action':'Reaction')+(lvl?' · Level '+lvl+' spell':' · Cantrip')+'<br>'+esc(d.length>220?d.slice(0,217)+'...':d)+(lvl&&!isHm?'<br><span style="color:#9aa5c2">Needs a spell slot.</span>':'')+(isHm&&DATA.fe?'<br><span style="color:#9aa5c2">'+DATA.fe.max+' free casts per long rest.</span>':''),cta:isHm?'Mark a target':''});
       if(isHm)DATA.hm='s'+i;
     });
