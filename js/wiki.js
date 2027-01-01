@@ -1520,7 +1520,7 @@ function renderSpellsPage(el) {
 
   renderListPage(el, {
     category: 'Magic', title: 'Gigglegloom Spellbook', subtitle: 'Known spells of Anavale\'s practitioners',
-    art: LIST_ART.spells, counts: [['Spells', '\u2026']], sections: [['', lib]]
+    sections: [['', lib]]
   });
   initSpellbook();
 }
@@ -1636,8 +1636,7 @@ function renderItemsPage(el) {
     + '</div></div>';
 
   renderListPage(el, {
-    category: 'Gear', title: 'Items', subtitle: 'Gear, goods and curiosities found across Anavale', art: LIST_ART.items,
-    counts: [['Items', itVisible().length], ['Categories', cats.length]], sections: [['', lib]]
+    category: 'Gear', title: 'Items', subtitle: 'Gear, goods and curiosities found across Anavale', sections: [['', lib]]
   });
 
   document.getElementById('it-search').addEventListener('input', function() { _it.q = this.value; renderItems(); });
@@ -1818,10 +1817,10 @@ function renderMagazine(el, o) {
   var h = o.hero || {};
   var sections = (o.sections || []).filter(function(s) { return s && s[1]; });
   var tpl = o.template === 'none' ? '' : ' tpl tpl-' + (o.template || 'std');
-  // On a template page a portrait picture is shown large, with the title beside it
-  if (tpl && h.img && h.portrait) h = { img: h.img, showcase: true };
+  // On a template page a portrait picture fills the header, like any other
+  if (tpl && h.img && (h.portrait || h.showcase)) h = { img: h.img, fill: true, focus: h.focus };
 
-  var hero = '<header class="nx-hero ' + acc + (h.img ? (h.showcase ? ' is-showcase' : h.portrait ? ' is-portrait' : ' has-img') : '') + '">'
+  var hero = '<header class="nx-hero ' + acc + (h.img ? (h.showcase ? ' is-showcase' : h.portrait ? ' is-portrait' : h.fill ? ' has-img is-fill' + (h.focus ? ' is-' + h.focus : '') : ' has-img') : '') + '">'
     + (h.img && h.showcase ? '<img decoding="async" class="nx-hero-show" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
     + (h.img && !h.portrait && !h.showcase ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(h.img) + '" alt="' + esc(h.caption || o.title) + '">' : '')
     + (h.img && h.portrait ? '<img loading="lazy" decoding="async" class="nx-hero-portrait" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
@@ -1857,6 +1856,9 @@ function renderMagazine(el, o) {
       + '</aside>';
   }
 
+  // Some List pages have a plain title and no header picture or infobox
+  if (o.plainHead) hero = pageHeader(o.eyebrow, o.title, o.epithet);
+
   el.innerHTML = (o.crumbs && o.crumbs.length ? breadcrumb(o.crumbs) : '')
     + '<div class="nx-page ' + acc + tpl + '" id="mz-page-' + esc(pageId) + '">'
     + hero
@@ -1874,15 +1876,16 @@ function renderMagazine(el, o) {
 }
 
 // A List page: header picture, counts in the infobox, then the grid.
+// Without art (Items, Spells, Creatures, People) it is a plain title and the grid.
 // o = { category, title, subtitle, art, accent, crumbs, counts: [[label, n]], sections }
 function renderListPage(el, o) {
   var acc = o.accent || 'mz-accent-gold';
   renderMagazine(el, {
     template: 'list', crumbs: o.crumbs, accent: acc,
-    hero: { img: o.art }, eyebrow: o.category, title: o.title, epithet: o.subtitle || '',
+    plainHead: !o.art, hero: { img: o.art }, eyebrow: o.category, title: o.title, epithet: o.subtitle || '',
     sections: o.sections,
-    infobox: { name: o.title, sub: o.category,
-      rows: (o.counts || []).map(function(c) { return [c[0], String(c[1])]; }) }
+    infobox: o.art ? { name: o.title, sub: o.category,
+      rows: (o.counts || []).map(function(c) { return [c[0], String(c[1])]; }) } : null
   });
 }
 
@@ -1893,12 +1896,8 @@ var LIST_ART = {
   city:      'assets/images/calendar/gobblewump-map.webp',
   poi:       'assets/images/calendar/partition-scar.webp',
   org:       'assets/images/regions/img-caparia-landscape.webp',
-  character: 'assets/images/regions/img-caparia-Reveltown.webp',
   species:   'assets/images/regions/tavern-market-disctrict.webp',
   lore:      'assets/images/lore/partition.webp',
-  creature:  'assets/images/regions/img-jugabi-landscape.webp',
-  items:     'assets/images/regions/tavern-market-disctrict.webp',
-  spells:    'assets/images/lore/gigglegloom-whimsy.webp',
   faiths:    'assets/images/lore/gigglegloom-banner-v2.webp',
   gods:      'assets/images/lore/worship-brightcreed.webp',
   rumors:    'assets/images/regions/img-nombi-landscape.webp'
@@ -2179,9 +2178,11 @@ function renderNationMagazine(nation, el) {
     }).join('') + '</div>']);
   }
 
-  var hero = '<header class="nx-hero nx-k-' + esc(id) + (cfg.hero ? ' has-img' : '') + '">'
-    + (cfg.hero ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(cfg.hero) + '" alt="' + esc(cfg.heroCaption || nation.name) + '">' : '')
-    + (!cfg.hero && NX && NX.sigilUrl(id) ? '<img class="nx-hero-sigil" src="' + esc(NX.sigilUrl(id)) + '" alt="" aria-hidden="true">' : '')
+  // A nation without its own wide view uses the picture on its record
+  var heroImg = cfg.hero || nation.image || '';
+  var hero = '<header class="nx-hero nx-k-' + esc(id) + (heroImg ? ' has-img' : '') + (heroImg && !cfg.hero ? ' is-fill' : '') + '">'
+    + (heroImg ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(heroImg) + '" alt="' + esc(cfg.heroCaption || nation.name) + '">' : '')
+    + (!heroImg && NX && NX.sigilUrl(id) ? '<img class="nx-hero-sigil" src="' + esc(NX.sigilUrl(id)) + '" alt="" aria-hidden="true">' : '')
     + '<div class="nx-hero-scrim"></div>'
     + '<div class="nx-hero-text">'
       + '<div class="nx-hero-eyebrow">' + esc(titleCase(nation.region)) + ' &middot; Nation</div>'
@@ -2845,7 +2846,7 @@ function renderCreature(id, el) {
   var base = {
     crumbs: [{ label: 'Creatures', hash: 'creatures' }, { label: tierLabel || 'Bestiary', hash: tierGroup ? 'creature/' + tierGroup.key : 'creatures' }, { label: creature.name, hash: 'creature/' + id }],
     accent: MZ_REGION_ACCENT[regionIds[0]] || 'mz-accent-green',
-    hero: { img: creature.image, portrait: true },
+    hero: { img: creature.image, portrait: true, focus: 'mid' },
     eyebrow: 'Bestiary' + (tierLabel ? ' · ' + tierLabel : ''),
     title: creature.name,
     epithet: creature.habitat || ''
@@ -3018,7 +3019,7 @@ function renderItem(id, el) {
   var base = {
     crumbs: [{ label: 'Items', hash: 'items' }, { label: item.name, hash: 'item/' + id }],
     accent: mzGgAccent(item.gigglegloom_type),
-    hero: { img: item.image, portrait: true },
+    hero: { img: item.image, portrait: true, focus: 'mid' },
     eyebrow: 'Item · ' + titleCase(item.category || item.rarity || ''),
     title: item.name,
     epithet: item.rarity ? titleCase(item.rarity) : ''
@@ -3258,11 +3259,7 @@ function initSpellbook() {
     renderSpells();
   });
 
-  loadWikiSpells().then(function(rows) {
-    renderSpells(rows);
-    var count = document.querySelector('.nx-page.tpl-list .nx-ib-rows dd');
-    if (count && _sbSpells && document.querySelector('.sb-lib')) count.textContent = _sbSpells.length;
-  }).catch(function() {
+  loadWikiSpells().then(renderSpells).catch(function() {
     var list = document.getElementById('sb-list');
     if (list) list.innerHTML = '<div class="sb-empty">The spellbook would not open. Check your connection and reload the page.</div>';
   });
