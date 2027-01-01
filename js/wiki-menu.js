@@ -2,7 +2,7 @@
 // The full-width panels under the top bar (DM 2026-12-31). Two shapes:
 //   split: a list, then another list, then a preview (Places,
 //          Organizations), with a wide picture on top where there is one
-//   cards: picture cards (Faith & Religion, People, World)
+//   cards: picture cards (Faith & Religion, World)
 //   shelves: region pictures over rows of portraits (Creatures)
 // A name is always the link to its own page. Lists stop at ten, then View All
 // links to the full page.
@@ -362,7 +362,8 @@ function buildSidebar() {
   else if (items.length) add('Items', mmCards([{ all: 'items', cols: 5, cards: items.map(function(x) { return data.tile(x, 'item'); }) }]));
 
   add('Organizations', mmOrgs(data));
-  if (data.chars.length) add('People', mmCards([{ head: 'Characters', all: 'character', cols: 5, cards: data.chars.map(function(c) { return data.tile(c, 'character'); }) }]));
+  // People has its own page, like Items and Spells
+  if (data.chars.length) menus.push(['People', null, 'character']);
   add('Places', mmPlaces(data));
   menus.push(['Spells', null, 'spells']);
   add('World', mmCards([{ cols: 5, cards: [

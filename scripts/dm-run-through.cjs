@@ -55,7 +55,7 @@ const walk = (b, fn) => {
   const names = [];
   part.forEach(b => walk(b, x => {
     if (x.title) names.push(x.title);
-    if (x.category === 'question_panel') names.push(x.label);
+    if (x.category === 'question_panel') names.push(x.label.replace(/^If Asked,\s*/, ''));
     for (const m of JSON.stringify([x.html || '']).matchAll(/\[\[block:([\w.-]+)/g)) if (!ids.has(m[1])) problems.push(`Jump link to missing "${m[1]}" (${x.label || x.id || x.type})`);
     (x.links || []).forEach(l => { if (!ids.has(l.to)) problems.push(`Jump button to missing "${l.to}"`); });
     if (x.category === 'question_panel' && !(x.questions || []).length) problems.push(`Empty question list "${x.label}"`);

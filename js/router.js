@@ -104,9 +104,10 @@ function updateSidebarActive(hash) {
     if (el.getAttribute('data-hash') === hash) el.classList.add('active');
   });
 
-  // An item's own page belongs under Items
+  // An item's own page belongs under Items, a person's under People
   var activeLink = document.querySelector('[data-hash="' + hash + '"]')
     || (hash.indexOf('item/') === 0 ? document.querySelector('[data-hash="items"]') : null)
+    || (hash.indexOf('character/') === 0 ? document.querySelector('[data-hash="character"]') : null)
     || (/^[a-z]+$/.test(hash) ? document.querySelector('.mega-link[data-hash^="' + (hash === 'region' ? 'nation' : hash) + '/"]') : null);
 
   // Highlight the top-bar menu that holds the current page
