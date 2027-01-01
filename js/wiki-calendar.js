@@ -187,7 +187,7 @@
       var r = Cal.regions[k];
       return '<button type="button" role="tab" class="cw-wx-tab cw-reg--' + k + '" data-region="' + k + '" aria-selected="' + (k === key ? 'true' : 'false') + '"><img src="' + r.img + '" alt=""><span class="cw-wx-tab-cap"><b>' + r.name + '</b><span>' + esc(r.tagline) + '</span></span></button>';
     }).join('');
-    return '<section class="cw-section cw-wx"><div class="cw-part"><span>PART FOUR</span><span></span></div><h2 class="cw-h2">Weather Across Pogglewog</h2>'
+    return '<section class="cw-section cw-wx"><h2 class="cw-h2">Weather Across Pogglewog</h2>'
       + '<div class="cw-wx-tabs" role="tablist" aria-label="Region">' + tabs + '</div>'
       + '<div class="cw-wx-panel cw-reg--' + key + '"><div class="cw-hero"><img class="cw-hero-img' + (key === 'sohot' ? ' cw-hero-img--sohot' : '') + '" src="' + R.img + '" alt="' + R.name + ' landscape">'
       + '<div class="cw-fx" aria-hidden="true">' + fxHtml(key) + '</div>' + (key === 'sohot' ? mirageSvg() : '')
@@ -206,13 +206,11 @@
 
   // ── Page ──────────────────────────────────────────────────────────
   function pageHtml() {
-    var tabs = [['cal', 'Calendar', 'Years, months and weeks'], ['wx', 'Weather', 'Seasons in all four regions']].map(function(t) {
-      return '<button type="button" role="tab" class="cw-tab" data-tab="' + t[0] + '" aria-selected="' + (STATE.tab === t[0] ? 'true' : 'false') + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></button>';
-    }).join('');
-    return '<div class="cw-page"><div class="cw-inner"><div class="cw-head"><div class="cw-eyebrow">WORLD · TIME</div><h1 class="cw-h1">Anavale Calendar</h1>'
-      + '<p class="cw-lede">Years, months and weeks across ' + L('region', 'caparia', 'Caparia') + ', ' + L('region', 'nombi', 'Nombi') + ', ' + L('region', 'sohot', 'Sohot') + ' and ' + L('region', 'jugabi', 'Jugabi') + ', and what the weather is doing while you count them.</p></div>'
-      + '<div class="cw-tabs" role="tablist" aria-label="Calendar page sections">' + tabs + '</div>'
-      + '<div class="cw-pane" id="cw-pane">' + (STATE.tab === 'cal' ? partYear() + partMonths() + partWeek() : partWeather()) + '</div></div></div>';
+    var wx = STATE.tab === 'wx';
+    var regions = L('region', 'caparia', 'Caparia') + ', ' + L('region', 'nombi', 'Nombi') + ', ' + L('region', 'sohot', 'Sohot') + ' and ' + L('region', 'jugabi', 'Jugabi');
+    return '<div class="cw-page"><div class="cw-inner"><div class="cw-head"><div class="cw-eyebrow">WORLD · ' + (wx ? 'SKY' : 'TIME') + '</div><h1 class="cw-h1">Anavale ' + (wx ? 'Weather' : 'Calendar') + '</h1>'
+      + '<p class="cw-lede">' + (wx ? 'Seasons and weather across ' + regions + '.' : 'Years, months and weeks across ' + regions + '.') + '</p></div>'
+      + '<div class="cw-pane" id="cw-pane">' + (wx ? partWeather() : partYear() + partMonths() + partWeek()) + '</div></div></div>';
   }
 
   // #history: the Anavale timeline, then every event and era players know.
@@ -236,16 +234,6 @@
     if (startTab === 'cal' || startTab === 'wx') STATE.tab = startTab;
     function draw() {
       el.innerHTML = pageHtml();
-      Array.prototype.forEach.call(el.querySelectorAll('.cw-tab'), function(b) {
-        b.addEventListener('click', function() {
-          STATE.tab = b.getAttribute('data-tab');
-          // Keep the address and the sidebar in step with the tab (no re-route).
-          var h = STATE.tab === 'wx' ? 'weather' : 'calendar';
-          if (root.history && root.history.replaceState) root.history.replaceState(null, '', '#' + h);
-          if (typeof root.updateSidebarActive === 'function') root.updateSidebarActive(h);
-          draw();
-        });
-      });
       Array.prototype.forEach.call(el.querySelectorAll('.cw-wx-tab'), function(b) {
         b.addEventListener('click', function() { STATE.region = b.getAttribute('data-region'); draw(); });
       });
