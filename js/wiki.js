@@ -1330,16 +1330,21 @@ var INDEX_PAGES = {
 };
 
 // The Bestiary, whole or one group of it (#creature/common)
-function renderBestiary(el, groupKey) {
-  var seen = indexRows(typeof CREATURES !== 'undefined' ? CREATURES : []);
+function renderBestiary(el, groupKey, regionId) {
+  // People with stat blocks (tier "humanoid") are not creatures
+  var seen = indexRows(typeof CREATURES !== 'undefined' ? CREATURES : []).filter(function(c) { return c.tier !== 'humanoid'; });
+  var region = regionId && mzFind(typeof REGIONS !== 'undefined' ? REGIONS : [], regionId);
+  var where = regionId ? (region ? region.name : titleCase(regionId)) : '';
+  if (regionId) seen = seen.filter(function(c) { return (c.regions || []).indexOf(regionId) >= 0; });
   var groups = indexGroups(seen, TIER_GROUPS.map(function(g) {
     return [g.label, function(c) { return g.tiers.indexOf(c.tier) >= 0; }];
   }));
   var one = TIER_GROUPS.filter(function(g) { return g.key === groupKey; })[0];
   if (one) {
-    renderIndexPage(el, 'creature', 'Bestiary', one.label + ' Creatures', null,
+    renderIndexPage(el, 'creature', 'Bestiary', one.label + ' Creatures' + (where ? ' of ' + where : ''), null,
       [['', groups.filter(function(g) { return g[0] === one.label; })[0][1]]],
-      [{ label: 'Creatures', hash: 'creatures' }, { label: one.label, hash: 'creature/' + one.key }]);
+      [{ label: 'Creatures', hash: 'creatures' }, { label: one.label, hash: 'creature/' + one.key }]
+        .concat(where ? [{ label: where, hash: 'creature/' + one.key + '/' + regionId }] : []));
   } else {
     renderIndexPage(el, 'creature', 'Bestiary', 'Creatures of Anavale', 'Every creature the Compendium has met so far.', groups);
   }
