@@ -16,6 +16,7 @@
 //   #city/solenveil        → City entry
 //   #creatures, #creature  → All creatures
 //   #creature/common       → One group (common, rare, dangerous)
+//   #creature/common/jugabi → One group in one region
 //   #region #nation #city #poi #org #character #species #lore
 //                          → Parent page listing everything of that kind
 //   #creature/fluffets     → Creature entry
@@ -60,7 +61,7 @@ function handleRoute() {
   else if (type === 'spells')        renderSpellsPage(el);
   else if (type === 'items' || (type === 'item' && !id)) renderItemsPage(el);
   else if (type === 'creatures' || type === 'creature') {
-    if (!id || TIER_GROUPS.some(function(g) { return g.key === id; })) renderBestiary(el, id);
+    if (!id || TIER_GROUPS.some(function(g) { return g.key === id; })) renderBestiary(el, id, hash.split('/')[2]);
     else                             renderCreature(id, el);
   }
   else if (type === 'faiths' || (type === 'religion' && !id)) renderFaiths(el);

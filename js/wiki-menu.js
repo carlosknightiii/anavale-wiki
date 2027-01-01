@@ -4,7 +4,8 @@
 //          Organizations), with a wide picture on top where there is one
 //   cards: picture cards (Faith & Religion, People, World)
 //   shelves: region pictures over rows of portraits (Creatures)
-// A name is always the link to its own page. Lists stop at ten with View All.
+// A name is always the link to its own page. Lists stop at ten, then View All
+// links to the full page.
 // ========================================================================
 
 var MENU_LIMIT = 10;
@@ -107,21 +108,15 @@ function mmRow(t, extra, noThumb) {
     + '<span class="mm-text">' + navLabel(t.label, t.vis) + '</span></a>';
 }
 
-// Rows in one or two columns, the first ten showing
-function mmList(rows, two) {
-  var html = rows.map(function(t, i) {
-    return mmRow(t, i >= MENU_LIMIT ? ' hidden' : '');
-  }).join('');
-  return '<div class="mm-list' + (two ? ' mm-list--two' : '') + '">' + html + '</div>' + mmMoreButton(rows.length);
+// Rows in one or two columns. Past ten, View All opens the page that
+// lists them all
+function mmList(rows, two, all) {
+  return '<div class="mm-list' + (two ? ' mm-list--two' : '') + '">'
+    + rows.slice(0, MENU_LIMIT).map(function(t) { return mmRow(t); }).join('') + '</div>'
+    + mmViewAll(rows.length, MENU_LIMIT, all);
 }
-function mmMoreButton(n, limit) {
-  return n > (limit || MENU_LIMIT) ? '<button type="button" class="mm-more" onclick="mmMore(this)">View All</button>' : '';
-}
-function mmMore(btn) {
-  var box = btn.closest('[data-more]') || btn.previousElementSibling;
-  box.querySelectorAll('[hidden]').forEach(function(el) { el.hidden = false; });
-  btn.remove();
-  loadMegaImages(box);
+function mmViewAll(n, limit, hash) {
+  return n > limit ? mmOpen('mm-head-link mm-viewall', hash) + 'View All</a>' : '';
 }
 
 // ── Choosing within a panel ─────────────────────────────────────────────
@@ -214,11 +209,11 @@ function mmPlaces(data) {
       }, []);
       var pic = (t.vis !== 'teaser' && t.img) ? '<div class="mm-pic">' + mmImg(anvThumb(t.img)) + '</div>' : '';
       return mmPane(group, n.id, n.id === first, '<div class="mm-detail' + (pic ? '' : ' no-pic') + '">' + pic
-        + '<div>' + mmName(t) + (towns.length ? mmHead('Cities and towns') + mmList(towns) : '') + '</div></div>');
+        + '<div>' + mmName(t) + (towns.length ? mmHead('Cities and towns') + mmList(towns, false, 'nation/' + n.id) : '') + '</div></div>');
     }).join('');
     if (x.pois.length) details += mmPane(group, 'landmarks', first === 'landmarks',
       mmHead('Landmarks & Points of Interest')
-      + mmList(x.pois.map(function(p) { return data.tile(p, 'poi'); }), true));
+      + mmList(x.pois.map(function(p) { return data.tile(p, 'poi'); }), true, 'poi'));
 
     var banner = mmBanner({ label: r.name, hash: 'region/' + r.id, img: r.art }, r.id);
     return mmPane('region', r.id, !i, '<div data-scope="' + group + '">' + banner
@@ -265,18 +260,18 @@ function mmCreatures(data) {
 
   var panes = tabs.map(function(x, i) {
     return mmPane('beast', x.r.id, !i, x.shelves.map(function(k) {
-      var faces = k.list.map(function(c, j) {
+      var faces = k.list.slice(0, MENU_SHELF).map(function(c) {
         var t = data.tile(c, 'creature');
-        return mmOpen('mm-face', t.hash, j >= MENU_SHELF ? ' hidden' : '')
+        return mmOpen('mm-face', t.hash)
           + mmThumb(t, 'mm-round') + '<span class="mm-face-name"><span class="mm-text">' + navLabel(t.label, t.vis) + '</span></span></a>';
       }).join('');
-      return '<div class="mm-shelf" data-more><div class="mm-shelf-label"><h4>' + esc(k.g.label) + '</h4>'
-        + mmMoreButton(k.list.length, MENU_SHELF) + '</div><div class="mm-faces">' + faces + '</div></div>';
+      return '<div class="mm-shelf"><div class="mm-shelf-label"><h4>' + esc(k.g.label) + '</h4>'
+        + mmViewAll(k.list.length, MENU_SHELF, 'creature/' + k.g.key + '/' + x.r.id) + '</div><div class="mm-faces">' + faces + '</div></div>';
     }).join(''));
   }).join('');
 
-  return '<div class="mega-inner" data-scope="beast"><div class="mm-regions">' + tiles + '</div>' + panes
-    + '<div class="mm-all">' + mmOpen('mm-head-link', 'creatures') + 'All Creatures</a></div></div>';
+  return '<div class="mega-inner" data-scope="beast">' + mmOpen('mm-head-link mm-title mm-top', 'creatures') + 'All Creatures</a>'
+    + '<div class="mm-regions">' + tiles + '</div>' + panes + '</div>';
 }
 
 // ── Organizations: type, then the organizations ─────────────────────────
@@ -297,7 +292,7 @@ function mmOrgs(data) {
   }).join('');
   var details = kinds.map(function(k, i) {
     return mmPane('org', k.label, !i, mmHead(k.label)
-      + mmList(k.list.map(function(o) { return data.tile(o, 'org'); }), true));
+      + mmList(k.list.map(function(o) { return data.tile(o, 'org'); }), true, 'org'));
   }).join('');
   return '<div class="mega-inner" data-scope="org"><div class="mm-split mm-split--two">'
     + '<div class="mm-col mm-col--tabs">' + tabs + '</div><div class="mm-col mm-col--detail">' + details + '</div></div></div>';
@@ -309,16 +304,16 @@ function mmCards(groups) {
   return '<div class="mega-inner">' + groups.map(function(g) {
     if (!g.cards.length) return '';
     var head = g.head ? (g.hash ? mmOpen('nav-head mm-head-link', g.hash) + esc(g.head) + '</a>' : mmHead(g.head)) : '';
-    return head + '<div class="mm-cards mm-cards--' + g.cols + '">' + g.cards.map(function(c, i) {
+    return head + '<div class="mm-cards mm-cards--' + g.cols + '">' + g.cards.slice(0, MENU_LIMIT).map(function(c) {
       var src = c.vis === 'teaser' ? '' : c.img;
-      return mmOpen('mm-card', c.hash, i >= MENU_LIMIT ? ' hidden' : '')
+      return mmOpen('mm-card', c.hash)
         + '<span class="mm-art mm-art--' + (g.shape || 'std') + (src ? '' : ' is-empty') + '">'
         + (src ? mmImg(anvThumb(src)) : '<span aria-hidden="true">' + esc(navSortName(c.label).charAt(0)) + '</span>')
         + (c.emblem ? mmImg(c.emblem, 'mm-emblem') : '') + '</span>'
         + '<span class="mm-card-name"><span class="mm-text">' + navLabel(c.label, c.vis) + '</span></span>'
         + (c.line ? '<span class="mm-line">' + esc(c.line) + '</span>' : '')
         + '</a>';
-    }).join('') + '</div>' + mmMoreButton(g.cards.length);
+    }).join('') + '</div>' + mmViewAll(g.cards.length, MENU_LIMIT, g.all);
   }).join('') + '</div>';
 }
 
@@ -364,10 +359,10 @@ function buildSidebar() {
 
   // Items has its own page
   if (typeof renderItemsPage === 'function') menus.push(['Items', null, 'items']);
-  else if (items.length) add('Items', mmCards([{ cols: 5, cards: items.map(function(x) { return data.tile(x, 'item'); }) }]));
+  else if (items.length) add('Items', mmCards([{ all: 'items', cols: 5, cards: items.map(function(x) { return data.tile(x, 'item'); }) }]));
 
   add('Organizations', mmOrgs(data));
-  if (data.chars.length) add('People', mmCards([{ head: 'Characters', cols: 5, cards: data.chars.map(function(c) { return data.tile(c, 'character'); }) }]));
+  if (data.chars.length) add('People', mmCards([{ head: 'Characters', all: 'character', cols: 5, cards: data.chars.map(function(c) { return data.tile(c, 'character'); }) }]));
   add('Places', mmPlaces(data));
   menus.push(['Spells', null, 'spells']);
   add('World', mmCards([{ cols: 5, cards: [
