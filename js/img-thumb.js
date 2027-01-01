@@ -1,7 +1,7 @@
 /* Small copies of pictures for lists. A picture stored under t1/ has a
    thumbnail at the same path under t1-thumb/; any other URL is used as is. */
 window.anvThumb = function(url) {
-  return typeof url === 'string' ? url.replace(/(\/storage\/v1\/object\/public\/[^/]+)\/t1\//, '$1/t1-thumb/') : url;
+  return typeof url === 'string' ? url.replace(/(\/(?:storage\/v1\/object\/public|media)\/[^/]+)\/t1\//, '$1/t1-thumb/') : url;
 };
 /* A canvas as a WebP blob. Safari cannot write WebP itself, so there the
    encoder in js/vendor/webp/ (from @jsquash/webp 1.4.0) is loaded on demand.
@@ -54,3 +54,13 @@ window.anvMakeThumb = function(blob) {
     img.src = src;
   });
 };
+/* If the website's copy of a picture ever fails to load, show the one in
+   Supabase instead. Capture phase, so it runs before a page's own onerror. */
+window.addEventListener('error', function(e) {
+  var el = e.target, src = el && el.tagName === 'IMG' ? el.getAttribute('src') : '';
+  var m = src && src.match(/^(?:https:\/\/carlosknightiii\.github\.io\/anavale-wiki\/)media\/((?:world-images|character-photos)\/.*)$/);
+  if (!m) return;
+  e.stopImmediatePropagation();
+  el.removeAttribute('srcset');
+  el.src = 'https://ebppsgaftzyvftemfeom.supabase.co/storage/v1/object/public/' + m[1];
+}, true);

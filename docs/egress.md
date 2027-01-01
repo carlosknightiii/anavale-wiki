@@ -64,3 +64,14 @@ Every page was loaded in a test browser that answered picture requests with grey
 - Open: large wiki cards still load the 1200px file; an 800px copy would need a one-time download of the originals.
 - Open: some pictures shipped with the site are larger than shown. GitHub Pages serves them, so they cost no Supabase egress.
 - For a new place that shows a database picture small: wrap the address in `anvThumb()`.
+
+## Pictures served by GitHub Pages
+`.github/workflows/mirror-pictures.yml` runs hourly and `scripts/mirror-pictures.mjs` copies database pictures from Supabase into `media/`, then points the row at the copy once the website serves it.
+- Uploads do not change: DM Tools still uploads to Supabase, which keeps every original.
+- All pictures are copied, hidden ones too (DM, 2027-01-01: players do not use GitHub). Player character portraits stay in Supabase.
+- `media/` is written by the job only.
+- If a copy fails to load, `js/img-thumb.js` shows the Supabase picture instead.
+- New pictures in spells, religions, town extras and Field Guide blocks are copied but keep their Supabase link.
+- `node scripts/mirror-pictures.mjs check --originals` compares every linked copy with Supabase.
+- If a run fails GitHub emails the owner. If the job stops, new pictures simply stay on Supabase.
+- GitHub turns scheduled jobs off after 60 days with no repo activity; turn it back on in the Actions tab.
