@@ -1306,12 +1306,7 @@ var INDEX_PAGES = {
         return [k.label, function(o) { return k.types.indexOf(o.type || o.org_type || '') >= 0; }];
       }), 'Other'));
   },
-  character: function(el) {
-    renderIndexPage(el, 'character', 'People', 'Characters of Anavale', 'The people, gods and notable creatures you have heard of.',
-      indexGroups(indexRows(typeof CHARACTERS !== 'undefined' ? CHARACTERS : []), CHARACTER_GROUPS.map(function(g) {
-        return [g[0], function(c) { return g[1].indexOf(c.category) >= 0; }];
-      })));
-  },
+  character: function(el) { renderPeoplePage(el); },
   species: function(el) {
     var list = (typeof SPECIES !== 'undefined' ? SPECIES : []).filter(function(s) { return s.player_facing !== false; });
     renderIndexPage(el, 'species', 'People of Anavale', 'The Peoples of Anavale', 'Who you might meet on the road.',
@@ -1328,6 +1323,139 @@ var INDEX_PAGES = {
       })));
   }
 };
+
+// ── People: search and filters, like the Items page (DM 2027-01-01) ─────
+// A rumoured person is found by name and type only, so a filter never tells
+// more about them than their own page does.
+var _pp = null;
+
+// Veilstepped are left out on purpose: they pass as other peoples, so a
+// filter for them would give one away
+var PP_PEOPLES = [
+  ['brightblood', 'Brightblood (aasimar)'], ['duskborn', 'Duskborn (tiefling)'],
+  ['glimmerkin', 'Glimmerkin (gnome)'], ['hearthbound', 'Hearthbound (halfling)'],
+  ['rootwalker', 'Rootwalker (orc)'], ['scalegrace', 'Scalegrace (dragonborn)'],
+  ['solmeri', 'Solmeri (human)'], ['stonemarked', 'Stonemarked (dwarf)'],
+  ['tallwalker', 'Tallwalker (goliath)'], ['verdathi', 'Verdathi (elf)']
+];
+
+function ppPeople(c) {
+  var v = String(c.vis_species || '').toLowerCase();
+  if (v === 'human') return 'solmeri';
+  var hit = PP_PEOPLES.filter(function(p) { return v.indexOf(p[0]) === 0; })[0];
+  return hit ? hit[0] : '';
+}
+
+// Towns and regions a person is tied to: their listed places, and any town
+// or region named in the location their page shows
+function ppPlaces(c) {
+  var cities  = indexRows(typeof CITIES !== 'undefined' ? CITIES : []);
+  var nations = indexRows(typeof NATIONS !== 'undefined' ? NATIONS : []);
+  var pois    = indexRows(typeof POIS !== 'undefined' ? POIS : []);
+  var plain = function(s) { return String(s || '').toLowerCase().replace(/-/g, ' '); };
+  var where = plain(c.location);
+  var towns = [], regions = [];
+  function addRegion(r) { if (r && regions.indexOf(r) < 0) regions.push(r); }
+  function addTown(t) { if (towns.indexOf(t) < 0) towns.push(t); addRegion(t.region); }
+  (Array.isArray(c.associated) ? c.associated : []).forEach(function(a) {
+    var hit = a.collection === 'cities' ? mzFind(cities, a.id)
+      : a.collection === 'nations' ? mzFind(nations, a.id)
+      : a.collection === 'pois' ? mzFind(pois, a.id) : null;
+    if (!hit) return;
+    if (a.collection === 'cities') addTown(hit); else addRegion(hit.region);
+  });
+  cities.forEach(function(t) { if (where.indexOf(plain(t.name)) >= 0) addTown(t); });
+  nations.forEach(function(n) { if (where.indexOf(plain(n.name)) >= 0) addRegion(n.region); });
+  ['caparia', 'jugabi', 'nombi', 'sohot'].forEach(function(r) { if (where.indexOf(r) >= 0) addRegion(r); });
+  return { towns: towns, regions: regions };
+}
+
+function ppRows() {
+  return indexRows(typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).map(function(c) {
+    var open = getVisibility(c) !== 'teaser';
+    var places = open ? ppPlaces(c) : { towns: [], regions: [] };
+    var group = CHARACTER_GROUPS.filter(function(g) { return g[1].indexOf(c.category) >= 0; })[0];
+    return {
+      c: c,
+      type: group ? group[0] : 'Others',
+      people: open ? ppPeople(c) : '',
+      towns: places.towns,
+      regions: places.regions,
+      text: (open ? [c.name, c.role, c.location, c.affiliation, c.summary] : [c.name]).join(' ').toLowerCase()
+    };
+  });
+}
+
+function renderPeoplePage(el) {
+  _pp = _pp || { q: '', type: '', region: '', town: '', people: '' };
+  var rows = ppRows();
+  var regionNames = typeof REGIONS !== 'undefined' ? REGIONS : [];
+
+  var towns = [];
+  rows.forEach(function(r) { r.towns.forEach(function(t) { if (towns.indexOf(t) < 0) towns.push(t); }); });
+
+  // Only offer choices that someone matches
+  var choices = {
+    type: CHARACTER_GROUPS.map(function(g) { return [g[0], g[0]]; }).concat([['Others', 'Others']])
+      .filter(function(o) { return rows.some(function(r) { return r.type === o[0]; }); }),
+    region: ['caparia', 'jugabi', 'nombi', 'sohot']
+      .filter(function(id) { return rows.some(function(r) { return r.regions.indexOf(id) >= 0; }); })
+      .map(function(id) { var r = mzFind(regionNames, id); return [id, r ? r.name : titleCase(id)]; }),
+    town: towns.sort(navByName).map(function(t) { return [t.id, navSortName(t.name)]; }),
+    people: PP_PEOPLES.filter(function(p) { return rows.some(function(r) { return r.people === p[0]; }); })
+  };
+  var field = function(key, label) {
+    return '<div class="it-field it-field-cat"><label for="pp-' + key + '">' + label + '</label>'
+      + '<select class="it-select" id="pp-' + key + '" data-pp="' + key + '"><option value="">All</option>'
+      + choices[key].map(function(o) {
+          return '<option value="' + esc(o[0]) + '"' + (o[0] === _pp[key] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+        }).join('')
+      + '</select></div>';
+  };
+
+  renderListPage(el, {
+    category: 'People', title: 'Characters of Anavale',
+    subtitle: 'The people, gods and notable creatures you have heard of',
+    sections: [['', '<div class="wiki-body"><div class="it-lib">'
+      + '<div class="it-filters pp-filters">'
+      + '<div class="it-field"><label for="pp-search">Search</label><input class="it-input" id="pp-search" data-pp="q" placeholder="Search people&#8230;" value="' + esc(_pp.q) + '"></div>'
+      + field('type', 'Type') + field('region', 'Region') + field('town', 'Town') + field('people', 'People')
+      + '</div>'
+      + '<div class="it-count"><span id="pp-count" role="status"></span> <a href="#character" id="pp-clear" hidden>Clear filters</a></div>'
+      + '<div id="pp-list"></div></div></div>']]
+  });
+
+  function draw() {
+    var q = _pp.q.trim().toLowerCase();
+    var hits = rows.filter(function(r) {
+      return (!_pp.type || r.type === _pp.type)
+        && (!_pp.region || r.regions.indexOf(_pp.region) >= 0)
+        && (!_pp.town || r.towns.some(function(t) { return t.id === _pp.town; }))
+        && (!_pp.people || r.people === _pp.people)
+        && (!q || r.text.indexOf(q) >= 0);
+    });
+    document.getElementById('pp-count').textContent = hits.length + (hits.length === 1 ? ' person' : ' people');
+    document.getElementById('pp-clear').hidden = !Object.keys(_pp).some(function(k) { return _pp[k]; });
+    document.getElementById('pp-list').innerHTML = choices.type.map(function(o) {
+      var list = hits.filter(function(r) { return r.type === o[0]; }).map(function(r) { return r.c; }).sort(navByName);
+      return list.length ? '<h2 class="pp-head">' + esc(o[0]) + '</h2>' + indexCards('character', list) : '';
+    }).join('') || '<p>No one matches these filters.</p>';
+  }
+
+  el.querySelectorAll('[data-pp]').forEach(function(input) {
+    input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function() {
+      _pp[input.getAttribute('data-pp')] = input.value;
+      draw();
+    });
+  });
+  document.getElementById('pp-clear').addEventListener('click', function(e) {
+    e.preventDefault();
+    Object.keys(_pp).forEach(function(k) { _pp[k] = ''; });
+    el.querySelectorAll('[data-pp]').forEach(function(input) { input.value = ''; });
+    draw();
+  });
+  draw();
+}
 
 // The Bestiary, whole or one group of it (#creature/common)
 function renderBestiary(el, groupKey, regionId) {
