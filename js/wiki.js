@@ -1003,7 +1003,7 @@ function renderGigglegloom(el) {
   var typeDots = GIGGLEGLOOM_TYPES.map(function(t) { return '<span class="gg-ib-type gg-c-' + t.id + '">' + ggIcon(t) + esc(t.name) + '</span>'; }).join('');
 
   renderMagazine(el, {
-    crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Gigglegloom' }],
+    template: 'none', crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Gigglegloom' }],
     accent: 'mz-accent-gold',
     hero: { img: 'assets/images/lore/gigglegloom-whimsy.webp' },
     eyebrow: 'Magic',
@@ -1085,7 +1085,7 @@ function renderColor(el) {
     + '<p>This is the goal of those who cause the Dimming. Not conquest. Not cruelty for its own sake. Simply <em>quietude.</em></p>';
 
   renderMagazine(el, {
-    crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Color & The Dimming' }],
+    template: 'none', crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Color & The Dimming' }],
     accent: 'mz-accent-gold',
     hero: { art: '<div class="clr-hero-art" aria-hidden="true"></div>' },
     eyebrow: 'Magic',
@@ -1115,18 +1115,17 @@ function renderColor(el) {
 }
 
 var GOD_GLOOMS = { oro: ['bubbleseed', 'flamerage'], nara: ['featherflow'], thyun: ['steelfist'] };
+var GOD_CFG = {
+  oro:     { accent: 'var(--gold)',       faith: 'Brightcreed', faithHash: 'religion/brightcreed' },
+  nara:    { accent: 'var(--green)',      faith: 'Brightcreed', faithHash: 'religion/brightcreed' },
+  thyun:   { accent: 'var(--blue)',       faith: 'Stillkeep',   faithHash: 'religion/stillkeep'   },
+  solvara: { accent: 'var(--purple)',     faith: 'Veilborn',    faithHash: 'religion/veilborn'    },
+  grak:    { accent: 'var(--text-muted)', faith: null,          faithHash: null                   }
+};
 
 function renderGods(el) {
   var chars    = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
   var godOrder = ['oro', 'nara', 'thyun', 'solvara', 'grak'];
-
-    var GOD_CFG = {
-    oro:     { accent: 'var(--gold)', faith: 'Brightcreed', faithHash: 'religion/brightcreed' },
-    nara:    { accent: 'var(--green)', faith: 'Brightcreed', faithHash: 'religion/brightcreed' },
-    thyun:   { accent: 'var(--blue)', faith: 'Stillkeep',   faithHash: 'religion/stillkeep'   },
-    solvara: { accent: 'var(--purple)', faith: 'Veilborn',    faithHash: 'religion/veilborn'    },
-    grak:    { accent: 'var(--text-muted)', faith: null,               faithHash: null                   },
-  };
 
   var cardsHtml = '';
   godOrder.forEach(function(godId) {
@@ -1150,27 +1149,16 @@ function renderGods(el) {
       ? '<div onclick="navigate(\'' + esc(cfg.faithHash) + '\')" style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--border-mid);font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;font-weight:700;color:var(--gold);text-decoration:underline;text-underline-offset:3px;cursor:pointer;">' + esc(cfg.faith) + '</div>'
       : '<div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--border-mid);font-size:0.72rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink-faint);font-style:italic;">No worshippers</div>';
 
-    var appearanceHtml = c.appearance
-      ? '<div style="margin-top:0.85rem;"><div style="font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;color:' + accent + ';font-weight:700;margin-bottom:0.3rem;">Appearance</div>'
-        + '<p style="font-size:0.88rem;line-height:1.7;color:var(--text);margin:0;">' + esc(c.appearance) + '</p></div>'
-      : '';
-
-    var gigHtml = c.gigglegloom_relationship
-      ? '<div style="margin-top:0.85rem;"><div style="font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;color:' + accent + ';font-weight:700;margin-bottom:0.3rem;">Gigglegloom</div>'
-        + '<p style="font-size:0.88rem;line-height:1.7;color:var(--text);margin:0;">' + esc(c.gigglegloom_relationship) + '</p>'
-        + (GOD_GLOOMS[godId] ? gloomArt(GOD_GLOOMS[godId]) : '') + '</div>'
-      : '';
-
     var cardStyle = 'background:var(--parchment-light);border-radius:var(--card-radius);border:1px solid var(--border-mid);border-left:4px solid ' + accent + ';overflow:hidden;display:flex;flex-direction:column;';
     if (isGrak) cardStyle = 'background:var(--surface-3);border-radius:var(--card-radius);border:1px solid var(--border);border-left:3px solid var(--text-faint);overflow:hidden;display:flex;flex-direction:column;';
 
     cardsHtml += '<div style="' + cardStyle + '">'
       + imgHtml
       + '<div class="god-card-body' + (c.image ? ' has-image' : '') + '">'
-      + '<div style="font-family:var(--font-serif);font-size:1.4rem;font-weight:400;color:var(--ink);margin-bottom:0.2rem;' + (c.image ? 'margin-top:1.25rem;' : '') + '">' + esc(c.name) + '</div>'
+      + '<div class="god-card-name' + (c.image ? ' has-image' : '') + '"><span class="wiki-link" data-nav="character/' + esc(c.id) + '" onclick="navigate(\'character/' + esc(c.id) + '\')">' + esc(c.name) + '</span></div>'
       + '<div style="font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;font-weight:700;color:' + accent + ';margin-bottom:0.75rem;">' + esc(m.domain || '') + '</div>'
       + '<p style="font-size:0.94rem;line-height:1.78;color:var(--text);margin:0;">' + esc(c.player_knowledge || c.summary || '') + '</p>'
-      + appearanceHtml + gigHtml + faithHtml
+      + faithHtml
       + '</div></div>';
   });
 
@@ -1186,10 +1174,15 @@ function renderGods(el) {
     + '<div class="entry-card" onclick="navigate(\'religion/veilborn\')" style="cursor:pointer;border-left:4px solid var(--purple);"><div class="entry-name">Veilborn</div><div class="entry-tag">Solvara · Shadow · Hidden Truth</div><div class="entry-body">Solvara knows what actually happened at the Partition and has told no one. The Veilborn consider this correct.</div></div>'
     + '</div>';
 
-  el.innerHTML = pageHeader('Theology', 'Gods of Anavale', 'Five gods shaped this world. Four of them are still trying to save it.')
-    + '<div class="wiki-body">' + partitionHtml + '</div>'
-    + '<div class="gods-grid">' + cardsHtml + '</div>'
-    + '<div class="wiki-body"><div class="section-heading">Three Ways of Understanding</div><p>The gods are real. The disagreement is about what that means.</p>' + religionCardsHtml + '</div>';
+  renderListPage(el, {
+    category: 'Theology', title: 'Gods of Anavale', subtitle: 'Five gods shaped this world. Four of them are still trying to save it.',
+    art: LIST_ART.gods, counts: [['Gods', 5], ['Faiths', 3]],
+    sections: [
+      ['The Partition', '<div class="wiki-body">' + partitionHtml + '</div>'],
+      ['The Gods', '<div class="gods-grid">' + cardsHtml + '</div>'],
+      ['Three Ways of Understanding', '<p>The gods are real. The disagreement is about what that means.</p>' + religionCardsHtml]
+    ]
+  });
 }
 
 function renderRumors(el) {
@@ -1217,18 +1210,22 @@ function renderRumors(el) {
       + '</div>';
   }).join('');
 
-  el.innerHTML = pageHeader('Hearsay', 'Rumours & Hearsay', 'Unverified. Potentially significant. Definitely interesting.')
-    + '<div class="wiki-body">'
-    + '<p>The following accounts have been gathered from various sources across Pogglewog. The editorial committee takes no responsibility for their accuracy. The editorial committee does note, however, that several rumors from the previous edition that were considered implausible have since been confirmed.</p>'
-    + rumorHtml
-    + '</div>';
+  var intro = '<p>The following accounts have been gathered from various sources across Pogglewog. The editorial committee takes no responsibility for their accuracy. The editorial committee does note, however, that several rumors from the previous edition that were considered implausible have since been confirmed.</p>';
+  renderListPage(el, {
+    category: 'Hearsay', title: 'Rumours & Hearsay', subtitle: 'Unverified. Potentially significant. Definitely interesting.',
+    art: LIST_ART.rumors, counts: [['Rumours', rumors.length]],
+    sections: [['', '<div class="wiki-body">' + intro + '<div class="rumor-grid">' + rumorHtml + '</div></div>']]
+  });
 }
 
 // Every visible creature together, grouped by tier
 // ══ PARENT PAGES ═════════════════════════════════════════════════════════════
 // Every entry URL (#org/<id>) has a parent (#org) that lists what is under it.
+// A group mostly without pictures gets small rows instead of big letter tiles
 function indexCards(type, list) {
-  return '<div class="nx-creatures nx-creatures--grid">' + list.map(function(x) {
+  var pictured = list.filter(function(x) { return x.image && getVisibility(x) !== 'teaser'; }).length;
+  var compact = pictured * 2 < list.length;
+  return '<div class="nx-creatures nx-creatures--grid' + (compact ? ' is-compact' : '') + '">' + list.map(function(x) {
     var hash = type + '/' + x.id, vis = getVisibility(x);
     var art = x.image && vis !== 'teaser'
       ? '<img src="' + esc(anvThumb(x.image)) + '" alt="" loading="lazy" decoding="async">'
@@ -1239,12 +1236,15 @@ function indexCards(type, list) {
 }
 
 // groups: [[heading or '', rows]]; empty groups are left out
-function renderIndexPage(el, type, category, title, subtitle, groups) {
-  var body = groups.filter(function(g) { return g[1].length; }).map(function(g) {
-    return (g[0] ? '<div class="section-heading">' + esc(g[0]) + '</div>' : '')
-      + indexCards(type, g[1].slice().sort(navByName));
-  }).join('');
-  el.innerHTML = pageHeader(category, title, subtitle) + '<div class="wiki-body">' + body + '</div>';
+function renderIndexPage(el, type, category, title, subtitle, groups, crumbs) {
+  var shown = groups.filter(function(g) { return g[1].length; });
+  var total = shown.reduce(function(n, g) { return n + g[1].length; }, 0);
+  var counts = [['Entries', total]].concat(shown.filter(function(g) { return g[0]; })
+    .map(function(g) { return [g[0], g[1].length]; }));
+  renderListPage(el, {
+    category: category, title: title, subtitle: subtitle, art: LIST_ART[type], crumbs: crumbs, counts: counts,
+    sections: shown.map(function(g) { return [g[0], indexCards(type, g[1].slice().sort(navByName))]; })
+  });
 }
 
 function indexRows(list) {
@@ -1338,8 +1338,8 @@ function renderBestiary(el, groupKey) {
   var one = TIER_GROUPS.filter(function(g) { return g.key === groupKey; })[0];
   if (one) {
     renderIndexPage(el, 'creature', 'Bestiary', one.label + ' Creatures', null,
-      [['', groups.filter(function(g) { return g[0] === one.label; })[0][1]]]);
-    el.insertAdjacentHTML('afterbegin', breadcrumb([{ label: 'Creatures', hash: 'creatures' }, { label: one.label, hash: 'creature/' + one.key }]));
+      [['', groups.filter(function(g) { return g[0] === one.label; })[0][1]]],
+      [{ label: 'Creatures', hash: 'creatures' }, { label: one.label, hash: 'creature/' + one.key }]);
   } else {
     renderIndexPage(el, 'creature', 'Bestiary', 'Creatures of Anavale', 'Every creature the Compendium has met so far.', groups);
   }
@@ -1481,14 +1481,15 @@ function renderFaiths(el) {
         + '<div class="entry-body">' + esc(r.summary || '') + '</div></div>';
     }).join('');
   renderMagazine(el, {
-    crumbs: [{ label: 'Home', hash: 'home' }, { label: 'Faith & Religion' }],
+    template: 'list',
     accent: 'mz-accent-gold',
-    hero: { img: 'assets/images/lore/gigglegloom-banner-v2.webp', caption: '' },
+    hero: { img: LIST_ART.faiths, caption: '' },
     eyebrow: 'Theology',
     title: 'Faith & Religion',
     epithet: 'The same gods, understood in very different ways.',
     lede: '<p>Five gods shaped <strong>Anavale</strong>, and the faiths that follow them disagree about what the Partition meant. Read about <a class="wiki-link" href="#gods">the gods themselves</a>, or choose a faith.</p>',
-    sections: [['The Faiths', '<div class="entry-grid">' + cards + '</div>']]
+    sections: [['The Faiths', '<div class="entry-grid">' + cards + '</div>']],
+    infobox: { name: 'Faith & Religion', sub: 'Theology', rows: [['Faiths', String(all.filter(function(r) { return getVisibility(r) !== 'hidden'; }).length)]] }
   });
 }
 
@@ -1496,8 +1497,7 @@ function renderFaiths(el) {
 // minus the parts that belong to one character (favorites, prepared).
 function renderSpellsPage(el) {
   _sb = { q: '', type: '', lv: '', ct: '', sk: 'name', sd: 1, open: {} };
-  el.innerHTML = pageHeader('Magic', 'Gigglegloom Spellbook', 'Known spells of Anavale\'s practitioners')
-    + '<div class="wiki-body"><div class="sb-lib">'
+  var lib = '<div class="wiki-body"><div class="sb-lib">'
     + '<div class="sb-filters">'
     + '<label class="sb-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
     + '<input id="sb-search" type="text" placeholder="Search name, school or what it does" aria-label="Search spells"></label>'
@@ -1513,6 +1513,10 @@ function renderSpellsPage(el) {
     + '<div id="sb-list"><div class="sb-empty">Opening the spellbook&hellip;</div></div>'
     + '</div></div>';
 
+  renderListPage(el, {
+    category: 'Magic', title: 'Gigglegloom Spellbook', subtitle: 'Known spells of Anavale\'s practitioners',
+    art: LIST_ART.spells, counts: [['Spells', '\u2026']], sections: [['', lib]]
+  });
   initSpellbook();
 }
 
@@ -1614,8 +1618,7 @@ function renderItemsPage(el) {
   var cats = [];
   itVisible().forEach(function(i) { if (cats.indexOf(itCategory(i)) < 0) cats.push(itCategory(i)); });
   var option = function(value, label, selected) { return '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>'; };
-  el.innerHTML = pageHeader('Gear', 'Items', 'Gear, goods and curiosities found across Anavale')
-    + '<div class="wiki-body"><div class="it-lib">'
+  var lib = '<div class="wiki-body"><div class="it-lib">'
     + '<div class="it-filters">'
     + '<div class="it-field"><label for="it-search">Search</label><input class="it-input" id="it-search" placeholder="Search items&#8230;" value="' + esc(_it.q) + '"></div>'
     + '<div class="it-field it-field-cat"><label for="it-cat">Category</label><select class="it-select" id="it-cat">' + option('', 'All', _it.cat)
@@ -1626,6 +1629,11 @@ function renderItemsPage(el) {
     + '<div class="it-count" id="it-count" role="status"></div>'
     + '<table class="it-table"><thead><tr id="it-head"></tr></thead><tbody id="it-body"></tbody></table>'
     + '</div></div>';
+
+  renderListPage(el, {
+    category: 'Gear', title: 'Items', subtitle: 'Gear, goods and curiosities found across Anavale', art: LIST_ART.items,
+    counts: [['Items', itVisible().length], ['Categories', cats.length]], sections: [['', lib]]
+  });
 
   document.getElementById('it-search').addEventListener('input', function() { _it.q = this.value; renderItems(); });
   document.getElementById('it-cat').addEventListener('change', function() { _it.cat = this.value; renderItems(); });
@@ -1772,16 +1780,12 @@ function renderNation(id, el) {
   if (vis === 'hidden') { renderNotFound(el, 'nation/' + id); return; }
 
   if (vis === 'teaser') {
-    el.innerHTML = breadcrumb([
-        { label: titleCase(nation.region), hash: 'region/' + nation.region },
-        { label: nation.name, hash: 'nation/' + id }
-      ])
-      + pageHeader(titleCase(nation.region) + ' · Nation', nation.name, nation.summary)
-      + '<div class="wiki-body">'
-      + entryImage(nation.image, nation.name)
-      + '<p>' + esc(nation.summary) + '</p>'
-      + teaserFooter('nation')
-      + '</div>';
+    renderMagazine(el, {
+      crumbs: [{ label: titleCase(nation.region), hash: 'region/' + nation.region }, { label: nation.name, hash: 'nation/' + id }],
+      accent: 'nx-k-' + nation.id, hero: { img: nation.image, caption: nation.name },
+      eyebrow: titleCase(nation.region) + ' \u00b7 Nation', title: nation.name, epithet: nation.summary || '',
+      lede: '<p>' + esc(nation.summary) + '</p>', after: teaserFooter('nation')
+    });
     return;
   }
 
@@ -1799,14 +1803,21 @@ function renderNation(id, el) {
 //   eyebrow, title, epithet, motto,
 //   lede: html, sections: [[title, html]], after: html,
 //   infobox: { name, sub, figure: {img, caption, round}, motto, rows: [[label, html]], extra: html }
+//   template: 'std' (default, one entry) | 'list' (a grid of entries) |
+//             'none' (the unique World pages keep their own look)
 // }
+// The two wiki page templates (DM 2026-12-31): every page but the unique ones
+// is a Standard page or a List page. Layout is in css/wiki.css, .nx-page.tpl.
 function renderMagazine(el, o) {
   var acc = o.accent || 'mz-accent-gold';
   var h = o.hero || {};
   var sections = (o.sections || []).filter(function(s) { return s && s[1]; });
+  var tpl = o.template === 'none' ? '' : ' tpl tpl-' + (o.template || 'std');
+  // On a template page a portrait picture is shown large, with the title beside it
+  if (tpl && h.img && h.portrait) h = { img: h.img, showcase: true };
 
   var hero = '<header class="nx-hero ' + acc + (h.img ? (h.showcase ? ' is-showcase' : h.portrait ? ' is-portrait' : ' has-img') : '') + '">'
-    + (h.img && h.showcase ? '<img decoding="async" class="nx-hero-show" src="' + esc(h.img) + '" alt="' + esc(o.title) + '">' : '')
+    + (h.img && h.showcase ? '<img decoding="async" class="nx-hero-show" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
     + (h.img && !h.portrait && !h.showcase ? '<img loading="lazy" decoding="async" class="nx-hero-img" src="' + esc(h.img) + '" alt="' + esc(h.caption || o.title) + '">' : '')
     + (h.img && h.portrait ? '<img loading="lazy" decoding="async" class="nx-hero-portrait" src="' + esc(h.img) + '" alt="' + esc(o.title) + '" onerror="this.style.display=\'none\'">' : '')
     + (!h.img && h.emblem ? '<img class="nx-hero-sigil" src="' + esc(h.emblem) + '" alt="" aria-hidden="true">' : '')
@@ -1842,13 +1853,13 @@ function renderMagazine(el, o) {
   }
 
   el.innerHTML = (o.crumbs && o.crumbs.length ? breadcrumb(o.crumbs) : '')
-    + '<div class="nx-page ' + acc + '" id="mz-page-' + esc(pageId) + '">'
+    + '<div class="nx-page ' + acc + tpl + '" id="mz-page-' + esc(pageId) + '">'
     + hero
     + '<div class="nx-layout' + (ibHtml ? '' : ' no-infobox') + '">'
       + '<article class="nx-article nation-body">'
         + (o.lede ? '<div class="nx-lede">' + o.lede + '</div>' : '')
         + sections.map(function(s) {
-            return '<section class="nx-sec" id="mz-' + nxSlug(s[0]) + '"><h2 class="nx-sec-h">' + esc(s[0]) + '</h2><div class="nx-body">' + s[1] + '</div></section>';
+            return '<section class="nx-sec"' + (s[0] ? ' id="mz-' + nxSlug(s[0]) + '"><h2 class="nx-sec-h">' + esc(s[0]) + '</h2>' : '>') + '<div class="nx-body">' + s[1] + '</div></section>';
           }).join('')
         + (o.after || '')
       + '</article>'
@@ -1856,6 +1867,37 @@ function renderMagazine(el, o) {
     + '</div>'
     + '</div>';
 }
+
+// A List page: header picture, counts in the infobox, then the grid.
+// o = { category, title, subtitle, art, accent, crumbs, counts: [[label, n]], sections }
+function renderListPage(el, o) {
+  var acc = o.accent || 'mz-accent-gold';
+  renderMagazine(el, {
+    template: 'list', crumbs: o.crumbs, accent: acc,
+    hero: { img: o.art }, eyebrow: o.category, title: o.title, epithet: o.subtitle || '',
+    sections: o.sections,
+    infobox: { name: o.title, sub: o.category,
+      rows: (o.counts || []).map(function(c) { return [c[0], String(c[1])]; }) }
+  });
+}
+
+// Header pictures for the List pages, all from art the site already has
+var LIST_ART = {
+  region:    'assets/images/pogglewog-map.webp',
+  nation:    'assets/images/calendar/solenveil-map.webp',
+  city:      'assets/images/calendar/gobblewump-map.webp',
+  poi:       'assets/images/calendar/partition-scar.webp',
+  org:       'assets/images/regions/img-caparia-landscape.webp',
+  character: 'assets/images/regions/img-caparia-Reveltown.webp',
+  species:   'assets/images/regions/tavern-market-disctrict.webp',
+  lore:      'assets/images/lore/partition.webp',
+  creature:  'assets/images/regions/img-jugabi-landscape.webp',
+  items:     'assets/images/regions/tavern-market-disctrict.webp',
+  spells:    'assets/images/lore/gigglegloom-whimsy.webp',
+  faiths:    'assets/images/lore/gigglegloom-banner-v2.webp',
+  gods:      'assets/images/lore/worship-brightcreed.webp',
+  rumors:    'assets/images/regions/img-nombi-landscape.webp'
+};
 
 // Text helpers for magazine pages. mzText renders plain/markdown text as
 // paragraphs; mzSplit pulls the first paragraph out as the lede.
@@ -2150,7 +2192,7 @@ function renderNationMagazine(nation, el) {
       { label: titleCase(nation.region), hash: 'region/' + nation.region },
       { label: nation.name, hash: 'nation/' + id }
     ])
-    + '<div class="nx-page nx-k-' + esc(id) + '">'
+    + '<div class="nx-page nx-k-' + esc(id) + ' tpl tpl-std">'
     + hero
     + '<div class="nx-layout">'
       + '<article class="nx-article nation-body">'
@@ -2760,6 +2802,8 @@ function renderCharacter(id, el) {
     ['What You Know', mzText(character.player_knowledge)]
   ];
   // Heads of a faith are public figures: the wiki gives only what anyone would know
+  var god = character.category === 'god' ? GOD_CFG[character.id] : null;
+  if (god && GOD_GLOOMS[character.id]) base.sections[4][1] += gloomArt(GOD_GLOOMS[character.id]);
   var faithLeader = isFaithLeader(character);
   if (faithLeader) {
     base.eyebrow = [categoryLabel].concat(faithLeaderTags(character)).join(' \u00b7 ');
@@ -2771,6 +2815,8 @@ function renderCharacter(id, el) {
   base.infobox = {
     name: character.name, sub: character.role || categoryLabel,
     rows: [
+      ['Domain', god && GODS_META[character.id] ? esc(GODS_META[character.id].domain || '') : ''],
+      ['Faith', god ? (god.faith ? mzLink(god.faithHash, god.faith) : 'No worshippers') : ''],
       ['Role', esc(character.role || '')],
       ['Pronouns', esc(character.pronouns || '')],
       ['Status', esc(titleCase(character.status || ''))],
@@ -3207,7 +3253,11 @@ function initSpellbook() {
     renderSpells();
   });
 
-  loadWikiSpells().then(renderSpells).catch(function() {
+  loadWikiSpells().then(function(rows) {
+    renderSpells(rows);
+    var count = document.querySelector('.nx-page.tpl-list .nx-ib-rows dd');
+    if (count && _sbSpells && document.querySelector('.sb-lib')) count.textContent = _sbSpells.length;
+  }).catch(function() {
     var list = document.getElementById('sb-list');
     if (list) list.innerHTML = '<div class="sb-empty">The spellbook would not open. Check your connection and reload the page.</div>';
   });
