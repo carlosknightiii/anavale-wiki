@@ -18,6 +18,7 @@
       var pre=raw.slice(raw.indexOf('</helmet>'),a),n=(pre.match(/<div[\s>]/g)||[]).length-(pre.match(/<\/div>/g)||[]).length,cl='';for(var i=0;i<n;i++)cl+='</div>';
       return raw.slice(0,x.index+x[0].length)+'\n'+body+'\n'+cl+'\n'+raw.slice(end);
     },
+    sm:function(u){return window.anvThumb?window.anvThumb(u):u},
     img:function(u){if(!u)return '';return /^(https?:|data:|\.\.\/|\/)/.test(u)?u:R6ROOT+u},
     pips:function(n,full,col){var o='';for(var i=0;i<n;i++)o+='<span class="h-pip" style="background: '+(i<full?col:'#2c3757')+'"></span>';return o},
     compRows:function(D,a){var e=(D.attEnt&&a.entity_id&&D.attEnt[a.entity_id])||{},r=[],ab=e.description||e.summary||'';

@@ -33,7 +33,7 @@
       list.filter(function(a){return a.active!==false&&a.attachment_type==='character'}).forEach(function(a){
         var nm2=a.nickname||a.name,tip='<span class="r4-tip">'+esc(nm2)+(a.nickname&&a.name?', '+esc(a.name):'')+(a.description?': '+esc(a.description):'')+'</span>',pp=a.entity_id&&S.pets[a.entity_id];
         if(pp)o+='<div class="c5-ppet r4-tipwrap" style="left: '+pp[0]+'%; top: '+pp[1]+'%"><span class="t">'+esc(nm2)+'</span>'+tip+'</div>';
-        else{var n=extra[p.id]=(extra[p.id]||0)+1;o+='<div class="c5-ppet c5-pnew r4-tipwrap" style="left: calc('+at[0]+'% + '+(n*44-4)+'px); top: calc('+at[1]+'% - 64px); background-image: url('+(a.image_url?H.img(a.image_url):'')+')"><span class="t">'+esc(nm2)+'</span>'+tip+'</div>'}
+        else{var n=extra[p.id]=(extra[p.id]||0)+1;o+='<div class="c5-ppet c5-pnew r4-tipwrap" style="left: calc('+at[0]+'% + '+(n*44-4)+'px); top: calc('+at[1]+'% - 64px); background-image: url('+(a.image_url?H.img(H.sm(a.image_url)):'')+')"><span class="t">'+esc(nm2)+'</span>'+tip+'</div>'}
       });
     });
     return o+'</div>';
@@ -79,11 +79,11 @@
     // remove mockup control
     out=out.replace(/<div style="max-width: 1368px; margin: 22px auto 0;[^>]*>[\s\S]*?Night, 10:05 PM<\/button><\/div>/,'');
     // figures
-    var cx=function(p){var sx=p.gender==='female'?'f':p.gender==='non-binary'?'nb':'m';return (D.partyPhotos&&D.partyPhotos[p.id])||(R6ROOT+'assets/images/species/sp-'+p.species+'-'+sx+'.webp')};
-    function pets(list,offs){return list.slice(0,offs.length).map(function(a,i){var o=offs[i],nm=a.nickname||a.name;return '<div class="r4-pet r4-tipwrap" style="left: '+o[0]+'px; top: '+o[1]+'px; width: '+o[2]+'px; height: '+o[2]+'px; background-image: url('+(a.image_url?H.img(a.image_url):'')+')"><span class="t">'+esc(nm)+'</span><span class="r4-tip">'+esc(nm)+(a.description?': '+esc(a.description):'')+'</span></div>'}).join('')}
+    var cx=function(p){var sx=p.gender==='female'?'f':p.gender==='non-binary'?'nb':'m';return (D.partyPhotos&&H.sm(D.partyPhotos[p.id]))||(R6ROOT+'assets/images/species/sp-'+p.species+'-'+sx+'.webp')};
+    function pets(list,offs){return list.slice(0,offs.length).map(function(a,i){var o=offs[i],nm=a.nickname||a.name;return '<div class="r4-pet r4-tipwrap" style="left: '+o[0]+'px; top: '+o[1]+'px; width: '+o[2]+'px; height: '+o[2]+'px; background-image: url('+(a.image_url?H.img(H.sm(a.image_url)):'')+')"><span class="t">'+esc(nm)+'</span><span class="r4-tip">'+esc(nm)+(a.description?': '+esc(a.description):'')+'</span></div>'}).join('')}
     var figs='',others=(D.party||[]).slice(0,2),pos=[[34.4,220,92,115],[21.9,330,108,135]],po=[[-36,64,50],[-66,0,54],[80,-20,46]];
     others.forEach(function(p,i){var ps=(D.partyAtts&&D.partyAtts[p.id])||[];figs+='<div class="c5-fig" style="left: '+pos[i][0]+'%; top: '+pos[i][1]+'px"><div class="pic" style="width: '+pos[i][2]+'px; height: '+pos[i][3]+'px; background-image: url('+cx(p)+')">'+pets(ps,po)+'</div><span class="nm">'+esc(String(p.name).split(' ')[0])+'</span></div>'});
-    figs+='<div class="c5-fig" style="left: 71.6%; top: 300px"><div class="pic" style="width: 118px; height: 147px; background-image: url('+M.photo+')">'+pets(D.atts||[],[[90,90,50],[92,-16,46]])+'</div><span class="nm">'+esc(String(ch.name).split(' ')[0])+' (you)</span></div>';
+    figs+='<div class="c5-fig" style="left: 71.6%; top: 300px"><div class="pic" style="width: 118px; height: 147px; background-image: url('+H.sm(M.photo)+')">'+pets(D.atts||[],[[90,90,50],[92,-16,46]])+'</div><span class="nm">'+esc(String(ch.name).split(' ')[0])+' (you)</span></div>';
     // Illustrated party scene (DM ask 2026-12-21, requests 32ba8954): when everyone in this party is painted
     // into PARTY_SCENE, swap the portrait cards for the painting and put name tags on the painted figures.
     var ps0=partyScene(D,ch);
