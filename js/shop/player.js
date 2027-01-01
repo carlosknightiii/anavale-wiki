@@ -17,7 +17,7 @@
 
   function css() {
     if (document.getElementById('anv-shop-css')) return Promise.resolve();
-    var files = ['css/tokens.css?v=20261231sh', 'css/shop.css?v=20261231sh'];
+    var files = ['css/tokens.css?v=20261231sh', 'css/shop.css?v=20261231pc'];
     return Promise.all(files.map(function (f, i) {
       return new Promise(function (done) {
         var l = document.createElement('link');
