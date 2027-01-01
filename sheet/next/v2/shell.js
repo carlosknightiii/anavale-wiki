@@ -84,7 +84,7 @@
     var d20='<div class="r6-insp"><button onClick="{{toggleInsp}}" class="r4-d20btn {{inspClass}} r4-tipwrap" aria-label="Inspiration. Tap to spend it or get it back"><div class="r4-d20stage"><div class="r4-d20">'+C.D20F6+'</div></div><span>{{inspLabel}}</span><span class="r4-tip">{{inspTip}}</span></button></div>';
     return '<div class="r6-top {{miniCls}}"><nav aria-label="Character sheet" style="display: flex; gap: 10px; padding-left: 22px; align-items: flex-end"><div class="r6-tabs">'+tabs(active)+'</div></nav>'
     +'<div class="r6-panel"><div class="r6-row">'
-    +'<div class="r6-por{{porCls}}"><a href="#story" class="r6-porlink" aria-label="Open your story"><img src="'+esc(M.photo)+'" alt="'+esc(M.name)+'"><div class="r4-povl" style="background: {{porOvl}}"></div><span class="r6-pl">'+C.book+'Your story</span></a>'+badges()+medal(M)+'</div>'
+    +'<div class="r6-por{{porCls}}"><a href="#story" class="r6-porlink" aria-label="Open your story"><img src="'+esc(window.R6H.sm(M.photo))+'" alt="'+esc(M.name)+'"><div class="r4-povl" style="background: {{porOvl}}"></div><span class="r6-pl">'+C.book+'Your story</span></a>'+badges()+medal(M)+'</div>'
     +'<div class="r6-id"><div class="r6-cls">'+esc(M.classLine)+'</div><div class="r4-h r6-name">'+esc(M.name)+'</div>'+xpBlock(M)+coin(M)+'<button type="button" class="r6-cd-btn" data-r6-conds>+ Conditions</button></div>'
     +d20
     +'<div class="r5-hpwrap r6-hp"><button onClick="{{toggleHp}}" class="r4-hp" aria-label="Hit points {{hpCur}} of {{hpMax}}. Tap to adjust" style="box-shadow: {{hpRing}}">'

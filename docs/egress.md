@@ -57,3 +57,10 @@ These six days are 11.3 GB of the 12.9 GB. The chart days appear to be UTC (the 
 1. Supabase dashboard, organization Usage page, "Cached Egress per day". Tap a bar for the date and size.
 2. If a day is high, look **the same day** at the project's Observability, Storage report (last 24 hours) to see which files were requested. After a day those records are gone.
 3. After 05 Jan 2027 the count restarts. Check a few days later.
+
+## Picture size audit, 2027-01-01
+Every page was loaded in a test browser that answered picture requests with grey stand-ins of the real dimensions (read from the first 64 bytes of each file, about 70 KB in all), and each picture's file size was compared with the box it fills.
+- Fixed: DM Tools, character sheets (including the inventory) and the party hub now use the 400px copy wherever a picture shows at about 110px or less. In the test browser, unique storage bytes went from 10.2 to 3.1 MB on the sheets, 6.8 to 3.1 MB in DM Tools and 3.8 to 1.2 MB in the inventory.
+- Open: large wiki cards still load the 1200px file; an 800px copy would need a one-time download of the originals.
+- Open: some pictures shipped with the site are larger than shown. GitHub Pages serves them, so they cost no Supabase egress.
+- For a new place that shows a database picture small: wrap the address in `anvThumb()`.

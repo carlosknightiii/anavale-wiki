@@ -147,7 +147,7 @@
     var photo = window.R6D.photoUrl;
     var foot = root.querySelector('.shp-foot');
     foot.innerHTML = '<span>Just looking. Tell your DM what you want.</span>'
-      + '<div class="shp-me' + (weight > cap ? ' over' : '') + '">' + (photo ? '<img src="' + esc(photo) + '" alt="">' : '<span class="shp-nopic">' + esc(name.charAt(0)) + '</span>')
+      + '<div class="shp-me' + (weight > cap ? ' over' : '') + '">' + (photo ? '<img src="' + esc(window.anvThumb ? anvThumb(photo) : photo) + '" alt="">' : '<span class="shp-nopic">' + esc(name.charAt(0)) + '</span>')
         + '<div class="shp-me-info"><div class="shp-me-line"><b>' + esc(name) + '</b>' + S.coins(data.gold, 16) + '</div>'
         + '<span class="shp-me-weight">Weight ' + weight + ' / ' + cap + ' lb</span>'
         + '<span class="shp-mini-bar" role="img" aria-label="Carrying ' + weight + ' of ' + cap + ' lb"><i></i></span></div></div>';

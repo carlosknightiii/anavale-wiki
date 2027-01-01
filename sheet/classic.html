@@ -5205,7 +5205,7 @@
   function spellThumbHtml(spell) {
     var t = spell.types && spell.types[0];
     var src = t ? SPELL_TYPE_ICON_SRC[t] : null;
-    return src ? '<img class="cs-spell-thumb" src="' + src + '" alt="">' : '<span class="cs-spell-thumb-fallback">&#10022;</span>';
+    return src ? '<img class="cs-spell-thumb" src="' + anvThumb(src) + '" alt="">' : '<span class="cs-spell-thumb-fallback">&#10022;</span>';
   }
   // Round 2 Revisions — DM decision: DM-assignment-only. Reviewed the old
   // self-serve "+ Learn" flow (Round 1 Fix 1's three-tier eligible-pool
@@ -6679,7 +6679,7 @@
     var cls = 'cs-mi-companion-thumb' + (extraClass ? ' ' + extraClass : '');
     var fb = '<span class="' + cls + ' cs-mi-companion-thumb-fallback"' + (img ? ' style="display:none;"' : '') + ' aria-hidden="true">' + attachmentFallbackGlyph(a) + '</span>';
     if (!img) return fb;
-    return '<img class="' + cls + '" src="' + escHtml(img) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\';">' + fb;
+    return '<img class="' + cls + '" src="' + escHtml(anvThumb(img)) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\';">' + fb;
   }
   // A companion's own portrait (character_attachments.image_url, e.g. Fibi
   // and Evie cropped from Kael's portrait) wins; otherwise the linked
@@ -7484,7 +7484,7 @@
     if (twoHandedLock && slot.area === twoHandedLock.lockedArea) {
       var lockedItem = twoHandedLock.item;
       var lockedArt = (lockedItem && lockedItem.image)
-        ? '<img class="cs-equip-slot-thumb" src="' + lockedItem.image + '" alt="" onerror="this.remove();">'
+        ? '<img class="cs-equip-slot-thumb" src="' + anvThumb(lockedItem.image) + '" alt="" onerror="this.remove();">'
         : (lockedItem ? '<div class="cs-equip-slot-thumb-icon cs-equip-icon-' + (lockedItem.category || 'weapon') + '"></div>' : '');
       return '<div class="cs-equip-slot-wrap">'
         + '<div class="cs-equip-slot-box cs-equip-slot-locked" title="Two-handed weapon equipped">' + lockedArt + '</div>'
@@ -7495,7 +7495,7 @@
     var item = active.item;
     var art;
     if (item && item.image) {
-      art = '<img class="cs-equip-slot-thumb" src="' + item.image + '" alt="" onerror="this.remove();">';
+      art = '<img class="cs-equip-slot-thumb" src="' + anvThumb(item.image) + '" alt="" onerror="this.remove();">';
     } else if (item) {
       art = '<div class="cs-equip-slot-thumb-icon cs-equip-icon-' + equipIconKind(item.category || slot.categories[0], item) + '"></div>';
     } else {
@@ -7608,7 +7608,7 @@
     var effects = (typeof buildSpecialEffectRows === 'function') ? buildSpecialEffectRows(it) : [];
     var desc = it.summary || it.description || '';
     var thumb = it.image
-      ? '<img class="cs-equip-detail-thumb" src="' + escHtml(it.image) + '" alt="" title="Click to enlarge" onclick="openImgView(this.src, this.getAttribute(\'data-name\'))" data-name="' + escHtml(it.name) + '">'
+      ? '<img class="cs-equip-detail-thumb" src="' + escHtml(anvThumb(it.image)) + '" data-full="' + escHtml(it.image) + '" alt="" title="Click to enlarge" onclick="openImgView(this.getAttribute(\'data-full\'), this.getAttribute(\'data-name\'))" data-name="' + escHtml(it.name) + '">'
       : '<div class="cs-equip-detail-thumb cs-equip-thumb-icon cs-equip-icon-' + iconKind + '"></div>';
     el.innerHTML = '<div class="cs-equip-detail">'
         + '<div class="cs-equip-detail-head">'
@@ -7716,7 +7716,7 @@
   function buildEquipResultThumb(category, catalogItem) {
     var iconClass = 'cs-equip-icon-' + equipIconKind(category, catalogItem);
     if (catalogItem && catalogItem.image) {
-      return '<img class="cs-equip-thumb" src="' + catalogItem.image + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">'
+      return '<img class="cs-equip-thumb" src="' + anvThumb(catalogItem.image) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">'
         + '<div class="cs-equip-thumb cs-equip-thumb-icon ' + iconClass + '" style="display:none;"></div>';
     }
     return '<div class="cs-equip-thumb cs-equip-thumb-icon ' + iconClass + '"></div>';
@@ -8353,7 +8353,7 @@
     var desc   = (catalogItem ? catalogItem.summary : item.custom_desc) || '&mdash;';
     var specs  = invRowSpecs(category, catalogItem || item);
     var thumb  = (catalogItem && catalogItem.image)
-      ? '<img class="cs-inv-thumb" src="' + escHtml(catalogItem.image) + '" alt="" onmouseenter="showInvThumbPreview(this)" onmouseleave="hideInvThumbPreview()">'
+      ? '<img class="cs-inv-thumb" src="' + escHtml(anvThumb(catalogItem.image)) + '" alt="" onmouseenter="showInvThumbPreview(this)" onmouseleave="hideInvThumbPreview()">'
       : '<div class="cs-inv-thumb cs-inv-thumb-icon">' + (TYPE_ICONS[category] || '📦') + '</div>';
     var qty = parseInt(item.quantity) || 0;
     // Quantity/delete controls aren't part of Figma's 8 columns, but the
@@ -8545,7 +8545,7 @@
     var cat = item.item_id ? CATALOG_CACHE[item.item_id] : null;
     var category = cat ? cat.category : (item.item_type || 'other');
     document.getElementById('cs-sell-thumb').innerHTML = (cat && cat.image)
-      ? '<img class="cs-sell-thumb-img" src="' + escHtml(cat.image) + '" alt="">'
+      ? '<img class="cs-sell-thumb-img" src="' + escHtml(anvThumb(cat.image)) + '" alt="">'
       : '<div class="cs-sell-thumb-img cs-inv-thumb-icon">' + (TYPE_ICONS[category] || '&#128230;') + '</div>';
     document.getElementById('cs-sell-name').textContent = invRowName(item);
     document.getElementById('cs-sell-owned').textContent = cap(category) + (owned > 1 ? ' \u00b7 you have ' + owned : '');
@@ -8657,7 +8657,7 @@
       var cat = item.item_id ? CATALOG_CACHE[item.item_id] : null;
       var category = cat ? cat.category : (item.item_type || 'other');
       document.getElementById('cs-give-thumb').innerHTML = (cat && cat.image)
-        ? '<img class="cs-sell-thumb-img" src="' + escHtml(cat.image) + '" alt="">'
+        ? '<img class="cs-sell-thumb-img" src="' + escHtml(anvThumb(cat.image)) + '" alt="">'
         : '<div class="cs-sell-thumb-img cs-inv-thumb-icon">' + (TYPE_ICONS[category] || '&#128230;') + '</div>';
       document.getElementById('cs-give-name').textContent = invRowName(item);
       document.getElementById('cs-give-owned').textContent = cap(category) + (owned > 1 ? ' \u00b7 you have ' + owned : '');
@@ -8843,7 +8843,7 @@
           // category coverage (already used by the main inventory row)
           // instead of rendering an empty bordered box.
           var thumb = i.image
-            ? '<img class="cs-equip-thumb" src="' + i.image + '" alt="">'
+            ? '<img class="cs-equip-thumb" src="' + anvThumb(i.image) + '" alt="">'
             : '<div class="cs-equip-thumb cs-equip-thumb-icon">' + (TYPE_ICONS[i.category] || '📦') + '</div>';
           return '<div class="cs-equip-result cs-additem-result">'
             + thumb
