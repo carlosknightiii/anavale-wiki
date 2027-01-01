@@ -6,6 +6,12 @@
 
 ---
 
+**2026-12-31 (project thread "Audit gods, religion and Gigglegloom lore") - Faith lore audit, wiki faith pages and art.**
+- Audited gods, faiths, Gigglegloom and Dimming lore across the database, wiki and character builder, and applied the fixes. Facts live in Supabase and `canon_decisions`.
+- Added faith leaders with art and companion entries, rebuilt the wiki faith pages, and gave Faith & Religion and Gigglegloom new header paintings.
+- Art rules: Gigglegloom is never shown as elemental bending, galaxies, rituals or a network. It is bright, whimsical living color. Quiet Chair's face and gender are never shown.
+- The image generator in use (Figma `generate_image`) takes only text, so any "edit" is a fresh repaint. Say so before promising to keep a picture the same. The DM will not pay for a new tool.
+
 **2026-12-30 (project thread "Redesign the DM Tools header") - Redraws no longer replay the fade-in.**
 - Bug pattern: `js/motion.js` treated a block rebuilt with `innerHTML` as new, so it blinked (the three dots menu on All Combat Encounters). It now animates only the parts that were not there before. A new address still arrives whole. The fix is in the shared script, so no page needs its own.
 - Also fixed: Manage > All Combat Encounters stayed on a single fight in a tab opened by Start Combat.
