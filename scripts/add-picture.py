@@ -3,7 +3,7 @@
 
   python3 scripts/add-picture.py <source file> <folder> <entry id>
 
-Writes the picture (1200px at most) and its 400px copy into media/ under a new
+Writes the picture (1200px at most) and its 800px and 400px copies into media/ under a new
 name, so an old copy can never be shown, and prints the address to store.
 Commit, publish, check the address loads, then set it on the entry's row.
 Needs Pillow (pip install pillow)."""
@@ -23,7 +23,7 @@ name = f'{folder}/{entry}-{int(time.time())}.webp'
 picture = ImageOps.exif_transpose(Image.open(source))
 picture = picture.convert('RGBA' if picture.has_transparency_data else 'RGB')
 root = Path(__file__).resolve().parent.parent
-for tier, size, quality in (('t1', 1200, 82), ('t1-thumb', 400, 75)):
+for tier, size, quality in (('t1', 1200, 82), ('t1-mid', 800, 80), ('t1-thumb', 400, 75)):
     copy = picture.copy()
     copy.thumbnail((size, size), Image.LANCZOS)
     dest = root / 'media/world-images' / tier / name

@@ -1139,7 +1139,7 @@ function renderGods(el) {
 
     var imgHtml = c.image
       ? '<div style="width:100%;border-radius:8px 8px 0 0;overflow:hidden;margin-bottom:1.25rem;">'
-        + '<img loading="lazy" decoding="async" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" '
+        + '<img loading="lazy" decoding="async" src="' + esc(anvMid(c.image)) + '" alt="' + esc(c.name) + '" '
         + 'style="width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center top;display:block;" '
         + 'onerror="this.parentElement.style.display=\'none\'">'
         + '</div>'
@@ -1498,7 +1498,7 @@ function faithLeadersHtml(id, notes, facts) {
   return '<div class="faith-leaders">' + list.map(function(c) {
     var go = ' data-nav="character/' + esc(c.id) + '" onclick="navigate(\'character/' + esc(c.id) + '\')"';
     var art = c.image
-      ? '<img class="faith-leader-art" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async"' + go + '>'
+      ? '<img class="faith-leader-art" src="' + esc(anvMid(c.image)) + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async"' + go + '>'
       : '<div class="faith-leader-art nx-creature-ph"' + go + '>' + esc(c.name.charAt(0)) + '</div>';
     var how = (notes && notes[c.id]) || c.player_knowledge || '';
     var fact = (facts && facts[c.id]) || {};
@@ -1607,7 +1607,7 @@ function renderFaiths(el) {
       var gods = String(r.deity || '').split(',').filter(Boolean)
         .map(function(g) { return titleCase(g.trim()); }).join(' and ');
       return '<div class="entry-card faith-card" data-nav="religion/' + esc(r.id) + '" onclick="navigate(\'religion/' + esc(r.id) + '\')">'
-        + (r.image ? '<img class="faith-card-art" src="' + esc(r.image) + '" alt="" loading="lazy" decoding="async">' : '')
+        + (r.image ? '<img class="faith-card-art" src="' + esc(anvMid(r.image)) + '" alt="" loading="lazy" decoding="async">' : '')
         + '<img class="faith-card-sigil" src="' + esc(faithSigil(r.id)) + '" alt="" onerror="this.style.display=\'none\'">'
         + '<div class="entry-name">' + navLabel(r.name, getVisibility(r)) + '</div>'
         + (gods ? '<div class="entry-tag">' + esc(gods) + '</div>' : '')
@@ -1797,7 +1797,7 @@ function cityCard(city) {
   if (vis === 'hidden') return '';
 
   var imgHtml = city.image
-    ? '<img loading="lazy" decoding="async" class="settlement-card-img" src="' + esc(city.image)
+    ? '<img loading="lazy" decoding="async" class="settlement-card-img" src="' + esc(anvMid(city.image))
       + '" alt="' + esc(city.name) + '">'
     : '<div class="settlement-card-img settlement-card-img-placeholder"></div>';
 
@@ -2301,7 +2301,7 @@ function renderNationMagazine(nation, el) {
     sections.push(['Places', '<div class="nx-places">' + places.map(function(pl) {
       var r = pl.row, hash = pl.kind + '/' + r.id;
       return '<figure class="nx-place' + (r.image ? '' : ' nx-place--noimg') + '" data-nav="' + hash + '" onclick="navigate(\'' + hash + '\')">'
-        + (r.image ? '<img src="' + esc(r.image) + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
+        + (r.image ? '<img src="' + esc(anvMid(r.image)) + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
         + '<figcaption><b>' + esc(r.name) + '</b><span>' + esc(r.summary || '') + '</span></figcaption></figure>';
     }).join('') + '</div>']);
   }
@@ -2526,7 +2526,7 @@ function plInTownHtml(row, kind) {
   var cards = list.map(function(e) {
     var search = (e.name + ' ' + e.desc + ' ' + e.tags.join(' ') + ' ' + e.where + ' ' + plGroupLabel(e.group)).toLowerCase();
     return '<div class="plc-card" data-group="' + e.group + '" data-name="' + esc(plSortKey(e.name)) + '" data-landmark="' + (e.landmark ? 1 : 0) + '" data-search="' + esc(search) + '">'
-      + (e.img ? '<div class="plc-card-pic"' + (e.hash ? ' data-nav="' + esc(e.hash) + '" onclick="navigate(\'' + esc(e.hash) + '\')"' : '') + '><img src="' + esc(e.img) + '" alt="" loading="lazy"></div>' : '')
+      + (e.img ? '<div class="plc-card-pic"' + (e.hash ? ' data-nav="' + esc(e.hash) + '" onclick="navigate(\'' + esc(e.hash) + '\')"' : '') + '><img src="' + esc(anvMid(e.img)) + '" alt="" loading="lazy"></div>' : '')
       + '<div class="plc-card-head"><span class="plc-card-ico">' + plSvg((PL_GROUPS.filter(function(g) { return g.key === e.group; })[0] || PL_GROUPS[6]).icon) + '</span>'
         + '<div class="plc-card-name">' + (e.hash ? mzLink(e.hash, e.name) : esc(e.name)) + '</div>'
         + (e.landmark ? '<span class="plc-badge">Landmark</span>' : '') + '</div>'
@@ -3058,7 +3058,7 @@ function renderReligion(id, el) {
     ['Other Faiths', account('relationship_to_other_faiths')],
     ['Gods', (data.gods || []).length ? '<div class="faith-gods">' + data.gods.map(function(g) {
       return '<article class="faith-god" data-nav="gods" onclick="navigate(\'gods\')">'
-        + (g.image ? '<img src="' + esc(g.image) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async">' : '')
+        + (g.image ? '<img src="' + esc(anvMid(g.image)) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async">' : '')
         + '<div class="entry-name"><span class="wiki-link">' + esc(g.name) + '</span></div>'
         + '<div class="entry-body">' + esc(g.player_knowledge || g.summary || '') + '</div></article>';
     }).join('') + '</div>' : ''],
@@ -3260,7 +3260,7 @@ function mzPlacesHtml(list, kind, kickerFn) {
   return '<div class="nx-places">' + list.map(function(r) {
     var hash = kind + '/' + r.id;
     return '<figure class="nx-place' + (r.image ? '' : ' nx-place--noimg') + '" data-nav="' + hash + '" onclick="navigate(\'' + hash + '\')">'
-      + (r.image ? '<img src="' + esc(r.image) + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
+      + (r.image ? '<img src="' + esc(anvMid(r.image)) + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
       + '<figcaption>' + (kickerFn && kickerFn(r) ? '<em class="nx-place-kicker">' + esc(kickerFn(r)) + '</em>' : '') + '<b>' + esc(r.name) + '</b><span>' + esc(r.summary || '') + '</span></figcaption></figure>';
   }).join('') + '</div>';
 }

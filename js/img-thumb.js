@@ -3,6 +3,10 @@
 window.anvThumb = function(url) {
   return typeof url === 'string' ? url.replace(/(\/(?:storage\/v1\/object\/public|media)\/[^/]+)\/t1\//, '$1/t1-thumb/') : url;
 };
+/* The 800px copy, for large cards. Only the website has these. */
+window.anvMid = function(url) {
+  return typeof url === 'string' ? url.replace(/(\/media\/world-images)\/t1\/(?!items\/|spells\/|battle-map-assets\/)/, '$1/t1-mid/') : url;
+};
 /* A canvas as a WebP blob. Safari cannot write WebP itself, so there the
    encoder in js/vendor/webp/ (from @jsquash/webp 1.4.0) is loaded on demand.
    If that fails the browser's own PNG fallback is returned. */
@@ -62,5 +66,7 @@ window.addEventListener('error', function(e) {
   if (!m) return;
   e.stopImmediatePropagation();
   el.removeAttribute('srcset');
-  el.src = 'https://ebppsgaftzyvftemfeom.supabase.co/storage/v1/object/public/' + m[1];
+  // A missing 800px copy falls back to the full picture first
+  el.src = m[1].indexOf('/t1-mid/') > -1 ? src.replace('/t1-mid/', '/t1/')
+    : 'https://ebppsgaftzyvftemfeom.supabase.co/storage/v1/object/public/' + m[1];
 }, true);
