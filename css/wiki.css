@@ -2769,3 +2769,65 @@ body.wiki-dark:not(#_) :is(
   .faith-feature-name[onclick], .search-result-title, .glance-card-link, .home-region-row-name, .type-card-name, .gg-book-title, .gods-grid [onclick]
 ):not(:is(.cw-form *, .cw-tl-paper *, .wiki-brand, .wiki-brand *, .back-to-top, .nx-place figcaption, .nx-place-kicker)) { color: var(--gold) !important; }
 body.wiki-dark:not(#_) :is(a:not(.cw-tab, .wiki-brand), .wiki-link, .wiki-breadcrumb [data-nav]):hover:not(:is(.cw-form *, .cw-tl-paper *)) { color: var(--gold-bright) !important; }
+
+/* ══ THE TWO PAGE TEMPLATES (DM 2026-12-31) ═════════════════════════════════
+   Standard (.tpl-std, one entry) and List (.tpl-list, a grid). Desktop: header
+   picture about 70% wide with the infobox about 20% beside it, then contents
+   and the article. Narrower screens stack. World pages do not use these. */
+#wiki-content:has(> .nx-page.tpl) { padding-top: 0.75rem; }
+#wiki-content .wiki-breadcrumb:has(+ .nx-page.tpl) { position: sticky; top: var(--wiki-top, 0px); z-index: 20; background: var(--surface-0); padding: 0.6rem 0; margin: 0; }
+#wiki-content .nx-page.tpl :is(.nx-sec, .nx-sec-h, .nx-body > h3) { scroll-margin-top: calc(var(--wiki-top, 0px) + 3.5rem); }
+.tpl .nx-article .nx-body > p, .tpl .nx-article .nx-lede { max-width: 100ch; }
+@media (min-width: 1201px) {
+  .nx-page.tpl { display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 20vw, 380px); grid-template-rows: auto 1fr; grid-template-areas: "hero ib" "art ib"; column-gap: 2rem; align-items: start; }
+  .nx-page.tpl > :is(.nx-hero, .page-header) { grid-area: hero; }
+  .nx-page.tpl > .nx-hero.has-img { min-height: 380px; }
+  .nx-page.tpl > .nx-layout { display: contents; }
+  .nx-page.tpl .nx-article { grid-area: art; max-width: none; margin-top: 2rem; }
+  /* Not sticky: an infobox can be much taller than the screen (DM 2026-12-31) */
+  .nx-page.tpl .nx-infobox { grid-area: ib; position: static; }
+  .nx-page.tpl:not(:has(.nx-infobox)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "art"; }
+  .nx-page.tpl .nx-sec:first-child { margin-top: 0; }
+  /* A List page's infobox is short and not sticky, so the grid runs the full width under it */
+  .nx-page.tpl-list:has(.nx-infobox) { grid-template-areas: "hero ib" "art art"; }
+}
+@media (min-width: 1100px) {
+  .wiki-frame.has-toc:not(.toc-hidden):has(.nx-page.tpl) .wiki-toc { width: 190px; padding-left: 1rem; }
+  .wiki-frame.has-toc:not(.toc-hidden):has(.nx-page.tpl) .wiki-toc-span { margin-left: -190px; }
+  .wiki-frame.has-toc:not(.toc-hidden):has(.nx-page.tpl) #wiki-content { padding-left: 1.5rem; padding-right: 1.5rem; }
+}
+.nx-page.tpl > .page-header { margin: 0.5rem 0 0; }
+/* A portrait fills the header edge to edge (DM 2026-12-31). Wide paintings
+   show whole; square ones are trimmed to fit and open whole on a click. Phones show every picture whole with the title under it. */
+.tpl .nx-hero.is-fill { height: min(600px, 72vh); }
+.tpl .nx-hero.is-fill .nx-hero-img { object-position: 50% 8%; }   /* faces sit high */
+.tpl .nx-hero.is-fill.is-mid .nx-hero-img { object-position: 50% 40%; }   /* creatures and items */
+@media (max-width: 600px) {
+  .tpl .nx-hero.is-fill { display: block; height: auto; min-height: 0; }
+  .tpl .nx-hero.is-fill .nx-hero-img { position: static; display: block; height: auto; }
+  .tpl .nx-hero.is-fill .nx-hero-scrim { display: none; }
+}
+/* A short opening paragraph keeps its drop cap clear of the next heading */
+.tpl .nx-lede { display: flow-root; }
+
+/* List grid: 4 across on desktop, 2 on tablet and phone */
+.tpl-list .nx-creatures--grid, .tpl-list .entry-grid, .tpl-list .gods-grid, .tpl-list .rumor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; margin: 1.25rem 0; padding: 0; }
+.tpl-list .nx-creature { margin: 0; min-width: 0; }
+.tpl-list .nx-creatures--grid :is(img, .nx-creature-ph) { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.tpl-list .nx-creatures--grid.is-compact { gap: 0.6rem; }
+.tpl-list .nx-creatures--grid.is-compact .nx-creature { display: flex; align-items: center; gap: 0.75rem; text-align: left; }
+.tpl-list .nx-creatures--grid.is-compact :is(img, .nx-creature-ph) { flex: none; width: 56px; font-size: 1.3rem; }
+.tpl-list .nx-creatures--grid.is-compact figcaption { margin: 0; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.tpl-list .rumor-grid .rumor-entry { margin: 0; padding: 1rem; border: 1px solid var(--border-mid); border-radius: var(--radius-md); }
+.god-card-name { font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; margin-bottom: 0.2rem; }
+.god-card-name.has-image { margin-top: 1.25rem; }
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .tpl-list .gods-grid, .tpl-list .rumor-grid, .tpl-list .entry-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .tpl-list .nx-creatures--grid, .tpl-list .entry-grid, .tpl-list .gods-grid, .tpl-list .rumor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+}
+@media (max-width: 600px) {
+  /* Cards with paragraphs of text are too narrow two across on a phone */
+  .tpl-list .entry-grid, .tpl-list .gods-grid, .tpl-list .rumor-grid { grid-template-columns: minmax(0, 1fr); }
+}
