@@ -66,6 +66,8 @@ Every page was loaded in a test browser that answered picture requests with grey
 - For a new place that shows a database picture small: wrap the address in `anvThumb()`.
 
 ## Pictures served by GitHub Pages
+Why (DM, 2027-01-01): Supabase's free plan allows 5 GB of cached egress a month; GitHub Pages allows about 100 GB (soft limit), with a 1 GB published-site limit.
+
 Database pictures live in `media/` on the website, so showing them costs no Supabase egress. Supabase keeps the originals of the older ones.
 - **Adding a picture (Claude):** `python3 scripts/add-picture.py <file> <folder> <entry id>`, commit and publish, confirm the printed address loads, then set it on the row. Every version gets a new name.
 - Web pages (DM Tools entry pictures and battle maps, player portraits) still upload to Supabase and keep working. The DM does not use the DM Tools upload.

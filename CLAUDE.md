@@ -280,6 +280,8 @@ Always use a bash heredoc when writing file contents that include backtick code 
 
 **Egress rules (standing, 2026-12-27). Background and numbers: `docs/egress.md`.** The free plan allows 5 GB of cached egress a month and pictures use it.
 
+**Why (DM, 2027-01-01):** Supabase's free plan stops at 5 GB of cached egress a month and pictures were using it up. GitHub Pages allows about 100 GB a month (soft limit) at no cost; its limit to watch is 1 GB of published site. Database pictures therefore live in `media/`. Web pages cannot safely write to GitHub (a write key in a public page could be taken by anyone), so DM Tools uploads, battle maps and player portraits still go to Supabase.
+
 **New pictures go to the website, not Supabase storage (DM, 2027-01-01).** Add them with `python3 scripts/add-picture.py <file> <folder> <entry id>`, commit, publish (a new picture is a minor change), confirm the address loads, then set it on the row. Never upload a new picture to Supabase storage yourself and never run `scripts/bulk-image-upload.mjs` for one. Steps and exceptions: `docs/egress.md`.
 
 **Test browsers never download real pictures (standing rule, 2026-12-27):**
