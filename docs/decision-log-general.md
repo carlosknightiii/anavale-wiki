@@ -6,6 +6,9 @@
 
 ---
 
+**2027-01-01 (project thread "Audit image sizes to protect egress") - Large wiki cards load 800px copies, DM approved.**
+- Place, settlement, faith and leader cards loaded the 1200px picture. They now load `t1-mid/` copies through `anvMid()` (`js/img-thumb.js`), made from the site's own files with `scripts/make-mid.py` (no Supabase download). Page headers keep the full picture. A missing copy falls back to it.
+
 **2027-01-01 (project thread "Audit image sizes to protect egress") - Pictures moved from Supabase storage to GitHub Pages, DM approved.**
 - Why: Supabase's free plan allows 5 GB of cached egress a month and pictures were the main use of it. GitHub Pages allows about 100 GB a month (soft limit) for free, with a 1 GB published-site limit (`media/` is about 63 MB). There was no good reason this was not compared at the start.
 - What: database pictures are copied into `media/` and the database links point there. Supabase keeps every original, so a link can be put back by swapping the address prefix. Old links are saved in `image_link_backup`.
