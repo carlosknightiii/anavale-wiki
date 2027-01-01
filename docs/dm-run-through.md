@@ -17,6 +17,9 @@ not a run-through.
    (the script lists them), `canon_decisions`, `quests` and `quest_progress`.
    Play from where they are, not from where the plan thought they would be.
 2. Note who is unavailable and what is already decided.
+3. Before writing, check each person and place against what the party has
+   already done with them (earlier Field Guides, box statuses, canon). Never
+   write a second visit as a first one (rule "Play history first").
 
 ## Part 1: the script
 

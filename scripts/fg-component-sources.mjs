@@ -22,7 +22,7 @@ export const SOURCES = {
   comedy: ['case:box', 'sccFgBoxArtHtml', 'sccFgBoxCompletionToggleHtml', 'sccFgTextClass', '.scc-fg-box', '.scc-fg-box-cat-badge*', '.scc-fg-box-label', '.scc-fg-box-art*', '.scc-fg-box--yellow', '.scc-fg-text--comedy'],
   loot_shop: ['case:box', 'sccFgBoxArtHtml', 'sccFgBoxCompletionToggleHtml', 'sccFgTextClass', '.scc-fg-box', '.scc-fg-box-cat-badge*', '.scc-fg-box-label', '.scc-fg-box-art*', '.scc-fg-box--gold', '.scc-fg-text--loot-shop'],
   player_decision: ['case:box', 'sccFgBoxArtHtml', 'sccFgBoxCompletionToggleHtml', 'sccFgTextClass', '.scc-fg-box', '.scc-fg-box-cat-badge*', '.scc-fg-box-label', '.scc-fg-box-art*', '.scc-fg-box--gold', '.scc-fg-text--player-decision'],
-  spoken_dialogue: ['sccFgRenderSpokenDialogue', 'sccFgBubbleLines', '.scc-fg-spoken*', '.scc-fg-say', '.scc-fg-box--blue', '.scc-fg-text--spoken-dialogue'],
+  spoken_dialogue: ['sccFgRenderSpokenDialogue', 'sccFgBubbleLines', 'sccFgShopBtnHtml', 'sccFgKeeperShop', '.scc-fg-spoken*', '.scc-fg-keeper-shop', '.scc-fg-say', '.scc-fg-box--blue', '.scc-fg-text--spoken-dialogue'],
   comedy_inline: ['sccFgRenderComedyInline', '.scc-fg-comedy*'],
   gigglegloom_effect: ['sccFgRenderGigglegloomBlock', '.scc-fg-gg*', '.scc-fg-box--teal'],
   scenario_cards: ['sccFgRenderScenarioCardsBlock', 'sccFgOneScenarioCardsHtml', 'sccFgScenarioCardBodyHtml', '.scc-fg-scenario-cards*', '.scc-fg-sc-tile*', '.scc-fg-sc-layout', '.scc-fg-sc-pin', '.scc-fg-sc-page*', '.scc-fg-sc-status'],

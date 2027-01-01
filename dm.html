@@ -9289,6 +9289,7 @@ body.scc-fg-board-open .scc-quicknote-fab { display: none; }
 .scc-fg-spoken-header { position: relative; container-type: inline-size; margin-bottom: 0.6rem; clear: both; font-family: var(--font-sans); }
 .scc-fg-spoken-card { width: fit-content; margin-left: 3.25rem; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 6.95rem; background: var(--surface-0); border-radius: 12px; padding: 0.8rem 1rem 0.8rem 4.7rem; }
 .scc-fg-spoken-header--nopic > .scc-fg-spoken-card { min-height: 0; margin-left: 0; padding-left: 1rem; }
+.scc-fg-keeper-shop { margin-top: 0.5rem; }
 .scc-fg-spoken-face { position: absolute; left: 0; top: 0; width: 6.95rem; height: 6.95rem; box-sizing: border-box; border-radius: 9999px; overflow: hidden; border: 2px solid var(--dm-gold); box-shadow: 4px 0 14px var(--blue); cursor: pointer; }
 .scc-fg-spoken-thumb, .scc-fg-spoken-thumb-fallback { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .scc-fg-spoken-face--zoom .scc-fg-spoken-thumb { transform: scale(1.5); transform-origin: 50% 20%; }
@@ -21096,6 +21097,27 @@ function sccFgRaceLabel(c) {
   }
   return values[0] || values[1] || '';
 }
+// DM, 2027-01-01: "anytime there is a dialogue with a shopkeep I need a button
+// that opens their shop". A keeper is found by their own associated place, or
+// by a place tagged with their id, that has stock for sale.
+function sccFgKeeperShop(who) {
+  if (!who) return '';
+  var places = typeof POIS !== 'undefined' ? POIS : [];
+  var ids = (Array.isArray(who.associated) ? who.associated : [])
+    .filter(function(a) { return a && a.collection === 'pois'; }).map(function(a) { return a.id; })
+    .concat(places.filter(function(x) { return (x.tags || []).indexOf(who.id) !== -1; }).map(function(x) { return x.id; }));
+  return ids.filter(function(id) { return sccVendorStockFor('pois', id).length; })[0] || '';
+}
+function sccFgShopBtnHtml(who) {
+  var id = sccFgKeeperShop(who);
+  return id ? '<button type="button" class="scc-gold-btn-sm scc-fg-keeper-shop" onclick="event.stopPropagation();sccShopOpen(\'pois\',\'' + escQ(id) + '\')">Open Shop</button>' : '';
+}
+// The one character a question panel is asking, for its Open Shop button.
+function sccFgPanelKeeper(who, questions) {
+  var first = who && questions[0] && (questions[0].blocks || []).filter(function(x) { return x && x.speaker && x.speaker.id; })[0];
+  if (!first) return null;
+  return (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).find(function(c) { return c.id === first.speaker.id; });
+}
 function sccFgRenderSpokenDialogue(b) {
   var speaker = b.speaker || null;
   var entity = null;
@@ -21155,7 +21177,8 @@ function sccFgRenderSpokenDialogue(b) {
   }
   var headerHtml = (nameHtml || toneHtml)
     ? '<div class="scc-fg-spoken-header' + (faceHtml ? '' : ' scc-fg-spoken-header--nopic') + '">' + faceHtml
-      + '<div class="scc-fg-spoken-card">' + nameHtml + toneHtml + '</div></div>'
+      + '<div class="scc-fg-spoken-card">' + nameHtml + toneHtml + '</div>'
+      + (b.label ? sccFgShopBtnHtml(entity) : '') + '</div>'
     : '';
 
   return '<div class="scc-fg-box scc-fg-box--blue ' + sccFgTextClass('spoken_dialogue') + (entity ? ' scc-fg-spoken' : '') + spokenCompletedCls + '">'
@@ -22211,6 +22234,7 @@ function sccFgOneQuestionPanelHtml(b, idx, activeId) {
       + '<span class="scc-fg-qp-search"><input type="search" class="scc-fg-qp-search-input" placeholder="Search questions&#8230;" aria-label="Search questions"'
         + ' value="' + sccEsc(SCC_FG_QP_FILTER[domId] || '') + '" oninput="sccFgQpFilter(\'' + escQ(domId) + '\', this.value)">'
         + '<button type="button" class="scc-fg-qp-search-clear" title="Clear search" aria-label="Clear search" onclick="var i=this.previousElementSibling; i.value=\'\'; sccFgQpFilter(\'' + escQ(domId) + '\', \'\'); i.focus();">&#215;</button></span>'
+      + sccFgShopBtnHtml(sccFgPanelKeeper(who, questions))
     + '</div>'
     + tabsHtml
     + '<div class="scc-fg-qp-layout">'
