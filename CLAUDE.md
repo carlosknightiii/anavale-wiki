@@ -367,6 +367,14 @@ All tokens live in `css/tokens.css` — single source of truth. No `:root` block
 
 This is a standing rule, not a one-off decision — a future "is this spell legit for Anavale" question should default to this policy rather than becoming a fresh DM ask each time. Only escalate to the DM when a case is genuinely ambiguous (e.g. sources disagree on what the physical 2024 PHB actually prints) — routine core-vs-supplement calls are already answered by this policy.
 
+**NPC creation rules** (standing rule, DM, 2027-01-01). Apply these whenever a new NPC is created, in data, Field Guide text or art:
+1. The race should be based on 1) the dominant race in the location 2) consideration of where the NPC comes from 3) any lore that might impact it.
+2. The gender should also follow this rule.
+3. Physical features such as skin color and earth-based racial features (Asian, Indian, Hispanic, white, Black, Middle Eastern, etc.) should be considered, to prevent an overly white bias. Sohot is primarily Middle Eastern and Black. Jugabi is East Asian, Southeast Asian and Indian. Caparia is European white, Hispanic, some Black and few Asian. Nombi is primarily European white and Inuit.
+4. Hair and attire should be influenced by their personality, race and career.
+
+Put the result in the NPC's `vis_species`, `vis_physical_appearance`, `vis_clothes` and `pronouns` fields, which feed portrait generation.
+
 ---
 
 ## 12. Field Guide Request Tracker
