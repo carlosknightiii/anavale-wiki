@@ -59,7 +59,7 @@
     if(o.ab)ic='<img loading="lazy" decoding="async" class="vi" src="'+H.U(AC[o.ab][1])+'" alt="">';
     else if(o.html)ic=o.html;
     else if(skiKey(t))ic='<img loading="lazy" decoding="async" class="vi" src="'+H.U(skiKey(t))+'" alt="">';
-    else if(o.img)ic='<img loading="lazy" decoding="async" class="vi" src="'+o.img+'" alt="">';
+    else if(o.img)ic='<img loading="lazy" decoding="async" class="vi" src="'+H.sm(o.img)+'" alt="">';
     else ic='<span class="vi" style="display: inline-flex; align-items: center; justify-content: center; background: #2b3555; color: '+c+'; font-weight: 700">'+esc(String(t).charAt(0))+'</span>';
     var v=o.v?'<span class="v">'+esc(o.v)+'</span>':'';
     return '<span class="s7-chip'+(k==='story'?' story':'')+'" style="--c: '+c+'"><span class="vb">'+ic+v+'</span><span><small>'+lab+'</small>'+esc(t)+'</span></span>'}

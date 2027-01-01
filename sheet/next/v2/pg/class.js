@@ -45,7 +45,7 @@
     // Druid Wild Shape forms and Warlock Book of Shadows picks (class_choices, set with the DM)
     var cc0=sh.class_choices||{},extra='',spByName={};
     (D.spells||[]).forEach(function(s){spByName[String(s.name).toLowerCase()]=s});
-    var chip=function(n,img){return '<span class="c7-chip">'+(img?'<img loading="lazy" decoding="async" src="'+esc(img)+'" alt="">':'')+esc(n)+'</span>'};
+    var chip=function(n,img){return '<span class="c7-chip">'+(img?'<img loading="lazy" decoding="async" src="'+esc(H.sm(img))+'" alt="">':'')+esc(n)+'</span>'};
     var spChips=function(a){return a.map(function(n){var s=spByName[String(n).toLowerCase()];return chip(n,s&&s.image)}).join('')};
     if(ch.class_id==='druid'){
       var wf=Array.isArray(cc0.wild_shape_forms)?cc0.wild_shape_forms:[],wcr=lv>=8?'1':(lv>=4?'1/2':'1/4'),wkn=lv>=8?8:(lv>=4?6:4);

@@ -36,6 +36,7 @@ export const SOURCES = {
   scene_cast: ['sccFgRenderSceneCastBlock', 'sccFgSceneCastEntryHtml', '.scc-fg-scene-cast*', '.scc-fg-sc-entry*'],
   jump_bar: ['sccFgRenderJumpBar', '.scc-fg-jumpbar*'],
   take_items: ['sccFgRenderTakeItemsBlock', '.scc-fg-take*'],
+  coin_charge: ['sccFgRenderCoinChargeBlock', '.scc-fg-coin*'],
   wanderkeep_report: ['sccFgRenderWanderkeepReportBlock', '.scc-fg-wk*'],
   skill_check: ['sccFgStyleSkillChecks', 'sccFgCheckForHtml', 'sccFgCheckDieHtml', '.scc-fg-check*'],
   featured: ['sccFgLinkify', 'sccFgEntityThumbHtml', '.scc-fg-link-thumb*'],
