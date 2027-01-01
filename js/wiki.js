@@ -1745,7 +1745,7 @@ function renderRegion(id, el) {
 
   if (rCreatures.length) {
     sections.push(['Creatures Found Here', '<div class="nx-creatures nx-creatures--grid">' + rCreatures.map(function(c) {
-      var img = c.image ? '<img src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy">' : '<div class="nx-creature-ph">' + esc(String(c.name || '').charAt(0)) + '</div>';
+      var img = c.image ? '<img src="' + esc(anvThumb(c.image)) + '" alt="' + esc(c.name) + '" loading="lazy">' : '<div class="nx-creature-ph">' + esc(String(c.name || '').charAt(0)) + '</div>';
       return '<figure class="nx-creature" data-nav="creature/' + c.id + '" onclick="navigate(\'creature/' + c.id + '\')">' + img
         + '<figcaption>' + esc(c.name) + (getVisibility(c) === 'teaser' ? ' <small>(not yet discovered)</small>' : '') + '</figcaption></figure>';
     }).join('') + '</div>']);
@@ -1844,7 +1844,7 @@ function renderMagazine(el, o) {
   if (ib) {
     var rows = (ib.rows || []).filter(function(r) { return r && r[1]; });
     var fig = ib.figure && ib.figure.img
-      ? '<figure class="nx-ib-sigil' + (ib.figure.round ? ' is-photo' : '') + '"><img loading="lazy" decoding="async" src="' + esc(ib.figure.img) + '" alt="' + esc(ib.name || o.title) + '" onerror="this.parentNode.style.display=\'none\'">'
+      ? '<figure class="nx-ib-sigil' + (ib.figure.round ? ' is-photo' : '') + '"><img loading="lazy" decoding="async" src="' + esc(anvThumb(ib.figure.img)) + '" alt="' + esc(ib.name || o.title) + '" onerror="this.parentNode.style.display=\'none\'">'
         + (ib.figure.caption ? '<figcaption>' + esc(ib.figure.caption) + '</figcaption>' : '') + '</figure>'
       : '';
     ibHtml = '<aside class="nx-infobox ' + acc + '">'
@@ -2119,7 +2119,7 @@ function renderNationMagazine(nation, el) {
     }).slice(0, 6);
     var strip = mentioned.length ? '<div class="nx-creatures">' + mentioned.map(function(c) {
       return '<figure class="nx-creature" data-nav="creature/' + c.id + '" onclick="navigate(\'creature/' + c.id + '\')">'
-        + '<img src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy">'
+        + '<img src="' + esc(anvThumb(c.image)) + '" alt="' + esc(c.name) + '" loading="lazy">'
         + '<figcaption>' + esc(c.name) + '</figcaption></figure>';
     }).join('') + '</div>' : '';
     sections.push(['Color and Creatures', nxMdParas(nxParas(cc)) + strip]);
@@ -2388,7 +2388,7 @@ function plInTownHtml(row, kind) {
     if (!img) { for (var i = 0; i < items.length; i++) if (items[i].img) { img = items[i].img; break; } }
     if (!img) img = row.image || '';
     return '<button type="button" class="plc-tile plc-tile--' + g.key + '" data-group="' + g.key + '" aria-pressed="false">'
-      + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '')
+      + (img ? '<img src="' + esc(anvThumb(img)) + '" alt="" loading="lazy">' : '')
       + '<span class="plc-tile-scrim"></span>'
       + '<span class="plc-tile-icon">' + plSvg(g.icon) + '</span>'
       + '<span class="plc-tile-text"><span class="plc-tile-count">' + items.length + '</span><span class="plc-tile-label">' + esc(g.label) + '</span></span>'
@@ -2463,7 +2463,7 @@ function plNotableHtml(row, collection) {
     var tierLabel = it.badge || PL_TIERS[it.tier] || '';
     return '<div class="plc-person' + (it.tier ? ' plc-tier plc-tier--' + it.tier : '') + (dead ? ' plc-person--memory' : '') + '" data-group="' + esc(it.group) + '" data-order="' + i + '" data-name="' + esc(plSortKey(c.name)) + '" data-role="' + esc((gl + ' ' + role).toLowerCase()) + '" data-search="' + esc((c.name + ' ' + role + ' ' + gl).toLowerCase()) + '">'
       + (tierLabel ? '<span class="plc-tier-badge">' + esc(tierLabel) + '</span>' : '')
-      + (c.image ? '<img class="plc-person-img" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<div class="plc-person-img plc-person-img--blank">' + esc(String(c.name || '?').charAt(0)) + '</div>')
+      + (c.image ? '<img class="plc-person-img" src="' + esc(anvThumb(c.image)) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<div class="plc-person-img plc-person-img--blank">' + esc(String(c.name || '?').charAt(0)) + '</div>')
       + '<div class="plc-person-body">'
         + (gl ? '<div class="plc-person-group">' + esc(gl) + '</div>' : '')
         + '<div class="plc-person-name">' + mzLink('character/' + c.id, c.name) + '</div>'
