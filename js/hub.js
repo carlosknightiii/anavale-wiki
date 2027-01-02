@@ -111,7 +111,8 @@
     { href: 'dm.html#sessions', icon: 'cards', tone: 'purple', name: 'All sessions', desc: 'Past and upcoming sessions and their notes.' },
     { href: 'dm.html#manage', icon: 'folder', tone: 'green', name: 'Entries', desc: 'Find and edit any world entry, hidden or not.' },
     { href: 'dm.html#add', icon: 'plus', tone: 'cyan', name: 'New entry', desc: 'Add a place, person, creature or item.' },
-    { href: 'session-flow.html', icon: 'flow', tone: 'orange', name: 'Session flow', desc: 'The session as a map of choices and paths.' }
+    { href: 'session-flow.html', icon: 'flow', tone: 'orange', name: 'Session flow', desc: 'The session as a map of choices and paths.' },
+    { href: 'timeline.html', icon: 'map', tone: 'purple', name: 'Timeline', desc: 'World history from Creation to today.' }
   ];
   var PLAYER_PAGES = [
     { href: WIKI + '#home', img: 'assets/images/hub/player-wiki.webp', name: 'Player Wiki', desc: 'The Traveller\'s Compendium: the world as the players know it.' },

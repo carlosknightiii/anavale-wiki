@@ -83,6 +83,8 @@
   // The blocks that can be pushed around by a change at the tapped spot.
   function neighbours(target) {
     var out = [];
+    // A screen that moves its own things every frame opts out with data-anv-still.
+    if (target.closest && target.closest('[data-anv-still]')) return out;
     for (var n = target; n && n !== document.body && out.length < 60; n = n.parentElement) {
       for (var s = n.nextElementSibling, i = 0; s && i < 12; s = s.nextElementSibling, i++) {
         var r = s.getBoundingClientRect();
