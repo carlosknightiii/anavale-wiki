@@ -2477,7 +2477,11 @@ function plPlaceEntries(row, kind) {
     var m = meta[e.name] || (e.entry_id && meta[e.entry_id]) || {};
     var col = e.entry_id ? plCollection(e.entry_type || 'poi') : null;
     var target = col ? mzFind(col.list, e.entry_id) : null;
-    if (target && getVisibility(target) === 'hidden') return;
+    if (target && getVisibility(target) === 'hidden') {
+      // place_meta public: the town card is common knowledge even while its own page is still hidden.
+      if (!m.public) return;
+      target = null;
+    }
     out.push({
       name: e.name, desc: e.description || '', landmark: !!e.landmark,
       group: m.group || group, tags: m.tags || [], where: m.where || '',
