@@ -14,7 +14,7 @@ Written 2026-12-17 by the source audit (requests ad6a0ec5). Every stored file wa
 
 `select * from anavale_canon('history')`, and the same with `'leaders'`, `'faiths'`, `'culture'`, `'decisions'` or `'open'`. It reads the live records, so nothing is copied.
 
-- New history: `world_concepts` `anavale-calendar` (master timeline) or the region's `extra_data.history`. The timeline in `js/wiki-calendar.js` is a display copy of the player-safe part, so update it when a player-safe event changes.
+- New history: `world_concepts` `anavale-calendar` (master timeline) or the region's `extra_data.history`. The wiki reads that timeline directly (`types.year_scheme.timeline`, player-safe rows only), so there is no copy to update.
 - New leader: the nation's `extra_data.leader` (or `leader_note` if it should not show on the wiki).
 - A Claude Doc or a thread reply is a draft, not canon. The moment the DM approves something, file it in Supabase in the same turn.
 

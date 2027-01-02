@@ -39,33 +39,51 @@
     ['solenmere', 'Solenmere', 'No One Eats Alone.'], ['zippan', 'Zippan', 'We Make the Joy.'], ['bunari', 'Bunari', 'Home Is the Horizon.'],
     ['janiveth', 'Janiveth', 'We Stayed.'], ['dingurei', 'Dingurei', 'Every Answer Asks Again.'], ['opuri', 'Opuri', 'The Forest Speaks First.']
   ];
+  // The words, years and who may see them live in one place: world_concepts
+  // 'anavale-calendar', types.year_scheme.timeline. Only titles and art are here.
+  var TL_ART = {
+    'partition': { title: 'Partition', yc: 'var(--cal-text-3)', pair: ['assets/images/characters/grak.webp', 'Grak', 'assets/images/characters/nara.webp', 'Nara'] },
+    'thyun-thought': { title: 'Thyun\u2019s Thought', yc: 'var(--cal-ba)', img: 'assets/images/characters/thyun.webp', alt: 'Thyun', ring: 'var(--cal-ba-ring)' },
+    'signing': { title: 'Signing', yc: 'var(--gold)', img: 'assets/images/calendar/solenveil-map.webp', alt: 'Solenveil on the map', ring: 'var(--gold)', pos: '45% 55%' },
+    'dated-forms': { title: 'Dated Forms', stamp: '9 AA' },
+    'tekhari-founded': { title: 'Tekhari Founded', img: 'assets/images/regions/img-nombi-landscape.webp', alt: 'Nombi landscape', ring: 'var(--cal-region-nombi)' },
+    'scar-study': { title: 'Studying the Scar', img: 'assets/images/calendar/partition-scar.webp', alt: 'The Partition Scar on the map', ring: 'var(--cal-stripe-dingurei)' },
+    'silent-mosskin': { title: 'Silent Mosskin', img: 'assets/images/calendar/icey-mountains.webp', alt: 'The Icey Mountains on the map', ring: 'var(--cal-icey-ring)' },
+    'kalori': { title: 'A New Republic', img: 'assets/images/regions/img-jugabi-landscape.webp', alt: 'Jugabi landscape', ring: 'var(--cal-region-jugabi)' },
+    'uninvited-office': { title: 'Uninvited Office', office: true },
+    'veilmoot': { title: 'Veilmoot Withdraws', img: 'assets/images/calendar/doopu-peaks.webp', alt: 'The Doopu Peaks on the map', ring: 'var(--cal-stripe-janiveth)' },
+    'tabled-alliance': { title: 'Tabled Alliance', img: 'assets/images/regions/img-nombi-landscape.webp', alt: 'Nombi landscape', ring: 'var(--cal-region-nombi)', pos: '80% 50%' },
+    'now': { title: 'Now', yc: 'var(--gold)', now: true, img: 'assets/images/calendar/gobblewump-map.webp', alt: 'Gobblewump Crossing on the map', ring: 'var(--gold)' }
+  };
+  var TL_EVENTS = null;
+  var TL_TYPES = { character: 'character', religion: 'religion', organization: 'org', nation: 'nation', city: 'city', region: 'region', poi: 'poi' };
+  function tlText(t) {
+    var out = '', last = 0, re = /\[\[([a-z]+):([^|\]]+)\|([^\]]+)\]\]/g, m;
+    while ((m = re.exec(t))) {
+      out += esc(t.slice(last, m.index)) + (TL_TYPES[m[1]] ? L(TL_TYPES[m[1]], m[2], m[3]) : esc(m[3]));
+      last = re.lastIndex;
+    }
+    return out + esc(t.slice(last));
+  }
   function timelineRows() {
-    return [
-      { year: 'Before counting', yc: 'var(--cal-text-3)', title: 'Partition', pair: ['assets/images/characters/grak.webp', 'Grak', 'assets/images/characters/nara.webp', 'Nara'],
-        text: L('character', 'grak', 'Grak') + ' collides with ' + L('character', 'nara', 'Nara') + ', and three gods become five.' },
-      { year: '488 BA', yc: 'var(--cal-ba)', title: 'Thyun’s Thought', img: 'assets/images/characters/thyun.webp', alt: 'Thyun', ring: 'var(--cal-ba-ring)',
-        text: 'Monks of the ' + L('religion', 'stillkeep', 'Stillkeep') + ' begin trying to transcribe one complete thought of ' + L('character', 'thyun', 'Thyun') + '. They are still working on it.' },
-      { year: '1 AA', yc: 'var(--gold)', title: 'Signing', img: 'assets/images/calendar/solenveil-map.webp', alt: 'Solenveil on the map', ring: 'var(--gold)', pos: '45% 55%',
-        text: L('org', 'pogglewog-confederation', 'The Signing') + ' at Solenveil founds the ' + L('org', 'pogglewog-confederation', 'Pogglewog Confederation') + ' and the ' + L('org', 'caldenric-accord', 'Caldenric Accord') + '.' },
-      { year: '9 AA', title: 'Dated Forms', stamp: '9 AA',
-        text: L('org', 'the-formery', 'The Formery') + ' puts the Accord count on its date line. Everyone else follows, eventually.' },
-      { year: 'c. 10 AA', title: 'Tekhari Founded', img: 'assets/images/regions/img-nombi-landscape.webp', alt: 'Nombi landscape', ring: 'var(--cal-region-nombi)',
-        text: 'The ' + L('nation', 'tekhari', 'Tekhari') + ' nation is founded at ' + L('city', 'frostgate', 'Frostgate') + ', the youngest nation in ' + L('region', 'nombi', 'Nombi') + '.' },
-      { year: 'c. 12 AA', title: 'Studying the Scar', img: 'assets/images/calendar/partition-scar.webp', alt: 'The Partition Scar on the map', ring: 'var(--cal-stripe-dingurei)',
-        text: 'The ' + L('nation', 'dingurei', 'Dingurei') + ' begin their study of the ' + L('poi', 'partition-scar', 'Partition Scar') + '.' },
-      { year: '112 AA', title: 'Silent Mosskin', img: 'assets/images/calendar/icey-mountains.webp', alt: 'The Icey Mountains on the map', ring: 'var(--cal-icey-ring)',
-        text: L('poi', 'the-ancient-one', 'The Ancient One') + ', ' + L('region', 'nombi', 'Nombi') + '’s oldest ' + L('org', 'mosskin', 'Mosskin') + ', sends its last clear signal.' },
-      { year: '232 AA', title: 'A New Republic', img: 'assets/images/regions/img-jugabi-landscape.webp', alt: 'Jugabi landscape', ring: 'var(--cal-region-jugabi)',
-        text: 'The ' + L('nation', 'kalori-republic', 'Kalori Republic') + ' emerges from within the ' + L('nation', 'verdathi', 'Verdathi') + '.' },
-      { year: '252 AA', title: 'Uninvited Office', office: true,
-        text: L('org', 'the-formery', 'The Formery') + ' opens its uninvited office in ' + L('poi', 'confederation-hall', 'Confederation Hall') + '. ' + L('org', 'deepchill-accord', 'The Deepchill Accord') + ' begins debating its national flag.' },
-      { year: '272 AA', title: 'Veilmoot Withdraws', img: 'assets/images/calendar/doopu-peaks.webp', alt: 'The Doopu Peaks on the map', ring: 'var(--cal-stripe-janiveth)',
-        text: 'The ' + L('org', 'veilmoot', 'Veilmoot') + ' sends its last ambassador.' },
-      { year: '301 AA', title: 'Tabled Alliance', img: 'assets/images/regions/img-nombi-landscape.webp', alt: 'Nombi landscape', ring: 'var(--cal-region-nombi)', pos: '80% 50%',
-        text: L('org', 'deepchill-accord', 'The Deepchill Accord') + ' of ' + L('region', 'nombi', 'Nombi') + ' tables a trade alliance with ' + L('region', 'caparia', 'Caparia') + '. It is still on the table.' },
-      { year: '312 AA', yc: 'var(--gold)', title: 'Now', now: true, img: 'assets/images/calendar/gobblewump-map.webp', alt: 'Gobblewump Crossing on the map', ring: 'var(--gold)',
-        text: 'Three hundred and twelve years after ' + L('org', 'pogglewog-confederation', 'the Signing') + '. You are here.' }
-    ];
+    return (TL_EVENTS || []).filter(function(e) { return e && e.player_facing === true; }).map(function(e) {
+      var art = TL_ART[e.key] || { title: '' };
+      var row = { year: e.year, text: tlText(String(e.event || '')) };
+      Object.keys(art).forEach(function(k) { row[k] = art[k]; });
+      return row;
+    });
+  }
+  var tlRequest = null;
+  function loadTimeline() {
+    if (!tlRequest && typeof root.calWikiFetch === 'function') {
+      tlRequest = root.calWikiFetch('world_concepts', '&id=eq.anavale-calendar').then(function(rows) {
+        var scheme = rows && rows[0] && rows[0].types && rows[0].types.year_scheme;
+        TL_EVENTS = (scheme && Array.isArray(scheme.timeline)) ? scheme.timeline : null;
+        if (!TL_EVENTS) tlRequest = null;
+        return !!TL_EVENTS;
+      }).catch(function() { tlRequest = null; return false; });
+    }
+    return tlRequest || Promise.resolve(false);
   }
   var TL_MARKS = [[-488, '488 BA', 'var(--cal-ba)'], [1, '1 AA', 'var(--gold)'], [112, '112 AA', 'var(--cal-text-2)'], [232, '232 AA', 'var(--cal-text-2)'], [272, '272 AA', 'var(--cal-text-2)'], [312, 'Now', 'var(--gold)']];
 
@@ -228,6 +246,7 @@
       + '<div class="cw-pane"><section class="cw-section">' + full.slice(at)
       + (cards ? '<section class="cw-section"><h2 class="cw-h2">Events and Eras</h2><div class="entry-grid">' + cards + '</div></section>' : '')
       + '</div></div></div>';
+    if (!TL_EVENTS) loadTimeline().then(function(ok) { if (ok && document.body.contains(el) && el.querySelector('.cw-page')) root.renderHistoryPage(el); });
   };
 
   root.renderCalendarPage = function(el, startTab) {
@@ -242,6 +261,7 @@
       });
     }
     draw();
+    if (!TL_EVENTS) loadTimeline().then(function(ok) { if (ok && document.body.contains(el) && el.querySelector('.cw-page')) draw(); });
     // Fold in the live calendar row once; redraw only if it changed anything.
     if (!Cal.conceptLoaded && !root.__calConceptRequested && typeof root.calWikiFetch === 'function') {
       root.__calConceptRequested = true;
