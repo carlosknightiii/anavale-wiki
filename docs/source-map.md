@@ -10,6 +10,14 @@ Written 2026-12-17 by the source audit (requests ad6a0ec5). Every stored file wa
 2. **The Inkarnate map is canon for positions.** Pixel positions and scale live in `anavale-dm-docs/maps/README.md` and `cities.map_coords`. The scale itself is still an open DM pick (canon_decisions 5921ff0f).
 3. **Search canon_decisions before writing any lore, story or session content.** Rows whose topic starts with "Open:" are unresolved: never guess past them.
 
+## World canon in one place
+
+`select * from anavale_canon('history')`, and the same with `'leaders'`, `'faiths'`, `'culture'`, `'decisions'` or `'open'`. It reads the live records, so nothing is copied.
+
+- New history: `world_concepts` `anavale-calendar` (master timeline) or the region's `extra_data.history`. The timeline in `js/wiki-calendar.js` is a display copy of the player-safe part, so update it when a player-safe event changes.
+- New leader: the nation's `extra_data.leader` (or `leader_note` if it should not show on the wiki).
+- A Claude Doc or a thread reply is a draft, not canon. The moment the DM approves something, file it in Supabase in the same turn.
+
 ## Authoritative sources
 
 | Question | Go to | Do not trust |
