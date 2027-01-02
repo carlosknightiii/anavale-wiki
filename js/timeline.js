@@ -300,13 +300,35 @@
     if (x(sel) > host.clientWidth) host.scrollLeft = x(sel) - host.clientWidth / 2;
   }
 
+  /* ── phone: one vertical line, oldest at the top, nothing scrolls sideways ── */
+  function list(box, L) {
+    var wrap = h('div', 'vl');
+    eras.forEach(function (era, k) {
+      var mine = L.filter(function (e) { return eraOf(e) === k; });
+      if (!mine.length) return;
+      var all = events.filter(function (e) { return eraOf(e) === k; });
+      var sec = h('section', 'vl-era');
+      sec.append(h('header', 'vl-head', picture(all[Math.min(1, all.length - 1)], 'mid') + '<h2>' + esc(era.name) + '</h2><small>' + esc(era.range) + '</small>'));
+      var ol = h('ol');
+      mine.forEach(function (e) {
+        var li = h('li', 'vl-ev' + cls(e), '<span class="vl-pic">' + picture(e) + '</span><div class="vl-tx"><span class="yr">' + esc(e.label) + '</span>'
+          + (e.dm_only ? '<span class="badge vdm">DM only</span>' : '') + (e.proposed ? '<span class="badge">proposed</span>' : '')
+          + '<h3>' + icon(e) + '<span>' + esc(e.title) + '</span></h3><p>' + esc(e.text) + '</p>' + link(e) + '</div>');
+        ol.append(li);
+      });
+      sec.append(ol);
+      wrap.append(sec);
+    });
+    box.append(wrap);
+  }
+
   function draw() {
     var box = $('#tl-stage'), L = shown(), y = scrollY;
     cancelAnimationFrame(raf); raf = 0;
     box.innerHTML = '';
     $('#tl-count').textContent = L.length + ' of ' + events.length + ' events, oldest on the left.';
     if (!L.length) { box.append(h('p', 'note', 'No events match these filters.')); return; }
-    stage(box, L);
+    (phone() ? list : stage)(box, L);
     scrollTo(0, y);
   }
 
